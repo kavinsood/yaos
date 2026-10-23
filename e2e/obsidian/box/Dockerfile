@@ -7,7 +7,7 @@ ENV DEBIAN_FRONTEND=noninteractive DISPLAY=:99
 RUN apt-get update && apt-get install -y --no-install-recommends \
       ca-certificates xz-utils xvfb dbus-x11 xauth \
       libgtk-3-0 libnss3 libxss1 libasound2 libgbm1 libdrm2 libxshmfence1 libsecret-1-0 libnotify4 \
-      fonts-dejavu-core fonts-noto-color-emoji procps git rsync socat curl jq less vim-tiny sudo \
+      fonts-dejavu-core fonts-noto-color-emoji procps tini git rsync socat curl jq less vim-tiny sudo \
     && rm -rf /var/lib/apt/lists/*
 COPY dl/node-v24.22.1-linux-x64.tar.xz /tmp/node.tar.xz
 RUN tar -xJf /tmp/node.tar.xz -C /usr/local --strip-components=1 && rm /tmp/node.tar.xz && node --version
