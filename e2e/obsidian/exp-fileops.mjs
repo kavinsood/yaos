@@ -90,11 +90,13 @@ function planner(w) {
 	const hub = () => [...w.model].sort((x, y) => y[1].text.length - x[1].text.length)[0][0];
 	const openOn = (st, d, path) => st[d].some((l) => l.path === path);
 	const recentPath = (st, d) => { const l = st[d].find((x) => x.recent && x.type === "markdown" && x.path && w.model.has(x.path) && x.mode !== "preview"); return l?.path ?? null; };
-	const folders = () => [...w.dirs].filter((d) => [...w.model.keys()].some((k) => k.startsWith(`${d}/`)) || true);
 	const openAct = (d, path, via = "explorer") => ({ dev: d, op: "open", path, via });
 	/** actions that make `path` the most recent leaf of d (an open, unless it already is) */
 	const ensure = (st, d, path, via) => (recentPath(st, d) === path ? [] : [openAct(d, path, via ?? (r() < 0.25 ? "switcher" : "explorer"))]);
 
+	/** Folders the acting device has (an empty folder made on the other device does not sync). */
+	let actor = null;
+	const dirs = () => [...w.dirs].filter((x) => actor === null || existsSync(join(w.devs[actor].vault, x)));
 	const gen = {
 		open: (st, d) => { const p = r() < 0.2 ? hub() : r() < 0.2 ? pick([...w.model.keys()].filter(isFolderNote).concat(notes())) : pick(notes()); return [openAct(d, p, r() < 0.3 ? "switcher" : "explorer")]; },
 		switcher: (st, d) => [openAct(d, pick(notes()), "switcher")],
@@ -103,9 +105,9 @@ function planner(w) {
 		typeClose: (st, d) => { const p = recentPath(st, d) ?? pick(notes().filter(clean)); return [...ensure(st, d, p), { dev: d, op: "type", path: p, text: token() }, { dev: d, op: "closetab", gap: Math.floor(r() * 1800) }]; },
 		renameDirty: (st, d) => { const p = recentPath(st, d) ?? pick(notes().filter((x) => clean(x))); if (!clean(p) || isFolderNote(p)) return null; return [...ensure(st, d, p), { dev: d, op: "type", path: p, text: token() }, { dev: d, op: "rename", path: p, newName: name("rd"), via: pick(["explorer", "title", "palette"]), gap: Math.floor(r() * 1500) }]; },
 		typeDelete: (st, d) => { const p = pick(notes().filter((x) => clean(x) && !isFolderNote(x))); return [...ensure(st, d, p), { dev: d, op: "type", path: p, text: token() }, { dev: d, op: "delete", path: p, via: "palette", gap: Math.floor(r() * 1500) }]; },
-		typeMove: (st, d) => { const p = pick(notes().filter((x) => clean(x) && !isFolderNote(x))); const to = pick([...w.dirs].filter((x) => x !== dirOf(p))); if (!to) return null; return [...ensure(st, d, p), { dev: d, op: "type", path: p, text: token() }, { dev: d, op: "move", path: p, to, via: "drag", gap: Math.floor(r() * 1500) }]; },
+		typeMove: (st, d) => { const p = pick(notes().filter((x) => clean(x) && !isFolderNote(x))); const to = pick(dirs().filter((x) => x !== dirOf(p))); if (!to) return null; return [...ensure(st, d, p), { dev: d, op: "type", path: p, text: token() }, { dev: d, op: "move", path: p, to, via: "drag", gap: Math.floor(r() * 1500) }]; },
 		rename: (st, d) => {
-			if (r() < 0.12) { const f = pick([...w.dirs]); if (!f) return null; return [{ dev: d, op: "rename", path: f, newName: name("fr"), via: "explorer" }]; }
+			if (r() < 0.12) { const f = pick(dirs()); if (!f) return null; return [{ dev: d, op: "rename", path: f, newName: name("fr"), via: "explorer" }]; }
 			const p = pick(notes()); if (!clean(p)) return null;
 			const via = pick(["explorer", "title", "palette"]);
 			return via === "explorer" ? [{ dev: d, op: "rename", path: p, newName: name("rn"), via }] : [...ensure(st, d, p), { dev: d, op: "rename", path: p, newName: name("rn"), via }];
@@ -113,26 +115,26 @@ function planner(w) {
 		renameOpen: (st, d) => { const o = d === "a" ? "b" : "a"; const p = recentPath(st, o) ?? recentPath(st, d); if (!p || isFolderNote(p) || !clean(p)) return null; const via = pick(["explorer", "title", "palette"]); return [...(via === "explorer" ? [] : ensure(st, d, p)), { dev: d, op: "rename", path: p, newName: name("ro"), via }]; },
 		move: (st, d) => {
 			const isF = r() < 0.2;
-			const src = isF ? pick([...w.dirs].filter((x) => [...w.model.keys()].some((k) => k.startsWith(`${x}/`)))) : pick(notes());
+			const src = isF ? pick(dirs().filter((x) => [...w.model.keys()].some((k) => k.startsWith(`${x}/`)))) : pick(notes());
 			if (!src || (!isF && !clean(src))) return null;
-			const dests = [...w.dirs].filter((x) => x !== dirOf(src) && x !== src && !x.startsWith(`${src}/`) && !w.model.has(`${x}/${src.split("/").pop()}`) && !w.dirs.has(`${x}/${src.split("/").pop()}`) && !(!isF && src.endsWith(`/${x.split("/").pop()}.md`)));
+			const dests = dirs().filter((x) => x !== dirOf(src) && x !== src && !x.startsWith(`${src}/`) && !w.model.has(`${x}/${src.split("/").pop()}`) && !w.dirs.has(`${x}/${src.split("/").pop()}`) && !(!isF && src.endsWith(`/${x.split("/").pop()}.md`)));
 			const toRoot = dirOf(src) && !w.model.has(src.split("/").pop()) && !w.dirs.has(src.split("/").pop()) && r() < 0.3;
 			const to = toRoot ? "" : pick(dests);
 			if (to === undefined) return null;
 			const via = to === "" ? pick(["menu", "palette"]) : pick(["drag", "drag", "menu", "palette"]);
 			return [...(via === "palette" && !isF ? ensure(st, d, src) : []), { dev: d, op: "move", path: src, to, via: via === "palette" && isF ? "menu" : via }];
 		},
-		moveOpen: (st, d) => { const o = d === "a" ? "b" : "a"; const p = recentPath(st, o); if (!p || isFolderNote(p) || !clean(p)) return null; const to = pick([...w.dirs].filter((x) => x !== dirOf(p) && !w.model.has(`${x}/${p.split("/").pop()}`) && !p.endsWith(`/${x.split("/").pop()}.md`))); if (to === undefined) return null; return [{ dev: d, op: "move", path: p, to, via: "drag" }]; },
-		create: (st, d) => { const dir = r() < 0.4 ? "" : pick([...w.dirs]); const n = name("nn"); return [{ dev: d, op: "create", dir, name: n, via: dir ? "menu" : "palette" }, { dev: d, op: "type", path: dir ? `${dir}/${n}.md` : `${n}.md`, text: `body of ${n}\n${token()}` }]; },
-		mkdir: (st, d) => { const parent = r() < 0.5 ? "" : pick([...w.dirs]); return [{ dev: d, op: "mkdir", parent, name: name("nd") }]; },
-		delete: (st, d) => { if (notes().length < 25) return null; if (r() < 0.15) { const f = pick([...w.dirs].filter((x) => [...w.model.keys()].every((k) => !k.startsWith(`${x}/`) || clean(k)))); if (!f || f.split("/").length > 1) return null; return [{ dev: d, op: "delete", path: f, via: "menu" }]; } const p = pick(notes().filter((x) => clean(x) && !isFolderNote(x))); return r() < 0.5 ? [{ dev: d, op: "delete", path: p, via: "menu" }] : [...ensure(st, d, p), { dev: d, op: "delete", path: p, via: "palette" }]; },
+		moveOpen: (st, d) => { const o = d === "a" ? "b" : "a"; const p = recentPath(st, o); if (!p || isFolderNote(p) || !clean(p)) return null; const to = pick(dirs().filter((x) => x !== dirOf(p) && !w.model.has(`${x}/${p.split("/").pop()}`) && !p.endsWith(`/${x.split("/").pop()}.md`))); if (to === undefined) return null; return [{ dev: d, op: "move", path: p, to, via: "drag" }]; },
+		create: (st, d) => { const dir = r() < 0.4 ? "" : pick(dirs()); const n = name("nn"); return [{ dev: d, op: "create", dir, name: n, via: dir ? "menu" : "palette" }, { dev: d, op: "type", path: dir ? `${dir}/${n}.md` : `${n}.md`, text: `body of ${n}\n${token()}` }]; },
+		mkdir: (st, d) => { const parent = r() < 0.5 ? "" : pick(dirs()); return [{ dev: d, op: "mkdir", parent, name: name("nd") }]; },
+		delete: (st, d) => { if (notes().length < 25) return null; if (r() < 0.15) { const f = pick(dirs().filter((x) => [...w.model.keys()].every((k) => !k.startsWith(`${x}/`) || clean(k)))); if (!f || f.split("/").length > 1) return null; return [{ dev: d, op: "delete", path: f, via: "menu" }]; } const p = pick(notes().filter((x) => clean(x) && !isFolderNote(x))); return r() < 0.5 ? [{ dev: d, op: "delete", path: p, via: "menu" }] : [...ensure(st, d, p), { dev: d, op: "delete", path: p, via: "palette" }]; },
 		newtab: (st, d) => [{ dev: d, op: "newtab" }],
 		closetab: (st, d) => [{ dev: d, op: "closetab" }],
 		nexttab: (st, d) => [{ dev: d, op: "nexttab" }],
-		split: (st, d) => [{ dev: d, op: "split" }],
+		split: (st, d) => (recentPath(st, d) ? [{ dev: d, op: "split" }] : null),
 		back: (st, d) => [{ dev: d, op: "back" }],
 		forward: (st, d) => [{ dev: d, op: "forward" }],
-		togglemode: (st, d) => [{ dev: d, op: "togglemode" }],
+		togglemode: (st, d) => (st[d].some((l) => l.recent && l.type === "markdown" && l.path) ? [{ dev: d, op: "togglemode" }] : null),
 		undo: (st, d) => { const p = recentPath(st, d); if (!p || !clean(p)) return null; return [{ dev: d, op: "undo", path: p, redo: r() < 0.3 }]; },
 		paste: (st, d) => { const p = recentPath(st, d); if (!p || !clean(p)) return null; const big = w.model.get(p).text.length > 100_000; return [{ dev: d, op: "paste", path: p, seed: w.n++, size: pick(big ? [3000, 20000] : [3000, 60000, 200000]) }]; },
 		replace: (st, d) => { const p = recentPath(st, d); if (!p || !clean(p)) return null; return [{ dev: d, op: "replace", path: p, seed: w.n++, size: pick([500, 8000, 90000]), clear: r() < 0.15 }]; },
@@ -146,14 +148,14 @@ function planner(w) {
 		netCycle: (st, d) => { const o = d === "a" ? "b" : "a"; const cand = notes().filter(clean); const p = pick(cand); const q = pick(cand.filter((x) => x !== p)); return [[{ dev: d, op: "net", up: false }], ...[...ensure(st, d, p), { dev: d, op: "type", path: p, text: token() }].map((x) => [x]), ...[...ensure(st, o, q), { dev: o, op: "type", path: q, text: token() }].map((x) => [x]), [{ dev: d, op: "net", up: true }]]; },
 		netRename: (st, d) => { const o = d === "a" ? "b" : "a"; const p = pick(notes().filter((x) => clean(x) && !isFolderNote(x))); return [[{ dev: d, op: "net", up: false }], ...ensure(st, d, p).map((x) => [x]), [{ dev: d, op: "type", path: p, text: token(), how: "must" }], [{ dev: o, op: "rename", path: p, newName: name("nr"), via: "explorer" }], [{ dev: d, op: "net", up: true }]]; },
 		netDelete: (st, d) => { if (notes().length < 25) return null; const o = d === "a" ? "b" : "a"; const p = pick(notes().filter((x) => clean(x) && !isFolderNote(x))); return [[{ dev: d, op: "net", up: false }], ...ensure(st, d, p).map((x) => [x]), [{ dev: d, op: "type", path: p, text: token() }], [{ dev: o, op: "delete", path: p, via: "menu" }], [{ dev: d, op: "net", up: true }]]; },
-		netMove: (st, d) => { const o = d === "a" ? "b" : "a"; const p = pick(notes().filter((x) => clean(x) && !isFolderNote(x))); const to = pick([...w.dirs].filter((x) => x !== dirOf(p) && !w.model.has(`${x}/${p.split("/").pop()}`) && !p.endsWith(`/${x.split("/").pop()}.md`))); if (to === undefined) return null; return [[{ dev: d, op: "net", up: false }], ...ensure(st, d, p).map((x) => [x]), [{ dev: d, op: "type", path: p, text: token() }], [{ dev: o, op: "move", path: p, to, via: "drag" }], [{ dev: d, op: "net", up: true }]]; },
+		netMove: (st, d) => { const o = d === "a" ? "b" : "a"; const p = pick(notes().filter((x) => clean(x) && !isFolderNote(x))); const to = pick(dirs().filter((x) => x !== dirOf(p) && !w.model.has(`${x}/${p.split("/").pop()}`) && !p.endsWith(`/${x.split("/").pop()}.md`))); if (to === undefined) return null; return [[{ dev: d, op: "net", up: false }], ...ensure(st, d, p).map((x) => [x]), [{ dev: d, op: "type", path: p, text: token() }], [{ dev: o, op: "move", path: p, to, via: "drag" }], [{ dev: d, op: "net", up: true }]]; },
 		extAppend: (st, d) => { const p = pick(notes().filter(clean)); return [{ dev: d, op: "external", kind: "append", path: p, text: token() }]; },
 		extAppendDirty: (st, d) => { const p = recentPath(st, d); if (!p || !clean(p)) return null; return [{ dev: d, op: "type", path: p, text: token(), how: "par" }, { dev: d, op: "external", kind: "append", path: p, text: token(), how: "par" }]; },
 		extOverwrite: (st, d) => { const p = pick(notes().filter((x) => clean(x) && !isFolderNote(x))); return [{ dev: d, op: "external", kind: "overwrite", path: p, seed: w.n++, size: pick([400, 6000, 80000]) }]; },
 		extOverwriteDirty: (st, d) => { const p = recentPath(st, d); if (!p || !clean(p) || isFolderNote(p)) return null; return [{ dev: d, op: "type", path: p, text: token(), how: "may" }, { dev: d, op: "external", kind: "overwrite", path: p, seed: w.n++, size: pick([400, 6000]), mayKeepTyped: true }]; },
 		extDelete: (st, d) => { if (notes().length < 25) return null; const p = pick(notes().filter((x) => clean(x) && !isFolderNote(x))); return [{ dev: d, op: "external", kind: "delete", path: p }]; },
 		extRename: (st, d) => { const p = pick(notes().filter((x) => clean(x) && !isFolderNote(x))); return [{ dev: d, op: "external", kind: "rename", path: p, newName: name("xr") }]; },
-		extCreate: (st, d) => { const dir = r() < 0.5 ? "" : pick([...w.dirs]); return [{ dev: d, op: "external", kind: "create", path: dir ? `${dir}/${name("xc")}.md` : `${name("xc")}.md`, seed: w.n++, size: pick([300, 5000]) }]; },
+		extCreate: (st, d) => { const dir = r() < 0.5 ? "" : pick(dirs()); return [{ dev: d, op: "external", kind: "create", path: dir ? `${dir}/${name("xc")}.md` : `${name("xc")}.md`, seed: w.n++, size: pick([300, 5000]) }]; },
 	};
 	return async function next(profile) {
 		const st = { a: await w.devs.a.leaves(), b: await w.devs.b.leaves() };
@@ -162,6 +164,7 @@ function planner(w) {
 			let x = r() * weights.reduce((s, [, v]) => s + v, 0);
 			const op = weights.find(([, v]) => (x -= v) < 0)[0];
 			const d = r() < 0.5 ? "a" : "b";
+			actor = d;
 			const g = gen[op](st, d);
 			if (!g) continue;
 			// A group: steps of concurrent actions. A flat list means one action per step.
@@ -193,7 +196,9 @@ async function main() {
 	if (!flag("--reuse")) {
 		if (!build || !relay) { console.error("usage: see header (--build and --relay for a fresh pair)"); process.exit(2); }
 		log(`setup ${LABEL}: vault seed ${VSEED}, build ${build}`);
-		origDir = await setupFresh(build, relay);
+		for (let attempt = 1; ; attempt++) {
+			try { origDir = await setupFresh(build, relay); break; } catch (e) { log(`setup attempt ${attempt} failed: ${String(e.message).slice(0, 200)}`); if (attempt >= 3) throw e; }
+		}
 	} else origDir = join(homedir(), "bench", "vaults", `fo-g${VSEED}`);
 	const devs = { a: await new Dev(`${LABEL}-a`).connect(), b: await new Dev(`${LABEL}-b`).connect() };
 	const orig = readNotes(origDir);

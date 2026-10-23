@@ -717,7 +717,11 @@ export function planWith(input0: PlannerInput, options: Partial<PlannerContext> 
 		if (s.held?.bytes !== undefined && s.kind !== "blob" && docId === origId) {
 			return push([...prefix, { op: "reconcileContent", docId, path: s.path, kind: s.kind, hasBase: s.hasBase, held: true }]);
 		}
-		const Rc = s.kind === "blob" ? (r.blob?.rev ?? 0) !== s.blobRev : !versionEq(r.body!.version, s.bodyVersion);
+		// Another device's edit since the sync point (a row ingested from elsewhere) beats the delete. This device's own
+		// frames (localOrder) never do: the user made those edits, and deleted the file knowing them. A bound editor's
+		// typing moves the version before Obsidian's save reaches S, so a delete right after typing would otherwise bring
+		// the file back (real Obsidian, dirty note deleted from the palette).
+		const Rc = s.kind === "blob" ? (r.blob?.rev ?? 0) !== s.blobRev : s.bodyVersion === null || r.body!.version.remoteSeq !== s.bodyVersion.remoteSeq;
 		if (Rc) {
 			// Edit beats delete. A decided delete whose path holds a new file by now: the file merges into the doc
 			// after all (the next pass sees it as the doc's), there is no free path to restore the doc at.

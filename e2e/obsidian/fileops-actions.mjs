@@ -100,13 +100,14 @@ async function rename(w, d, a) {
 		await onPath(d, a.path);
 		if (a.via === "palette") await d.o.palette("Rename file");
 		else {
-			const p = await d.ev(`(() => { const el = app.workspace.getMostRecentLeaf().view.containerEl.querySelector(".inline-title"); const b = el.getBoundingClientRect(); return { x: b.left + Math.min(b.width / 2, 100), y: b.top + b.height / 2 }; })()`);
+			const p = await d.ev(`(() => { const el = app.workspace.getMostRecentLeaf().view.containerEl.querySelector(".inline-title"); el.scrollIntoView({ block: "center" }); const b = el.getBoundingClientRect(); return { x: b.left + Math.min(b.width / 2, 100), y: b.top + b.height / 2 }; })()`);
 			await d.o.clickAt(p.x, p.y);
 		}
-		await waitFor(() => d.ev(`document.activeElement?.classList.contains("inline-title")`), { what: "inline title focused" });
+		// The palette's "Rename file" focuses the inline title, or opens a "Note title" modal (a textarea) when the title is scrolled out of view; a click on the inline title edits in place.
+		await waitFor(() => d.ev(`document.activeElement?.classList.contains("inline-title") || !!document.querySelector(".modal .rename-textarea")`), { what: "title editor focused" });
 		await typeName(d, a.newName);
 	}
-	await waitPath(d, to, true);
+	if (isFolder) await waitDisk(d, (disk) => hasDir(disk, to), `folder ${to} exists on disk`); else await waitPath(d, to, true);
 	const moved = w.rename(a.path, to);
 	if (isFolder) {
 		// folder-notes (syncFolderName) renames the folder's note with the folder.
@@ -173,7 +174,8 @@ async function del(w, d, a) {
 	const gone = [...w.model.keys()].filter((k) => k === a.path || k.startsWith(`${a.path}/`));
 	if (a.via === "menu") { await d.rightClickRow(a.path); await d.menuItem("Delete"); }
 	else { await onPath(d, a.path); await d.o.palette("Delete current file"); }
-	await waitDisk(d, (disk) => gone.every((k) => !disk.has(k)), `${a.path} deleted`);
+	// The file in Obsidian's trash is the lasting sign of the delete (the path itself may be re-created at once, which is
+	// for the oracle's settle to judge: polling for its absence would miss a short gap).
 	// The deleted notes are in Obsidian's trash (.trash), their last text intact.
 	const trash = join(d.vault, ".trash");
 	const have = () => { const out = new Map(); (function walk(dd) { if (!existsSync(dd)) return; for (const n of readdirSync(dd)) { const p = join(dd, n); if (statSync(p).isDirectory()) walk(p); else out.set(n, [...(out.get(n) ?? []), readFileSync(p, "utf8")]); } })(trash); return out; };
@@ -194,7 +196,8 @@ async function undoRedo(w, d, a) {
 	await sleep(300);
 	const after = (await d.recent()).text;
 	if (after === before) return;
-	if (!acceptable(after, w.lineage.get(a.path)) || !(before.startsWith(after) || after.startsWith(before))) {
+	// Undo returns to an earlier text of the file (a replace's undo brings back what it replaced): any version it had.
+	if (!acceptable(after, w.lineage.get(a.path))) {
 		w.violate({ kind: "undo-wrong-text", dev: d.name, path: a.path, beforeLen: before.length, afterLen: after.length, isTextOf: w.whose(after) });
 		return;
 	}

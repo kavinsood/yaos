@@ -42,7 +42,8 @@ const LEAVES = `(() => {
 		const type = v.getViewType?.();
 		if (type !== "markdown") { out.push({ id: l.id, type, path: v.file?.path ?? null, recent: l === act }); return; }
 		let text = null;
-		try { text = v.editor ? v.editor.getValue() : (typeof v.data === "string" ? v.data : null); } catch { /* mid-load */ }
+		// Reading mode renders view.previewMode's text; its hidden editor is not what the user sees.
+		try { text = v.getMode?.() === "preview" && v.previewMode?.get ? v.previewMode.get() : v.editor ? v.editor.getValue() : (typeof v.data === "string" ? v.data : null); } catch { /* mid-load */ }
 		out.push({ id: l.id, type, path: v.file?.path ?? null, mode: v.getMode?.(), dirty: v.dirty === true, text, recent: l === act, working: !!l.working });
 	});
 	return out;
@@ -66,7 +67,12 @@ export class Dev {
 	/** The most recent root leaf, if it is a markdown view with a file. */
 	async recent() { return (await this.leaves()).find((l) => l.recent) ?? null; }
 	status() { return this.ev(`(document.querySelector(".status-bar")?.innerText ?? "").replace(/\\s+/g, " ")`); }
-	disk() { return readNotes(this.vault); }
+	/** The vault's notes by plain fs; a file that vanishes mid-walk (a rename in flight) is retried. */
+	disk() {
+		for (let i = 0; ; i++) {
+			try { return readNotes(this.vault); } catch (e) { if (e.code !== "ENOENT" || i > 8) throw e; }
+		}
+	}
 	// --- explorer (a virtual list: setup expands every folder and re-opens the folders above a row until it renders)
 	expandAll() { return this.ev(`(() => { const v = app.workspace.getLeavesOfType("file-explorer")[0].view; for (const it of Object.values(v.fileItems)) if (it.setCollapsed && it.collapsed) it.setCollapsed(false); })()`); }
 	reveal(path) {
@@ -240,7 +246,20 @@ export class World {
 		}
 		for (const d of [...this.dirs]) if (d === from || d.startsWith(`${from}/`)) { this.dirs.delete(d); this.dirs.add(to + d.slice(from.length)); }
 		for (let d = dirOf(to); d; d = dirOf(d)) this.dirs.add(d);
-		return moved.map((p) => [p, to + p.slice(from.length)]);
+		const pairs = moved.map((p) => [p, to + p.slice(from.length)]);
+		// alwaysUpdateLinks: Obsidian rewrites [[old]] (also [[old|alias]], [[old#heading]]) in every note when a note's name changes.
+		for (const [p, np] of pairs) if (p.endsWith(".md") && base(p) !== base(np)) this.updateLinks(base(p), base(np));
+		return pairs;
+	}
+	updateLinks(oldName, newName) {
+		for (const [p, e] of this.model) {
+			let t = e.text;
+			for (const end of ["]]", "|", "#"]) t = t.split(`[[${oldName}${end}`).join(`[[${newName}${end}`);
+			if (t === e.text) continue;
+			e.text = t;
+			this.lineage.get(p).push({ base: t, tokens: new Set() });
+			this.cover("links-updated");
+		}
 	}
 	remove(p) {
 		for (const q of [...this.model.keys()]) if (q === p || q.startsWith(`${p}/`)) { this.trashed.push({ path: q, text: this.model.get(q).text }); this.model.delete(q); }
@@ -286,14 +305,15 @@ export async function transientCheck(w, devKey, obs) {
 		if (lin && !l.working && !acceptable(l.text, lin)) bad.push({ kind: "editor-wrong-text", path: l.path, leaf: l.id, len: l.text.length, isTextOf: w.whose(l.text) });
 	}
 	for (const b of bad) {
-		// A device may be mid-write (Obsidian truncates then writes): confirm.
-		await sleep(120);
+		// A device may be mid-write (Obsidian truncates, then writes): confirm with a re-read, and report that.
+		await sleep(150);
 		const again = b.kind === "editor-wrong-text" ? null : (() => { try { return readFileSync(join(dev.vault, b.path), "utf8"); } catch { return undefined; } })();
 		if (b.kind === "unexpected-file" || b.kind === "conflict-copy") { if (again === undefined) continue; }
 		else if (b.kind === "editor-wrong-text") {
 			const l2 = (await dev.leaves().catch(() => [])).find((x) => x.id === b.leaf);
 			if (!l2 || l2.path !== b.path || l2.working || acceptable(l2.text ?? "", w.lineage.get(b.path) ?? [])) continue;
 		} else if (again === undefined || acceptable(again, w.lineage.get(b.path))) continue;
+		else { b.len = again.length; b.isTextOf = w.whose(again); b.kind = again === "" ? "emptied" : "disk-wrong-text"; b.firstSeenLen = obs.disk.get(b.path)?.length; }
 		w.violate({ ...b, dev: devKey, phase: "transient" });
 	}
 	return bad.length;

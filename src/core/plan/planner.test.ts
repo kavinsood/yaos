@@ -333,6 +333,10 @@ test("observed rename off a source path re-occupied by S's own bytes: the moved 
 test("row live/present/absent: remote edited -> diskMaterialize (edit beats delete); else nsDelete + syncedDrop", () => {
 	const edited = run({ remote: [R("d1", "a.md", { body: { ...R("d1", "a.md").body!, version: V(11) } })], synced: [S("d1", "a.md")] });
 	assert.deepEqual(edited.ops, [{ op: "diskMaterialize", docId: "d1", path: "a.md", expect: { t: "absent" } }]);
+	// this device's own frames since the sync point (typing the editor has not saved into S yet) do not beat its delete:
+	// the user deleted the file knowing them (real Obsidian: type, then delete from the palette, brought the note back)
+	const own = planWith(input({ remote: [R("d1", "a.md", { body: { ...R("d1", "a.md").body!, version: V(10, 4) } })], synced: [S("d1", "a.md")] }), { bodyAppliedSeq: new Map([[id("d1"), 33]]) });
+	assert.deepEqual(own.ops, [{ op: "nsDelete", docId: "d1", baseBodySeq: 33 }, { op: "syncedDrop", docId: "d1" }]);
 	const del = planWith(input({ remote: [R("d1", "a.md")], synced: [S("d1", "a.md")] }), { bodyAppliedSeq: new Map([[id("d1"), 33]]) });
 	assert.deepEqual(del.ops, [{ op: "nsDelete", docId: "d1", baseBodySeq: 33 }, { op: "syncedDrop", docId: "d1" }]);
 	// default baseBodySeq = body.version.remoteSeq; blobs use 0
