@@ -29,14 +29,30 @@ const pick = (xs) => xs[Math.floor(rnd() * xs.length)];
 const orig = readNotes(ORIG);
 const expected = new Map(orig);
 const o = await obsidian(arg("--title", "garden"));
+// Setup: close every note first. An editor left dirty by an earlier run would save its typed text over the restore.
+await o.ev(`(() => { for (const l of app.workspace.getLeavesOfType("markdown")) l.detach(); })()`);
+await sleep(3000);
 for (const line of restoreFiles(ORIG, VAULT)) console.log(line);
 console.log(await waitSynced(o.c, { orig: ORIG, vault: VAULT }));
 
 const notes = [...orig.keys()].filter((p) => p.endsWith(".md"));
 const typable = notes.filter((p) => Buffer.byteLength(orig.get(p)) <= MAX_KB * 1024);
 const expandAll = () => o.ev(`(() => { const v = app.workspace.getLeavesOfType("file-explorer")[0].view; for (const it of Object.values(v.fileItems)) if (it.setCollapsed && it.collapsed) it.setCollapsed(false); })()`);
-/** Setup: the explorer renders only rows in view (a virtual list); scroll the row of `path` in, as a person would. */
-const reveal = (path) => o.ev(`(() => { const f = app.vault.getAbstractFileByPath(${JSON.stringify(path)}); if (f) app.workspace.getLeavesOfType("file-explorer")[0].view.revealInFolder(f); })()`);
+/** Setup: the explorer renders only some rows (a virtual list); re-open the folders above `path` until its row renders. */
+const reveal = (path) => o.ev(`(async () => {
+	const p = ${JSON.stringify(path)};
+	const v = app.workspace.getLeavesOfType("file-explorer")[0].view;
+	const row = () => document.querySelector(\`.nav-file-title[data-path="\${CSS.escape(p)}"], .nav-folder-title[data-path="\${CSS.escape(p)}"]\`);
+	const parts = p.split("/");
+	for (let i = 1; i < parts.length && !row(); i++) {
+		const it = v.fileItems[parts.slice(0, i).join("/")];
+		if (!it?.setCollapsed) continue;
+		if (!it.collapsed) await it.setCollapsed(true, false);
+		await it.setCollapsed(false, false);
+	}
+	await new Promise((r) => requestAnimationFrame(() => r()));
+	return !!row();
+})()`);
 /** The note in the most recent root leaf: its path, editor text, focus, dirty flag. */
 const current = () => o.ev(`(() => {
 	const v = app.workspace.getMostRecentLeaf()?.view;
@@ -67,10 +83,19 @@ function checkDisk(round) {
 	}
 	for (const p of disk.keys()) if (!expected.has(p)) problems.push({ round, kind: p.includes("conflict") ? "conflict-copy" : "new-file", path: p });
 }
-async function openNote(path) {
+/** The explorer row that opens `path`: its own, or for a folder note (folder-notes hides it) its folder's. */
+function rowOf(path) {
+	const parts = path.split("/");
+	const folder = parts.slice(0, -1).join("/");
+	return parts.length > 1 && parts[parts.length - 1] === `${parts[parts.length - 2]}.md` ? folder : path;
+}
+async function clickNote(path) {
 	await expandAll();
-	await reveal(path);
-	await o.clickFile(path);
+	await reveal(rowOf(path));
+	await o.clickFile(rowOf(path));
+}
+async function openNote(path) {
+	await clickNote(path);
 	for (let i = 0; i < 50; i++) {
 		const s = await current();
 		if (s.path === path && s.editor === expected.get(path)) return s;
@@ -109,9 +134,7 @@ for (let round = 0; round < ROUNDS; round++) {
 	if (leave === "close") await o.press("w", o.MOD);
 	else {
 		y = pick(notes.filter((p) => p !== x));
-		await expandAll();
-		await reveal(y);
-		await o.clickFile(y);
+		await clickNote(y);
 	}
 	const sinceTyping = Date.now() - typedAt;
 	// Settle: Obsidian's save, YAOS's sync.

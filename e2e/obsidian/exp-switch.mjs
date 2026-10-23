@@ -28,8 +28,21 @@ const since = await o.ev("Math.round(performance.now() - window.__yt.t0)");
 // Setup (not the scenario): expand every folder so each file and folder has a row to click. A folder click collapses
 // its folder again, so this runs before every click.
 const expandAll = () => o.ev(`(() => { const v = app.workspace.getLeavesOfType("file-explorer")[0].view; for (const it of Object.values(v.fileItems)) if (it.setCollapsed && it.collapsed) it.setCollapsed(false); })()`);
-/** Setup: the explorer renders only rows in view (a virtual list); scroll the row of `path` in, as a person would. */
-const reveal = (path) => o.ev(`(() => { const f = app.vault.getAbstractFileByPath(${JSON.stringify(path)}); if (f) app.workspace.getLeavesOfType("file-explorer")[0].view.revealInFolder(f); })()`);
+/** Setup: the explorer renders only some rows (a virtual list); re-open the folders above `path` until its row renders. */
+const reveal = (path) => o.ev(`(async () => {
+	const p = ${JSON.stringify(path)};
+	const v = app.workspace.getLeavesOfType("file-explorer")[0].view;
+	const row = () => document.querySelector(\`.nav-file-title[data-path="\${CSS.escape(p)}"], .nav-folder-title[data-path="\${CSS.escape(p)}"]\`);
+	const parts = p.split("/");
+	for (let i = 1; i < parts.length && !row(); i++) {
+		const it = v.fileItems[parts.slice(0, i).join("/")];
+		if (!it?.setCollapsed) continue;
+		if (!it.collapsed) await it.setCollapsed(true, false);
+		await it.setCollapsed(false, false);
+	}
+	await new Promise((r) => requestAnimationFrame(() => r()));
+	return !!row();
+})()`);
 await expandAll();
 await sleep(300);
 const rows = await o.ev(`[...document.querySelectorAll(".nav-file-title[data-path], .nav-folder-title[data-path]")].filter(e => e.getBoundingClientRect().height > 0).map(e => ({ path: e.dataset.path, folder: e.classList.contains("nav-folder-title") }))`);
