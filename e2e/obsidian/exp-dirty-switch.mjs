@@ -7,28 +7,34 @@
 // While typing, the binding must be live: within 1.5 s the YAOS mirror of the note (the replica text main last
 // applied) holds the editor's text, token included (a dead binding never gets it). That check reads YAOS's state.
 //
-//   node e2e/obsidian/exp-dirty-switch.mjs --orig <dir of the known-good files> [--vault ~/Documents/garden]
-//        [--rounds 40] [--seed 1] [--close 0.3] [--max-kb 100]
+//   node e2e/obsidian/exp-dirty-switch.mjs --orig <dir of the known-good files> (--device <bench device> | --vault <dir>
+//        [--title garden]) [--rounds 40] [--seed 1] [--close 0.3] [--max-kb 100] [--peer <device>] [--out <dir>]
 //   --close: share of rounds that leave with Cmd-W instead of a click; --max-kb: notes typed into are at most this big
-//   (any note can be the one switched to).
-import { homedir } from "node:os";
-import { join } from "node:path";
+//   (any note can be the one switched to); --peer: a paired device that must end up with the same notes; --out:
+//   result.json, and on a failure the evidence (evidence.mjs).
+import { readFileSync } from "node:fs";
 import { obsidian, sleep } from "./ui.mjs";
+import { device } from "./bench.mjs";
 import { readNotes, restoreFiles, waitSynced } from "./restore.mjs";
+import { saveRun, target } from "./evidence.mjs";
 
 const arg = (n, d) => { const i = process.argv.indexOf(n); return i >= 0 ? process.argv[i + 1] : d; };
 const ORIG = arg("--orig");
-const VAULT = arg("--vault", join(homedir(), "Documents/garden"));
+const T = target(arg);
+const VAULT = T.vault;
+const PEER = arg("--peer", null);
+const OUT = arg("--out", null);
+const SEED = Number(arg("--seed", 1));
 const ROUNDS = Number(arg("--rounds", 40));
 const CLOSE = Number(arg("--close", 0.3));
 const MAX_KB = Number(arg("--max-kb", 100));
-let seed = Number(arg("--seed", 1));
+let seed = SEED;
 const rnd = () => ((seed = (seed * 1103515245 + 12345) % 2 ** 31) / 2 ** 31);
 const pick = (xs) => xs[Math.floor(rnd() * xs.length)];
 
 const orig = readNotes(ORIG);
 const expected = new Map(orig);
-const o = await obsidian(arg("--title", "garden"));
+const o = await obsidian(T.title);
 // Setup: close every note first. An editor left dirty by an earlier run would save its typed text over the restore.
 await o.ev(`(() => { for (const l of app.workspace.getLeavesOfType("markdown")) l.detach(); })()`);
 await sleep(3000);
@@ -106,11 +112,17 @@ async function openNote(path) {
 	return s;
 }
 
+// Setup: the tracer (its trace is part of a failure's evidence), installed once a note is open (it takes the
+// prototypes from an open view).
+const tracerSrc = readFileSync(new URL("./tracer.js", import.meta.url), "utf8");
+let traced = false;
+const actions = [];
 for (let round = 0; round < ROUNDS; round++) {
 	let s = await current();
 	if (!s.path || !typable.includes(s.path) || s.editor !== expected.get(s.path)) s = await openNote(pick(typable));
 	const x = s.path;
 	if (!x) continue;
+	if (!traced) traced = (await o.ev(tracerSrc)) !== "no markdown view open: open a note first";
 	// Type at the end of the note, as a person does: Cmd+End, then letters and digits (no Enter: list continuation).
 	const token = ` zq${round}x${Math.floor(rnd() * 1e6)}`;
 	await o.press("End", o.MOD);
@@ -137,6 +149,7 @@ for (let round = 0; round < ROUNDS; round++) {
 		await clickNote(y);
 	}
 	const sinceTyping = Date.now() - typedAt;
+	actions.push({ round, typedInto: x, token, leave, to: y, sinceTypingMs: sinceTyping });
 	// Settle: Obsidian's save, YAOS's sync.
 	await sleep(2500);
 	const after = await current();
@@ -152,6 +165,17 @@ for (let round = 0; round < ROUNDS; round++) {
 await sleep(2000);
 await waitSynced(o.c, { settleMs: 2000 }).catch((e) => problems.push({ kind: "not-synced", e: String(e) }));
 checkDisk("end");
-console.log(JSON.stringify({ rounds: ROUNDS, problems }, null, 1));
+if (PEER) {
+	// The paired device: once the network settles it holds the same notes.
+	const pv = device(PEER).vault;
+	const differs = () => { const d = readNotes(pv); return [...expected].filter(([p, t]) => d.get(p) !== t).map(([p]) => p).concat([...d.keys()].filter((p) => !expected.has(p))); };
+	let diff = differs();
+	for (let k = 0; k < 120 && diff.length; k++) { await sleep(500); diff = differs(); }
+	if (diff.length) problems.push({ kind: "peer-diverged", peer: PEER, diff });
+}
+const result = { seed: SEED, rounds: ROUNDS, problems };
+console.log(JSON.stringify(result, null, 1));
+const events = await o.ev("JSON.stringify(window.__yt?.events ?? [])").then(JSON.parse).catch(() => null);
+await saveRun(OUT, { o, result, actions, events, expected, orig, vault: VAULT });
 o.close();
 process.exit(problems.length ? 1 : 0);

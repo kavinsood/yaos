@@ -1,8 +1,10 @@
 // Injected into the Obsidian page over CDP (tracer.mjs install). Records, with timestamps, what happens underneath
-// YAOS: MarkdownView setViewData/getViewData (prototype level, so below YAOS's instance wrappers), every vault/adapter
-// write, every CodeMirror transaction that changes a document, and the workspace events. window.__yt.events.
+// YAOS: MarkdownView setViewData/getViewData and the file load/unload methods (on the prototype, and on top of the
+// instance wrappers YAOS installed before), every vault/adapter write, every CodeMirror transaction that changes a
+// document, the workspace events and YAOS's host -> engine messages. window.__yt.events.
 (() => {
-	const again = !!window.__yt;
+	// Installed = the prototypes are patched (an install that found no open note patched nothing; it runs again).
+	const again = !!window.__yt?.patched;
 	const t0 = again ? window.__yt.t0 : performance.now();
 	const yt = again ? window.__yt : { events: [], max: 20000, t0 };
 	window.__yt = yt;
@@ -43,23 +45,46 @@
 	const viewProto = Object.getPrototypeOf(mv); // MarkdownView.prototype
 	const patch = (obj, name, wrap) => { const orig = obj[name]; obj[name] = wrap(orig); };
 
-	patch(viewProto, "setViewData", (orig) => function (data, clear) {
-		rec("setViewData", { leaf: leafOf(this), file: this.file?.path, clear, data: head(data), editorBefore: head(this.editor?.getValue?.()), stack: stack() });
-		return orig.call(this, data, clear);
-	});
-	patch(viewProto, "getViewData", (orig) => function () {
-		const v = orig.call(this);
-		rec("getViewData", { leaf: leafOf(this), file: this.file?.path, dirty: this.dirty, data: head(v), stack: stack() });
-		return v;
-	});
+	// View methods: one record per call, however many wrappers it passes. YAOS wraps view instances (own properties)
+	// that keep the prototype method of the moment: an instance wrapped before this install never reaches the patched
+	// prototype, so those instances get the same wrapper on top (outside YAOS's); a nested call is not recorded again.
+	const viewRec = {
+		setViewData: (orig) => function (data, clear) {
+			return once(this, "setViewData", () => rec("setViewData", { leaf: leafOf(this), file: this.file?.path, clear, data: head(data), editorBefore: head(this.editor?.getValue?.()), stack: stack() }), () => orig.call(this, data, clear));
+		},
+		getViewData: (orig) => function () {
+			let v;
+			once(this, "getViewData", () => rec("getViewData", { leaf: leafOf(this), file: this.file?.path, dirty: this.dirty, data: head(v), stack: stack() }), () => (v = orig.call(this)), true);
+			return v;
+		},
+	};
 	for (const m of ["onLoadFile", "onUnloadFile", "save", "clear"]) {
-		let p = viewProto; while (p && !Object.prototype.hasOwnProperty.call(p, m)) p = Object.getPrototypeOf(p);
-		if (!p) continue;
-		patch(p, m, (orig) => function (...a) {
-			rec(m, { leaf: leafOf(this), file: this.file?.path, arg: a[0]?.path ?? undefined, editor: head(this.editor?.getValue?.()) });
-			return orig.apply(this, a);
-		});
+		viewRec[m] = (orig) => function (...a) {
+			return once(this, m, () => rec(m, { leaf: leafOf(this), file: this.file?.path, arg: a[0]?.path ?? undefined, editor: head(this.editor?.getValue?.()) }), () => orig.apply(this, a));
+		};
 	}
+	const depth = new WeakMap(); // view -> method -> calls of it in progress (nested wrappers of one call)
+	function once(view, m, record, call, after = false) {
+		if (!depth.has(view)) depth.set(view, new Map());
+		const dm = depth.get(view);
+		const d = dm.get(m) ?? 0;
+		dm.set(m, d + 1);
+		try {
+			if (d === 0 && !after) record();
+			const r = call();
+			if (d === 0 && after) record();
+			return r;
+		} finally { dm.set(m, d); }
+	}
+	for (const [m, wrap] of Object.entries(viewRec)) {
+		let p = viewProto; while (p && !Object.prototype.hasOwnProperty.call(p, m)) p = Object.getPrototypeOf(p);
+		if (p) patch(p, m, wrap);
+	}
+	app.workspace.iterateAllLeaves((l) => {
+		const v = l.view;
+		if (v?.getViewType?.() !== "markdown") return;
+		for (const [m, wrap] of Object.entries(viewRec)) if (Object.prototype.hasOwnProperty.call(v, m)) patch(v, m, wrap);
+	});
 	const ad = app.vault.adapter;
 	for (const m of ["write", "process", "append", "writeBinary", "rename", "remove", "trashLocal", "trashSystem"]) {
 		if (typeof ad[m] !== "function") continue;
@@ -92,6 +117,7 @@
 	}
 	app.vault.on("modify", (f) => rec("vault-event.modify", { path: f.path }));
 	yt.hookYaos = hookYaos;
+	yt.patched = true;
 	rec("tracer", { hook: hookYaos() });
 	return "installed";
 })();

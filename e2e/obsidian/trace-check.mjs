@@ -3,6 +3,9 @@
 //    for (openDoc's answer names the doc). A different length is another file's text bound to the note.
 //  - gaps: file loads (onLoadFile .. setViewData clear=true) with a workspace event in between, the window in which
 //    a binding could see view.file = next while the editor still holds the previous note's text.
+//  - gapOpens: YAOS openDoc requests for the file being loaded, sent before its text is in the editor (the bug's first
+//    step: the binding takes the editor's text, another note's or none, for that file). YAOS's own workspace listener
+//    runs before the tracer's, so such a request is recorded just before the event that caused it.
 // Used by the experiments; `expected(path)` returns the note's expected text (or undefined: not checked).
 export function checkTrace(events, expected) {
 	const docPath = new Map();
@@ -11,6 +14,7 @@ export function checkTrace(events, expected) {
 	let attaches = 0;
 	let loads = 0;
 	let gaps = 0;
+	let gapOpens = 0;
 	let loading = null;
 	for (const e of events) {
 		if (e.kind === "yaos.res" && e.req === "openDoc" && e.res === "bind" && e.docId) docPath.set(e.docId, e.path);
@@ -25,10 +29,11 @@ export function checkTrace(events, expected) {
 			loads++;
 			loading = { at: e.t, file: e.file, events: 0 };
 		} else if (loading && e.kind.startsWith("ws.")) loading.events++;
+		else if (loading && e.kind === "yaos.request" && e.msg === "openDoc" && e.path === loading.file) gapOpens++;
 		else if (loading && e.kind === "setViewData" && e.clear === true) {
 			if (loading.events > 0) gaps++;
 			loading = null;
 		}
 	}
-	return { attaches, loads, gaps, bad };
+	return { attaches, loads, gaps, gapOpens, bad };
 }

@@ -2,29 +2,36 @@
 // a folder click) and check, after every click, that the editor shows the clicked file's text and that no file on disk
 // changed. No typing: nothing should ever be written. The oracle is the originals and the disk read with node fs.
 //
-//   node e2e/obsidian/exp-switch.mjs --orig <dir of the known-good files> [--vault ~/Documents/garden] [--clicks 60]
-//        [--gap 400] [--seed 1] [--hub <path>]   (--hub: every other click goes to that file, e.g. a big note)
+//   node e2e/obsidian/exp-switch.mjs --orig <dir of the known-good files> (--device <bench device> | --vault <dir>
+//        [--title garden]) [--clicks 60] [--gap 400] [--seed 1] [--hub <path>] [--peer <device>] [--out <dir>]
+//        [--start <path>] [--replay <actions.json>]
+//   --hub: every other click goes to that file (a big note); --start <path>: with no note open, the note opened into
+//   the empty tab before the clicks (default the hub; its first load then happens in a new view); --peer: a paired
+//   device whose vault must end up equal to the originals too; --out: result.json, and on a failure (or a run that hit
+//   a load gap) the evidence (evidence.mjs); --replay: the clicks of a saved actions.json instead of the seeded ones.
 import { readFileSync } from "node:fs";
-import { homedir } from "node:os";
-import { join } from "node:path";
 import { obsidian, sleep } from "./ui.mjs";
-import { readNotes } from "./restore.mjs";
+import { device } from "./bench.mjs";
+import { diffNotes, readNotes } from "./restore.mjs";
 import { checkTrace } from "./trace-check.mjs";
+import { saveRun, target } from "./evidence.mjs";
 
 const arg = (n, d) => { const i = process.argv.indexOf(n); return i >= 0 ? process.argv[i + 1] : d; };
 const ORIG = arg("--orig");
-const VAULT = arg("--vault", join(homedir(), "Documents/garden"));
+const T = target(arg);
+const VAULT = T.vault;
 const CLICKS = Number(arg("--clicks", 60));
 const GAP = Number(arg("--gap", 400));
 const HUB = arg("--hub", null);
-let seed = Number(arg("--seed", 1));
+const PEER = arg("--peer", null);
+const OUT = arg("--out", null);
+const REPLAY = arg("--replay", null) ? JSON.parse(readFileSync(arg("--replay"), "utf8")) : null;
+const SEED = Number(arg("--seed", 1));
+let seed = SEED;
 const rnd = () => ((seed = (seed * 1103515245 + 12345) % 2 ** 31) / 2 ** 31);
 
 const orig = readNotes(ORIG);
-const o = await obsidian(arg("--title", "garden"));
-// Setup: the tracer (records Obsidian's file loads and YAOS's uploads; checked at the end).
-await o.ev(readFileSync(new URL("./tracer.js", import.meta.url), "utf8"));
-const since = await o.ev("Math.round(performance.now() - window.__yt.t0)");
+const o = await obsidian(T.title);
 // Setup (not the scenario): expand every folder so each file and folder has a row to click. A folder click collapses
 // its folder again, so this runs before every click.
 const expandAll = () => o.ev(`(() => { const v = app.workspace.getLeavesOfType("file-explorer")[0].view; for (const it of Object.values(v.fileItems)) if (it.setCollapsed && it.collapsed) it.setCollapsed(false); })()`);
@@ -45,10 +52,25 @@ const reveal = (path) => o.ev(`(async () => {
 })()`);
 await expandAll();
 await sleep(300);
-const rows = await o.ev(`[...document.querySelectorAll(".nav-file-title[data-path], .nav-folder-title[data-path]")].filter(e => e.getBoundingClientRect().height > 0).map(e => ({ path: e.dataset.path, folder: e.classList.contains("nav-folder-title") }))`);
-const files = rows.filter((r) => !r.folder || r.path !== "/");
-console.log(`${files.length} clickable rows (${files.filter((r) => r.folder).length} folders)`);
+// Every row of the explorer, rendered or not: each note's and each folder's. A folder note has none (folder-notes
+// hides it; a click on its folder opens it).
+const isFolderNote = (p) => { const x = p.split("/"); return x.length > 1 && x[x.length - 1] === `${x[x.length - 2]}.md`; };
+const folders = new Set();
+for (const p of orig.keys()) { const x = p.split("/"); for (let k = 1; k < x.length; k++) folders.add(x.slice(0, k).join("/")); }
+const files = [...[...orig.keys()].filter((p) => !isFolderNote(p)).map((path) => ({ path, folder: false })), ...[...folders].map((path) => ({ path, folder: true }))].sort((a, b) => (a.path < b.path ? -1 : 1));
+console.log(`${files.length} clickable rows (${folders.size} folders)`);
+const clickRow = async (path) => { await expandAll(); await reveal(path); await o.clickFile(path); };
 
+// Setup: the tracer (records Obsidian's file loads and YAOS's uploads; checked at the end). It takes the prototypes
+// from an open note: with none open, the start note is clicked open first.
+const tracerSrc = readFileSync(new URL("./tracer.js", import.meta.url), "utf8");
+if (!(await o.ev(`app.workspace.getLeavesOfType("markdown").length > 0`))) {
+	await clickRow(arg("--start", null) ?? HUB ?? files.find((r) => !r.folder).path);
+	await sleep(1500);
+}
+await o.ev(tracerSrc);
+const hook = await o.ev(`window.__yt.hookYaos()`);
+const since = await o.ev("Math.round(performance.now() - window.__yt.t0)");
 /** The note a click in the explorer opens into: the most recent root leaf (the explorer itself takes focus). */
 const viewState = () => o.ev(`(() => {
 	const v = app.workspace.getMostRecentLeaf()?.view;
@@ -56,6 +78,9 @@ const viewState = () => o.ev(`(() => {
 })()`);
 
 const problems = [];
+// Without the YAOS hook the attach check sees no attaches and passes vacuously.
+if (!/hooked/.test(hook)) problems.push({ i: "setup", kind: "tracer-not-hooked", hook });
+const actions = [];
 const short = (s) => (s == null ? String(s) : JSON.stringify(s.slice(0, 50)));
 const whose = (text) => { for (const [p, t] of orig) if (t === text) return p; return text === "" ? "<empty>" : "<no original>"; };
 const checkDisk = (i) => {
@@ -63,11 +88,11 @@ const checkDisk = (i) => {
 	for (const [p, t] of orig) if (disk.get(p) !== t) problems.push({ i, kind: "disk-changed", path: p, nowIsOrigOf: disk.has(p) ? whose(disk.get(p)) : "<missing>" });
 	for (const p of disk.keys()) if (!orig.has(p)) problems.push({ i, kind: "new-file", path: p });
 };
-for (let i = 0; i < CLICKS; i++) {
-	const row = HUB && i % 2 === 0 ? { path: HUB, folder: false } : files[Math.floor(rnd() * files.length)];
-	await expandAll();
-	await reveal(row.path);
-	await o.clickFile(row.path).catch((e) => problems.push({ i, kind: "click-failed", row, e: String(e) }));
+const N = REPLAY ? REPLAY.length : CLICKS;
+for (let i = 0; i < N; i++) {
+	const row = REPLAY ? REPLAY[i] : HUB && i % 2 === 0 ? { path: HUB, folder: false } : files[Math.floor(rnd() * files.length)];
+	actions.push({ path: row.path, folder: row.folder, gap: GAP });
+	await clickRow(row.path).catch((e) => problems.push({ i, kind: "click-failed", row, e: String(e) }));
 	const samples = [];
 	for (const at of [60, GAP]) {
 		await sleep(at === 60 ? 60 : GAP - 60);
@@ -87,8 +112,18 @@ for (let i = 0; i < CLICKS; i++) {
 }
 await sleep(3000);
 checkDisk("end");
-const trace = checkTrace(JSON.parse(await o.ev(`JSON.stringify(window.__yt.events.filter((e) => e.t >= ${since}))`)), (p) => orig.get(p));
+if (PEER) {
+	// The paired device: once the network settles it holds the originals too.
+	const pv = device(PEER).vault;
+	let diff = diffNotes(ORIG, pv);
+	for (let k = 0; k < 120 && diff.length; k++) { await sleep(500); diff = diffNotes(ORIG, pv); }
+	if (diff.length) problems.push({ i: "end", kind: "peer-diverged", peer: PEER, diff });
+}
+const events = JSON.parse(await o.ev(`JSON.stringify(window.__yt.events.filter((e) => e.t >= ${since}))`));
+const trace = checkTrace(events, (p) => orig.get(p));
 problems.push(...trace.bad);
-console.log(JSON.stringify({ clicks: CLICKS, gap: GAP, hub: HUB, trace: { loads: trace.loads, loadsWithAnEventInTheGap: trace.gaps, attaches: trace.attaches }, problems }, null, 1));
+const result = { seed: SEED, clicks: N, gap: GAP, hub: HUB, replay: !!REPLAY, hook, trace: { loads: trace.loads, loadsWithAnEventInTheGap: trace.gaps, openDocsInTheGap: trace.gapOpens, attaches: trace.attaches }, problems };
+console.log(JSON.stringify(result, null, 1));
+await saveRun(OUT, { o, result, actions, events, expected: orig, orig, vault: VAULT, keepTrace: trace.gaps > 0 });
 o.close();
 process.exit(problems.length ? 1 : 0);
