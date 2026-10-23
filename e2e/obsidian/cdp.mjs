@@ -4,15 +4,16 @@
 //   node e2e/obsidian/cdp.mjs eval [--title <substr>] '<js expression>'   evaluate in a window (awaits promises)
 //   node e2e/obsidian/cdp.mjs console [--title <substr>] --out <file>     record console + exceptions (page + workers)
 //   node e2e/obsidian/cdp.mjs targets                                     list targets
-const PORT = Number(process.env.OBSIDIAN_CDP_PORT ?? 9222);
+// Read at each call: a process may drive several devices (bench.mjs sets the port per device).
+const envPort = () => Number(process.env.OBSIDIAN_CDP_PORT ?? 9222);
 
-export async function listTargets(port = PORT) {
+export async function listTargets(port = envPort()) {
 	const res = await fetch(`http://127.0.0.1:${port}/json/list`);
 	return res.json();
 }
 
 /** Connects to the first page target whose title contains `title` (default: any Obsidian window). */
-export async function connect({ title = "", port = PORT } = {}) {
+export async function connect({ title = "", port = envPort() } = {}) {
 	const targets = await listTargets(port);
 	const page = targets.find((t) => t.type === "page" && t.title.includes(title) && t.url.startsWith("app://obsidian.md"));
 	if (!page) throw new Error(`no Obsidian page target matching ${JSON.stringify(title)}: ${targets.map((t) => t.title).join(" | ")}`);
@@ -33,15 +34,20 @@ export async function connect({ title = "", port = PORT } = {}) {
 		for (const l of listeners) l(msg);
 	};
 	const closed = new Promise((resolve) => { ws.onclose = resolve; });
-	function send(method, params = {}, sessionId) {
+	// Every call answers or fails: a renderer that died (the page target stays listed) never answers, and an unattended
+	// run must not hang on it.
+	function send(method, params = {}, sessionId, { timeoutMs = 180_000 } = {}) {
 		const id = nextId++;
 		ws.send(JSON.stringify(sessionId ? { id, method, params, sessionId } : { id, method, params }));
-		return new Promise((resolve, reject) => pending.set(id, { resolve, reject }));
+		return new Promise((resolve, reject) => {
+			const timer = setTimeout(() => { pending.delete(id); reject(new Error(`CDP ${method}: no answer in ${timeoutMs} ms (renderer gone?)`)); }, timeoutMs);
+			pending.set(id, { resolve: (v) => { clearTimeout(timer); resolve(v); }, reject: (e) => { clearTimeout(timer); reject(e); } });
+		});
 	}
 	async function evaluate(expression, { sessionId, timeoutMs = 60_000 } = {}) {
 		const r = await send("Runtime.evaluate", {
 			expression, awaitPromise: true, returnByValue: true, userGesture: true, timeout: timeoutMs,
-		}, sessionId);
+		}, sessionId, { timeoutMs: timeoutMs + 30_000 });
 		if (r.exceptionDetails) {
 			const d = r.exceptionDetails;
 			throw new Error(`page exception: ${d.exception?.description ?? d.text}`);

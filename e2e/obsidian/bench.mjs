@@ -5,17 +5,42 @@
 //   node e2e/obsidian/bench.mjs up <name> --port 9301 [--from <vault dir>|--empty] [--build <plugin dir>] [--asar 1.14.5]
 //   node e2e/obsidian/bench.mjs down <name>
 //   node e2e/obsidian/bench.mjs create-vault <name> --relay <url> [--vault-name n]   (E2EE on; keys under ~/yaos-bench/keys)
-//   node e2e/obsidian/bench.mjs pair <from> <to>                                      (setup link from `from`, entered on `to`)
-import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync, chmodSync } from "node:fs";
+//   node e2e/obsidian/bench.mjs pair <from> <to>                                      (setup link from `from`, opened on `to`)
+//
+// macOS (the laptop) and Linux (the bench boxes: Xvfb on :99 unless DISPLAY is set). OBSIDIAN_APP overrides the app.
+import { cpSync, existsSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync, chmodSync } from "node:fs";
 import { execFileSync, spawn } from "node:child_process";
 import { homedir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { connect } from "./cdp.mjs";
 import { obsidian, sleep } from "./ui.mjs";
 
 export const ROOT = join(homedir(), "yaos-bench");
-const OB_APP = "/Applications/Obsidian.app/Contents/MacOS/Obsidian";
-const OWNER_PROFILE = join(homedir(), "Library/Application Support/obsidian");
+// Where Obsidian lives per platform. `userData`: the default profile, read only to copy an app version's
+// obsidian-<v>.asar from (never written). Linux (the bench boxes): the tarball install under /opt/obsidian, run without
+// the Chromium sandbox (no user namespaces in the container) and without /dev/shm (64 MB in the container) on the Xvfb
+// display.
+const PLATFORMS = {
+	darwin: { app: "/Applications/Obsidian.app/Contents/MacOS/Obsidian", args: [], env: {}, userData: join(homedir(), "Library/Application Support/obsidian") },
+	linux: { app: "/opt/obsidian/obsidian", args: ["--no-sandbox", "--disable-dev-shm-usage"], env: { DISPLAY: process.env.DISPLAY ?? ":99" }, userData: join(process.env.XDG_CONFIG_HOME ?? join(homedir(), ".config"), "obsidian") },
+};
+const PLATFORM = PLATFORMS[process.platform];
+if (!PLATFORM) throw new Error(`bench: no Obsidian layout for ${process.platform}`);
+/**
+ * The environment of a device's processes. A second launch of Obsidian (how the OS hands it an obsidian:// link) passes
+ * its argv to the running instance over one socket per user, not per profile: $XDG_RUNTIME_DIR/.obsidian-cli.sock on
+ * Linux (else ~/.obsidian-cli.sock), and every instance that quits deletes it. Each device gets its own runtime dir,
+ * so a link reaches that device and another device's quit cannot break it.
+ */
+function deviceEnv(name) {
+	const env = { ...process.env, ...PLATFORM.env };
+	if (process.platform === "linux") {
+		env.XDG_RUNTIME_DIR = join(ROOT, "run", name);
+		mkdirSync(env.XDG_RUNTIME_DIR, { recursive: true, mode: 0o700 });
+	}
+	return env;
+}
+const OB_APP = process.env.OBSIDIAN_APP ?? PLATFORM.app;
 const KEYS = join(ROOT, "keys");
 
 const devFile = (name) => join(ROOT, "devices", `${name}.json`);
@@ -36,10 +61,7 @@ async function waitPage(port, timeoutMs = 30_000) {
 
 /** Connects the ui driver to a bench device (by its port). */
 export async function drive(name) {
-	process.env.OBSIDIAN_CDP_PORT = String(device(name).port);
-	const { connect: c2 } = await import("./cdp.mjs");
-	void c2;
-	return obsidian("");
+	return obsidian("", { port: device(name).port });
 }
 
 export async function up(name, { port, from, empty, build, asar = "1.14.5" }) {
@@ -64,18 +86,25 @@ export async function up(name, { port, from, empty, build, asar = "1.14.5" }) {
 		writeFileSync(cpj, JSON.stringify(list, null, 2));
 	}
 	if (asar) {
-		const a = join(OWNER_PROFILE, `obsidian-${asar}.asar`);
-		if (existsSync(a)) cpSync(a, join(profile, `obsidian-${asar}.asar`));
+		// An app version other than the installer's is an obsidian-<v>.asar in the profile: from the default profile
+		// (where Obsidian's updater puts it), from next to the app, or from ~/yaos-bench/asar.
+		const file = `obsidian-${asar}.asar`;
+		const a = [join(PLATFORM.userData, file), join(dirname(OB_APP), file), join(ROOT, "asar", file)].find((p) => existsSync(p));
+		if (a) cpSync(a, join(profile, file));
 	}
 	const id = Buffer.from(name).toString("hex").padEnd(16, "0").slice(0, 16);
-	writeFileSync(join(profile, "obsidian.json"), JSON.stringify({ vaults: { [id]: { path: vault, ts: Date.now(), open: true } } }));
-	const child = spawn(OB_APP, [`--user-data-dir=${profile}`, `--remote-debugging-port=${port}`], { detached: true, stdio: "ignore" });
+	// updateDisabled: the updater must not swap the app version under a run.
+	writeFileSync(join(profile, "obsidian.json"), JSON.stringify({ vaults: { [id]: { path: vault, ts: Date.now(), open: true } }, updateDisabled: true }));
+	const log = join(ROOT, "profiles", `${name}.log`);
+	const child = spawn(OB_APP, [...PLATFORM.args, `--user-data-dir=${profile}`, `--remote-debugging-port=${port}`], {
+		detached: true, stdio: ["ignore", openSync(log, "w"), openSync(log, "a")], env: deviceEnv(name),
+	});
 	child.unref();
-	writeFileSync(devFile(name), JSON.stringify({ name, port, profile, vault, pid: child.pid, build: build ?? null, asar }, null, 1));
+	writeFileSync(devFile(name), JSON.stringify({ name, port, profile, vault, log, pid: child.pid, build: build ?? null, asar }, null, 1));
 	await waitPage(port);
-	process.env.OBSIDIAN_CDP_PORT = String(port);
 	const c = await connect({ port });
 	// First open of a vault that has plugins: Obsidian asks whether to trust its author.
+	let trusted = false;
 	for (let i = 0; i < 50; i++) {
 		const state = await c.evaluate(`(() => {
 			const b = [...document.querySelectorAll(".modal button")].find(b => b.innerText.includes("Trust author and enable plugins"));
@@ -84,14 +113,25 @@ export async function up(name, { port, from, empty, build, asar = "1.14.5" }) {
 		})()`).catch(() => ({}));
 		if (state.trust) {
 			for (const type of ["mousePressed", "mouseReleased"]) await c.send("Input.dispatchMouseEvent", { type, x: state.trust.x, y: state.trust.y, button: "left", clickCount: 1 });
+			trusted = true;
 			await sleep(1000);
 			continue;
 		}
 		if (state.ready) break;
 		await sleep(300);
 	}
-	const info = await c.evaluate(`(async () => { await new Promise(r => setTimeout(r, 1500)); return { version: window.require("electron").ipcRenderer.sendSync("version"), plugins: Object.keys(app.plugins.plugins), status: document.querySelector(".status-bar")?.innerText ?? "" }; })()`);
+	// After the trust dialog Obsidian opens Settings (community plugins); a person closes it (Escape). Left open, it
+	// takes every key (the command palette does not open).
+	for (let i = 0; i < 20; i++) {
+		await sleep(250);
+		if (!(await c.evaluate(`!!document.querySelector(".modal-container .mod-settings")`))) continue;
+		for (const type of ["keyDown", "keyUp"]) await c.send("Input.dispatchKeyEvent", { type, key: "Escape", code: "Escape", windowsVirtualKeyCode: 27, nativeVirtualKeyCode: 27 });
+	}
+	const info = await c.evaluate(`(async () => { await new Promise(r => setTimeout(r, 1500)); return { modals: [...document.querySelectorAll(".modal-container")].map(m => m.innerText.slice(0, 80)), installer: window.require("electron").ipcRenderer.sendSync("version"), app: document.title.match(/Obsidian v?([0-9.]+)/)?.[1] ?? null, plugins: Object.keys(app.plugins.plugins), status: document.querySelector(".status-bar")?.innerText ?? "" }; })()`);
 	c.close();
+	// The matrix needs the version it asked for, not whatever the installer ships.
+	if (asar && info.app !== asar) throw new Error(`${name}: asked for Obsidian ${asar}, running ${info.app} (no obsidian-${asar}.asar found)`);
+	info.trustDialog = trusted;
 	console.log(JSON.stringify({ name, port, vault, ...info }));
 	return info;
 }
@@ -99,14 +139,15 @@ export async function up(name, { port, from, empty, build, asar = "1.14.5" }) {
 export async function down(name) {
 	if (!existsSync(devFile(name))) return;
 	const d = device(name);
-	// The main process is the one launched with this profile and no --type=.
+	// Every process of this profile (pgrep -f matches an extended regex against the command line; ( |$): not t10 for t1).
+	const pattern = `--user-data-dir=${d.profile}( |$)`;
 	let pids = [];
 	try {
-		pids = execFileSync("pgrep", ["-f", `--user-data-dir=${d.profile}`], { encoding: "utf8" }).trim().split("\n").filter(Boolean).map(Number);
+		pids = execFileSync("pgrep", ["-f", "--", pattern], { encoding: "utf8" }).trim().split("\n").filter(Boolean).map(Number);
 	} catch { /* none */ }
 	for (const p of pids) { try { process.kill(p, "SIGTERM"); } catch { /* gone */ } }
 	for (let i = 0; i < 50; i++) {
-		try { execFileSync("pgrep", ["-f", `--user-data-dir=${d.profile}`]); } catch { return; }
+		try { execFileSync("pgrep", ["-f", "--", pattern]); } catch { return; }
 		await sleep(200);
 	}
 	for (const p of pids) { try { process.kill(p, "SIGKILL"); } catch { /* gone */ } }
@@ -128,9 +169,10 @@ export async function createVault(name, { relay, vaultName = name }) {
 		await o.click(".modal input[type=text]");
 		await o.insertText(relay);
 		await o.click(".modal button", "Continue");
-		const m = await waitModalText(o, ["is not set up yet", "is set up. Enter its operator key"]);
+		// The server step (the first step's own description also says "is not set up yet").
+		const m = await waitModalText(o, ["is not set up yet. YAOS made an operator key", "is set up. Enter its operator key"]);
 		const keyFile = `operator-${hostKey(relay)}`;
-		if (m.includes("is not set up yet")) {
+		if (m.includes("is not set up yet. YAOS made an operator key")) {
 			const key = await o.ev(`document.querySelector(".yaos-operator-key")?.innerText.trim()`);
 			saveSecret(keyFile, key);
 			await o.click(".modal .mod-toggle .checkbox-container");
@@ -169,28 +211,33 @@ export async function pair(from, to) {
 	try {
 		await a.palette("YAOS: Pair another device");
 		await a.find(".modal", "Copy setup link", { timeoutMs: 30_000 });
-		link = await a.ev(`(async () => {
-			const orig = navigator.clipboard.writeText.bind(navigator.clipboard);
-			let got = null; navigator.clipboard.writeText = async (t) => { got = t; return orig(t); };
-			const b = [...document.querySelectorAll(".modal button")].find(b => b.innerText.includes("Copy setup link"));
-			b.click(); await new Promise(r => setTimeout(r, 300)); navigator.clipboard.writeText = orig; return got;
-		})()`);
+		// The link is what the button puts on the clipboard: record writeText (setup), then press the button.
+		await a.ev(`(() => { const orig = navigator.clipboard.writeText.bind(navigator.clipboard); window.__yaosCopied = null; navigator.clipboard.writeText = async (t) => { window.__yaosCopied = t; navigator.clipboard.writeText = orig; return orig(t).catch(() => {}); }; })()`);
+		await a.click(".modal button", "Copy setup link");
+		for (let i = 0; i < 50 && !link; i++) { link = await a.ev("window.__yaosCopied"); if (!link) await sleep(100); }
 		await a.press("Escape");
 	} finally { a.close(); }
 	if (!link) throw new Error("no setup link");
+	// The link opened on `to` the way the OS opens it (openLink), with `to`'s window in front (drive).
 	const b = await drive(to);
 	try {
-		// What the OS does with an obsidian:// link: Obsidian receives it as a protocol URL.
-		const u = new URL(link);
-		const params = Object.fromEntries(u.searchParams);
-		await b.ev(`app.workspace.trigger?.("yaos-noop"), (window.__yaosLink = ${JSON.stringify(link)})`);
-		await b.ev(`(() => { const h = app.workspace.protocolHandlers?.get?.(${JSON.stringify(u.pathname.replace(/^\/+/, "") || u.host)}); if (!h) throw new Error("no protocol handler for " + ${JSON.stringify(u.host)}); h({ action: ${JSON.stringify(u.host)}, ...${JSON.stringify(params)} }); })()`);
+		openLink(to, link);
 		await b.find(".modal", "Device name", { timeoutMs: 15_000 });
 		await setInputByName(b, "Device name", to);
 		await b.click(".modal button.mod-cta");
-		await waitStatus(b, (s) => /YAOS: (synced|syncing)/.test(s), 180_000);
+		await waitStatus(b, (s) => /YAOS: synced/.test(s), 300_000);
 	} finally { b.close(); }
-	return { link: link.replace(/([?&](code|key|secret)=)[^&]+/g, "$1<redacted>") };
+	return { link: link.replace(/([?&](pairingCode|code|key|secret)=)[^&]+/g, "$1<redacted>") };
+}
+
+/**
+ * Opens an obsidian:// link on a device the way the OS does (xdg-open, LaunchServices): the app binary run again with
+ * the link and the device's profile and environment; the new process hands it to the running instance and exits.
+ */
+export function openLink(name, link) {
+	const d = device(name);
+	const child = spawn(OB_APP, [...PLATFORM.args, `--user-data-dir=${d.profile}`, link], { detached: true, stdio: "ignore", env: deviceEnv(name) });
+	child.unref();
 }
 
 async function setInputByName(o, settingName, value) {

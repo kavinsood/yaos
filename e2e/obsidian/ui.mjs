@@ -4,8 +4,12 @@ import { connect } from "./cdp.mjs";
 
 const MOD = process.platform === "darwin" ? 4 : 2; // CDP modifier bit: Meta on macOS, Ctrl elsewhere
 
-export async function obsidian(title = "") {
-	const c = await connect({ title });
+export async function obsidian(title = "", { port } = {}) {
+	const c = await connect({ title, port });
+	// Each device is its own window on one display: the one being driven is in front and focused, as a person's would
+	// be (Xvfb has no window manager to do it).
+	await c.send("Page.bringToFront");
+	await c.send("Emulation.setFocusEmulationEnabled", { enabled: true });
 	const ev = (js) => c.evaluate(js);
 
 	/** Centre of the first visible element matching `selector` whose innerText includes `text` (or any). */
@@ -73,8 +77,25 @@ export async function obsidian(title = "") {
 		await press("p", MOD);
 		await find(".prompt-input");
 		await insertText(query);
-		// The suggestion whose text is exactly the command, not the top fuzzy match.
-		await click(".prompt .suggestion-item", query);
+		// The suggestion that is exactly the command, not the top fuzzy match. Obsidian renders a plugin command as a
+		// prefix span ("YAOS") and a name span; the ": " between them is CSS, so it is not in innerText.
+		const deadline = Date.now() + 10_000;
+		for (;;) {
+			const p = await ev(`(() => {
+				for (const el of document.querySelectorAll(".prompt .suggestion-item")) {
+					const pre = el.querySelector(".suggestion-prefix")?.innerText.trim();
+					const all = el.querySelector(".suggestion-title")?.innerText.trim() ?? el.innerText.trim();
+					const name = pre ? \`\${pre}: \${all.slice(pre.length).trim()}\` : all;
+					if (name !== ${JSON.stringify(query)}) continue;
+					const b = el.getBoundingClientRect();
+					return { x: b.left + b.width / 2, y: b.top + b.height / 2 };
+				}
+				return null;
+			})()`);
+			if (p) { await clickAt(p.x, p.y); return; }
+			if (Date.now() > deadline) throw new Error(`no palette command ${JSON.stringify(query)}`);
+			await sleep(100);
+		}
 	}
 	/** Clicks a file in the file explorer by its path (opens in the active leaf, like a plain click). */
 	async function clickFile(path) {
