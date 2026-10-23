@@ -1,27 +1,39 @@
 /**
  * WorkspacePort over Obsidian's workspace (DESIGN §d.2).
  *
- * Views: every leaf of type "markdown". The adapter diffs the leaf set on
- * layout-change / active-leaf-change / file-open (and on demand) and emits
- * opened / file-changed / closed. A source<->reading mode switch is reported
- * as file-changed with the same path so the binding (un)binds. Nothing here
+ * Views: every leaf of type "markdown". The adapter diffs the leaf set on layout-change / active-leaf-change /
+ * file-open, on every file load into a view (below), and on demand, and emits opened / file-changed / closed. A
+ * source<->reading mode switch is reported as file-changed with the same path so the binding (un)binds. Nothing here
  * reads, copies or compares a document: a refresh is O(leaves).
  *
- * Interception (OR-2): instance-level wrappers, never prototype patches.
- * - setViewData: clear=false (external reload of the same file) goes to the
- *   handler; "handled" swallows it. clear=true (Obsidian loading another file
- *   into this view) detaches the binding BEFORE Obsidian replaces the editor
- *   content, so the next file's text can never reach the previous file's doc.
- * - getViewData (what TextFileView.save writes): with dirty cleared (save()
- *   clears it before reading; loadFileInternal reads only while dirty) it
- *   reports onSaveRead, and while saves are held answers view.lastSavedData,
- *   which save() compares and skips (Obsidian 1.14.4 TextFileView.save:
- *   `if (this.lastSavedData === o || null === this.lastSavedData) return`). The
- *   2 s debounced save calls the prototype save bound at construction, which
- *   still reads this.getViewData, so the instance wrapper sees every save.
- * - onInternalDataChange: MarkdownView fires workspace "quick-preview" from it,
- *   synchronously, and every other view of the file takes the text through
- *   onExternalDataChange -> setData(text, false). The wrapper names the source
+ * The file a view reports (EditorViewRef.path) is the file whose text its editor holds, never just view.file.
+ * Obsidian's file switch is not atomic (1.14.5 FileView.loadFile): onUnloadFile(A) (TextFileView.save(true), which
+ * empties the editor with clear() before writing a dirty A), then view.file = B, then onLoadFile(B) awaits
+ * vault.read(B), and only then setViewData(textB, clear = true) puts B's text into the editor. Workspace events land
+ * in that gap (a click in the explorer queues active-leaf-change; reading a big B takes longer than its debounce),
+ * with view.file = B and the editor still holding A's text. The adapter tracks the file of the last
+ * setViewData(clear = true) (`loaded`): the view reports that file while it is still view.file (the same TFile
+ * object, so a rename keeps it), and null otherwise (the gap, after clear(), after a foreign EditorView.setState). A
+ * view first seen while its leaf is loading (leaf.working) reports null until that load settles.
+ *
+ * Interception (OR-2): instance-level wrappers, never prototype patches, installed when the view is first seen and
+ * kept until it closes (or the plugin unloads), so no load into it goes unseen.
+ * - setViewData: clear=true (Obsidian loading a file into this view) first detaches the binding and reports the
+ *   view's file unknown, then lets Obsidian replace the editor content, then reports the file now loaded. Each report
+ *   is a synchronous refresh: the binding learns of the detach before the editor changes, and binds the next file
+ *   only once its text is in the editor. clear=false (an external reload of the same file) goes to the handler;
+ *   "handled" swallows it.
+ * - clear (TextFileView.save(true) on a dirty unload, before its write): detaches and reports the file unknown
+ *   before Obsidian empties the editor, so the empty editor is never taken as an edit of the file.
+ * - getViewData (what TextFileView.save writes): with dirty cleared (save() clears it before reading;
+ *   loadFileInternal reads only while dirty) it reports onSaveRead, and while saves are held answers
+ *   view.lastSavedData, which save() compares and skips (Obsidian 1.14.5 TextFileView.save:
+ *   `if (this.lastSavedData === o || null === this.lastSavedData) return`). It answers lastSavedData too when the
+ *   editor holds another file than view.file: that text is never written over view.file. The 2 s debounced save
+ *   calls the prototype save bound at construction, which still reads this.getViewData, so the instance wrapper sees
+ *   every save.
+ * - onInternalDataChange: MarkdownView fires workspace "quick-preview" from it, synchronously, and every other view
+ *   of the file takes the text through onExternalDataChange -> setData(text, false). The wrapper names the source
  *   view, so a bound sibling's copy is told apart without reading the text.
  */
 
@@ -31,17 +43,26 @@ import type { Unsubscribe } from "../ports/common";
 import type { EditorBinding, EditorBindingSpec, EditorViewRef, ExternalReloadHandler, ViewEvent, WorkspacePort } from "../ports/workspace";
 import type { EventRefLike } from "./obsidianApi";
 
+/** A TFile: one object per file, renamed in place. */
+export interface FileRefLike {
+	readonly path: string;
+}
+
 export interface MarkdownViewLike {
-	file: { path: string } | null;
+	file: FileRefLike | null;
+	/** WorkspaceLeaf.working: true while setViewState (and the file load inside it) runs. */
+	leaf?: { readonly working?: boolean } | null;
 	editor: unknown;
 	dirty?: boolean;
 	lastSavedData?: string | null;
 	/** TextFileView.data: the text last loaded or saved. */
-	data?: string;
+	data?: string | null;
 	getViewType(): string;
 	getMode(): string;
 	getViewData(): string;
 	setViewData(data: string, clear: boolean): void;
+	/** MarkdownView.clear: empties the editor (TextFileView.save(true), before writing a dirty file it unloads). */
+	clear?(): void;
 	onInternalDataChange?(): void;
 	save(): Promise<void>;
 }
@@ -60,7 +81,10 @@ export interface EditorAdapter {
 	attach(editor: unknown, spec: EditorBindingSpec): EditorBinding | null;
 }
 
-type Wrapped = "setViewData" | "getViewData" | "onInternalDataChange";
+/** Runs `fn` later (a timer): a view first seen mid-load is looked at again once its leaf is done. */
+export type Later = (fn: () => void) => void;
+
+type Wrapped = "setViewData" | "getViewData" | "clear" | "onInternalDataChange";
 
 /** The view whose MarkdownView.onInternalDataChange is running (it fires quick-preview into its siblings synchronously). */
 let previewFrom: number | null = null;
@@ -72,16 +96,39 @@ class ObsidianViewRef implements EditorViewRef {
 	private held = false;
 	private skipped = false;
 	private onSkipped: ((doc: Text) => void) | null = null;
+	/** The file whose text the editor holds, as Obsidian loaded it (setViewData clear=true); null: none or unknown. */
+	private loaded: FileRefLike | null = null;
+	/** First seen while its leaf was loading: whether that load already put view.file's text in is not known yet. */
+	private unsure = false;
 	private readonly orig = new Map<Wrapped, { fn: (...a: never[]) => unknown; own: boolean }>();
 
 	constructor(
 		readonly viewId: number,
 		readonly view: MarkdownViewLike,
 		private readonly editors: EditorAdapter,
-	) {}
+		/** Report this view's state now (a synchronous refresh). */
+		private readonly changed: () => void,
+	) {
+		// A view that never loaded a file has lastSavedData null (TextFileView sets it just before setData(text, true)).
+		if (view.file && typeof view.lastSavedData === "string") {
+			if (view.leaf?.working === true) this.unsure = true;
+			else this.loaded = view.file;
+		}
+		this.wrap();
+	}
 
 	get path(): VaultPath | null {
-		return (this.view.file?.path ?? null);
+		const f = this.view.file;
+		return f !== null && f === this.loaded ? f.path : null;
+	}
+
+	/** Resolve a first sighting mid-load once the leaf is done; true while still unresolved. */
+	settle(): boolean {
+		if (!this.unsure) return false;
+		if (this.view.leaf?.working === true) return true;
+		this.unsure = false;
+		this.loaded = this.view.file && typeof this.view.lastSavedData === "string" ? this.view.file : null;
+		return false;
 	}
 
 	hasEditor(): boolean {
@@ -100,13 +147,26 @@ class ObsidianViewRef implements EditorViewRef {
 		return typeof this.view.lastSavedData === "string" ? this.view.lastSavedData : null;
 	}
 
-	bind(spec: EditorBindingSpec): EditorBinding {
+	bind(spec: EditorBindingSpec, path: VaultPath): EditorBinding {
+		// The identity check at the attach: the editor's text becomes `path`'s only when the editor holds that file.
+		if (this.path === null || this.path !== path) throw new Error(`the editor does not hold ${path}`);
 		this.unbindNow();
-		const b = this.editors.attach(this.view.editor, spec);
+		const b = this.editors.attach(this.view.editor, {
+			onLocal: (c) => spec.onLocal(c),
+			onSaveRead: () => spec.onSaveRead(),
+			onReset: () => {
+				// Someone replaced the editor state wholesale: its text is no longer known to be the file's.
+				if (this.binding !== b) return;
+				this.binding = null;
+				this.spec = null;
+				this.loaded = null;
+				spec.onReset();
+				this.changed();
+			},
+		});
 		if (!b) throw new Error("editor has no CodeMirror 6 view");
 		this.binding = b;
 		this.spec = spec;
-		this.wrap();
 		const unbind = () => {
 			if (this.binding === b) this.unbindNow();
 		};
@@ -115,11 +175,8 @@ class ObsidianViewRef implements EditorViewRef {
 
 	interceptExternalReload(handler: ExternalReloadHandler): Unsubscribe {
 		this.handler = handler;
-		this.wrap();
 		return () => {
-			if (this.handler !== handler) return;
-			this.handler = null;
-			if (!this.binding) this.unwrap();
+			if (this.handler === handler) this.handler = null;
 		};
 	}
 
@@ -128,8 +185,6 @@ class ObsidianViewRef implements EditorViewRef {
 		this.held = hold;
 		this.skipped = false;
 		this.onSkipped = hold ? onSkipped ?? null : null;
-		if (hold) this.wrap();
-		else if (!this.binding && !this.handler) this.unwrap();
 		return !hold && skipped;
 	}
 
@@ -159,8 +214,15 @@ class ObsidianViewRef implements EditorViewRef {
 		b?.detach();
 	}
 
+	/** The editor is about to lose the loaded file's text: detach, and report the file unknown before it changes. */
+	private unload(): void {
+		this.unbindNow();
+		this.loaded = null;
+		this.unsure = false;
+		this.changed();
+	}
+
 	private wrap(): void {
-		if (this.orig.size > 0) return;
 		const v = this.view;
 		const keep = (k: Wrapped) => {
 			const fn = v[k];
@@ -169,25 +231,36 @@ class ObsidianViewRef implements EditorViewRef {
 		};
 		const setViewData = keep("setViewData") as MarkdownViewLike["setViewData"];
 		const getViewData = keep("getViewData") as MarkdownViewLike["getViewData"];
+		const clear = keep("clear") as MarkdownViewLike["clear"];
 		const onInternalDataChange = keep("onInternalDataChange") as MarkdownViewLike["onInternalDataChange"];
 		// The wrappers below need two receivers: Obsidian calls them as view methods (dynamic `this` = the view, which
 		// the originals must be re-invoked on), and they act on this workspace binding. Arrow functions would lose the
 		// former, so the binding is captured by name.
 		// eslint-disable-next-line @typescript-eslint/no-this-alias -- two receivers (view and binding), see above
 		const self = this;
-		v.setViewData = function (this: MarkdownViewLike, data: string, clear: boolean): void {
-			if (clear) {
-				// Another file is being loaded into this view: unbind first.
-				self.unbindNow();
-				self.handler = null;
-			} else if (self.handler && self.handler(data, previewFrom !== self.viewId ? previewFrom : null) === "handled") {
+		v.setViewData = function (this: MarkdownViewLike, data: string, clearing: boolean): void {
+			if (!clearing) {
+				if (self.handler && self.handler(data, previewFrom !== self.viewId ? previewFrom : null) === "handled") return;
+				setViewData.call(this, data, false);
 				return;
 			}
-			setViewData.call(this, data, clear);
+			// Obsidian loads this.file into the view: until the original returns, the editor holds the previous file.
+			self.unload();
+			setViewData.call(this, data, true);
+			self.loaded = this.file;
+			self.changed();
 		};
+		if (clear) {
+			v.clear = function (this: MarkdownViewLike): void {
+				self.unload();
+				clear.call(this);
+			};
+		}
 		v.getViewData = function (this: MarkdownViewLike): string {
 			// save() clears dirty before it reads; loadFileInternal reads only while dirty (to merge) and must see the editor.
 			if (this.dirty !== true) {
+				// The editor holds another file's text (the load gap): this file's save writes nothing.
+				if (self.loaded !== null && self.loaded !== this.file && typeof this.lastSavedData === "string") return this.lastSavedData;
 				self.spec?.onSaveRead();
 				if (self.held && typeof this.lastSavedData === "string") {
 					self.skipped = true;
@@ -211,23 +284,15 @@ class ObsidianViewRef implements EditorViewRef {
 		}
 	}
 
-	private unwrap(): void {
+	dispose(): void {
+		this.unbindNow();
+		this.handler = null;
 		const v: Partial<Record<Wrapped, unknown>> = this.view;
 		for (const [k, o] of this.orig) {
 			if (o.own) v[k] = o.fn;
 			else delete v[k];
 		}
 		this.orig.clear();
-	}
-
-	removeWrapper(): void {
-		this.unwrap();
-	}
-
-	dispose(): void {
-		this.unbindNow();
-		this.handler = null;
-		this.unwrap();
 	}
 }
 
@@ -247,39 +312,53 @@ export class ObsidianWorkspace implements WorkspacePort {
 	private nextId = 1;
 	private known = new Map<number, Known>();
 	private readonly listeners = new Set<(e: ViewEvent) => void>();
-	private refs: EventRefLike[] = [];
+	private refs: EventRefLike[];
+	private refreshing = false;
+	private again = false;
+	private recheck = false;
 
+	/** Watches the workspace from construction (plugin load), so every later load into a view is seen. */
 	constructor(
 		private readonly ws: WorkspaceLike,
 		private readonly editors: EditorAdapter,
-	) {}
+		private readonly later: Later,
+	) {
+		const r = () => this.refresh();
+		this.refs = [ws.on("layout-change", r), ws.on("active-leaf-change", r), ws.on("file-open", r)];
+		this.refresh();
+	}
 
 	listMarkdownViews(): readonly EditorViewRef[] {
-		// With subscribers, pending changes are emitted (never silently absorbed).
-		this.refresh(this.listeners.size > 0);
+		this.refresh();
 		return [...this.known.values()].map((k) => k.ref);
 	}
 
 	onViewEvent(listener: (event: ViewEvent) => void): Unsubscribe {
-		if (this.listeners.size === 0) {
-			this.refresh(false);
-			const r = () => this.refresh(true);
-			this.refs = [this.ws.on("layout-change", r), this.ws.on("active-leaf-change", r), this.ws.on("file-open", r)];
-		}
 		this.listeners.add(listener);
-		return () => {
-			this.listeners.delete(listener);
-			if (this.listeners.size === 0) {
-				for (const ref of this.refs) this.ws.offref(ref);
-				this.refs = [];
-			}
-		};
+		return () => this.listeners.delete(listener);
 	}
 
-	/** Diff the markdown leaves against what we know; emit=false only syncs state. */
-	refresh(emit = true): void {
+	/** Diff the markdown leaves against what we know and emit the differences (to whoever listens). */
+	refresh(): void {
+		if (this.refreshing) {
+			this.again = true;
+			return;
+		}
+		this.refreshing = true;
+		try {
+			do {
+				this.again = false;
+				this.diff();
+			} while (this.again);
+		} finally {
+			this.refreshing = false;
+		}
+	}
+
+	private diff(): void {
 		const seen = new Set<number>();
 		const events: ViewEvent[] = [];
+		let unsure = false;
 		for (const leaf of this.ws.getLeavesOfType("markdown")) {
 			const v = leaf.view;
 			if (!isMarkdownView(v)) continue;
@@ -289,14 +368,18 @@ export class ObsidianWorkspace implements WorkspacePort {
 				this.ids.set(v, id);
 			}
 			seen.add(id);
-			const path = v.file?.path ?? null;
-			const mode = v.getMode();
-			const k = this.known.get(id);
+			let k = this.known.get(id);
 			if (!k) {
-				const ref = new ObsidianViewRef(id, v, this.editors);
-				this.known.set(id, { ref, path, mode });
+				const ref = new ObsidianViewRef(id, v, this.editors, () => this.refresh());
+				if (ref.settle()) unsure = true;
+				this.known.set(id, (k = { ref, path: ref.path, mode: v.getMode() }));
 				events.push({ t: "opened", view: ref });
-			} else if (k.path !== path || k.mode !== mode) {
+				continue;
+			}
+			if (k.ref.settle()) unsure = true;
+			const path = k.ref.path;
+			const mode = v.getMode();
+			if (k.path !== path || k.mode !== mode) {
 				const previousPath = k.path;
 				k.path = path;
 				k.mode = mode;
@@ -309,7 +392,13 @@ export class ObsidianWorkspace implements WorkspacePort {
 			k.ref.dispose();
 			events.push({ t: "closed", viewId: id });
 		}
-		if (!emit) return;
+		if (unsure && !this.recheck) {
+			this.recheck = true;
+			this.later(() => {
+				this.recheck = false;
+				this.refresh();
+			});
+		}
 		for (const e of events) for (const l of [...this.listeners]) l(e);
 	}
 

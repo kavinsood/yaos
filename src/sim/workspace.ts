@@ -12,16 +12,25 @@
  *    i = lastSavedData; lastSavedData = n; if i: return when i === n; while dirty, return when getViewData() === n
  *    (Obsidian then merges e2(i, editor, n) into n for a dirty editor: not modelled, n goes as is); setData(n, false);
  *  - setData(text, clear): when data !== text or clear: data = text, then setViewData(text, clear);
- *  - setViewData(text, clear): clear (another file in this leaf) unbinds first, as the adapter's instance wrapper
- *    does; otherwise the interceptor (WorkspacePort.interceptExternalReload) sees it first, with `from` = the view
- *    whose quick preview this is. The default replaces the editor with a minimal change, which a bound editor
+ *  - setViewData(text, clear): clear (a file loading into this leaf) unbinds and reports the view's file unknown
+ *    first, then replaces the editor, then reports the file loaded (`loaded` = `file`), as the adapter's instance
+ *    wrapper does; otherwise the interceptor (WorkspacePort.interceptExternalReload) sees it first, with `from` = the
+ *    view whose quick preview this is. The default replaces the editor with a minimal change, which a bound editor
  *    reports as local (the clobber the interceptor exists to prevent: counters.defaultReloadWhileBound);
+ *  - `file` is Obsidian's view.file; `path` (EditorViewRef) is the file whose text the editor holds while that is
+ *    still `file`, else null, as the adapter reports it;
+ *  - a file switch is not atomic (Obsidian 1.14.5 FileView.loadFile, traced on the real app): onUnloadFile(old) =
+ *    save(true) (a dirty editor: data = lastSavedData = null, clear() empties the editor, then the write); then
+ *    file = next, and a workspace event lands while the read is pending (the adapter reports path null); then, after
+ *    the read (OBSIDIAN_READ_MS), setViewData(text, true). A second switch while one loads is dropped
+ *    (WorkspaceLeaf.setViewState returns while `working`); a close saves the same way (save(true));
  *  - onInternalDataChange: e = editor text; if data !== e: data = e and every other view of the file gets
  *    setData(e, false) (the "quick-preview" workspace event);
  *  - getViewData is the adapter's wrapper: with dirty cleared (a save) it reports onSaveRead and, while saves are
  *    held (holdSaves), answers lastSavedData so the save skips;
  *  - undo(): CodeMirror history: undoes this editor's own changes, mapped over the remote ones;
- *  - rename of an open file updates view.path; delete closes its views.
+ *  - rename of an open file moves view.file (and the loaded file: the same TFile) and is reported (file-changed with
+ *    the new path, as the adapter's refresh on layout-change does); delete closes its views.
  * The O(N) string work here (toString, minimal replace) is Obsidian's own or the sim's, never the binding's.
  */
 
@@ -33,6 +42,8 @@ import type { VaultEvent } from "../ports/vault";
 import type { SimVault } from "./vault";
 
 export const OBSIDIAN_SAVE_DEBOUNCE_MS = 2_000;
+/** TextFileView.onLoadFile -> vault.read latency on a file switch (traced: 2 ms for a small note, 11 ms for 470 kB). */
+export const OBSIDIAN_READ_MS = 5;
 /** MarkdownEditView.requestOnInternalDataChange debounce (Obsidian 1.14.4). */
 export const OBSIDIAN_INTERNAL_CHANGE_MS = 10;
 const UNDO_DEPTH = 200;
@@ -61,7 +72,12 @@ interface SimBinding {
 }
 
 export class SimEditorView implements EditorViewRef {
-	path: string | null;
+	/** Obsidian's view.file (its path). */
+	file: string | null;
+	/** The file of the last load into the editor (setViewData clear=true); null: none (cleared, not loaded yet). */
+	private loaded: string | null = null;
+	/** The read of a file switch in flight (WorkspaceLeaf.working). */
+	loading: TimerHandle | null = null;
 	doc: Text = Text.empty;
 	/** view.data */
 	data: string | null = null;
@@ -82,10 +98,21 @@ export class SimEditorView implements EditorViewRef {
 
 	constructor(
 		readonly viewId: number,
-		path: string,
+		file: string,
 		private readonly ws: SimWorkspace,
 	) {
-		this.path = path;
+		this.file = file;
+	}
+
+	/** EditorViewRef.path: the file the editor holds while the view still shows it (the adapter's report). */
+	get path(): string | null {
+		return this.loaded !== null && this.loaded === this.file ? this.file : null;
+	}
+
+	/** The view's file was renamed (Obsidian moves view.file in place; the editor still holds it). */
+	moveFile(to: string): void {
+		if (this.loaded !== null && this.loaded === this.file) this.loaded = to;
+		this.file = to;
 	}
 
 	/** The editor text (sim/test convenience: O(N)). */
@@ -115,8 +142,9 @@ export class SimEditorView implements EditorViewRef {
 		return this.lastSavedData;
 	}
 
-	bind(spec: EditorBindingSpec): EditorBinding {
+	bind(spec: EditorBindingSpec, path: string): EditorBinding {
 		if (this.closed) throw new Error("bind on a closed view");
+		if (this.path !== path) throw new Error(`the editor does not hold ${path}`);
 		this.unbindNow();
 		const b: SimBinding = { spec, live: true };
 		this.binding = b;
@@ -146,18 +174,41 @@ export class SimEditorView implements EditorViewRef {
 		return !hold && skipped;
 	}
 
-	async save(): Promise<void> {
+	/** TextFileView.save(clear): clear = the file is unloading (onUnloadFile): the editor is emptied before the write. */
+	async save(clear = false): Promise<void> {
 		// The process is being killed (faults.ts suspendKill, save "lost"): this save never runs.
 		if (this.ws.savesBlocked) return;
 		this.clearTimer("save");
 		this.dirty = false;
-		if (this.closed || this.path === null) return;
+		const file = this.file;
+		if (this.closed || file === null) return;
 		const o = this.getViewData();
 		if (this.lastSavedData === o || this.lastSavedData === null) return;
-		this.data = o;
-		this.lastSavedData = o;
+		if (clear) {
+			this.data = null;
+			this.lastSavedData = null;
+			this.clear();
+		} else {
+			this.data = o;
+			this.lastSavedData = o;
+		}
 		this.counters.saves++;
-		this.ws.vault.editorSave(this.path, o);
+		this.ws.vault.editorSave(file, o);
+	}
+
+	/** MarkdownView.clear as the adapter's wrapper sees it: unbound and reported unknown before the editor empties. */
+	private clear(): void {
+		this.unload();
+		this.clearTimer("change");
+		this.doc = Text.empty;
+		this.undoStack = [];
+	}
+
+	/** The editor is about to lose its loaded file's text: detach, report the file unknown. */
+	private unload(): void {
+		this.unbindNow();
+		this.loaded = null;
+		this.ws.report(this);
 	}
 
 	loadFileText(text: string): void {
@@ -205,6 +256,8 @@ export class SimEditorView implements EditorViewRef {
 	/** TextFileView.getViewData as the adapter's instance wrapper answers it. */
 	getViewData(): string {
 		if (!this.dirty) {
+			// The adapter: an editor holding another file than view.file is never written over it.
+			if (this.loaded !== null && this.loaded !== this.file && this.lastSavedData !== null) return this.lastSavedData;
 			this.binding?.spec.onSaveRead();
 			if (this.held && this.lastSavedData !== null) {
 				this.skipped = true;
@@ -224,8 +277,8 @@ export class SimEditorView implements EditorViewRef {
 
 	/** TextFileView.loadFileInternal(file, clear=false): Obsidian reloading this view after a modify/create of its file. */
 	loadFileInternal(): void {
-		if (this.closed || this.path === null) return;
-		const n = this.ws.vault.textOf(this.path);
+		if (this.closed || this.file === null) return;
+		const n = this.ws.vault.textOf(this.file);
 		if (n === null) return;
 		const i = this.lastSavedData;
 		this.lastSavedData = n;
@@ -236,7 +289,7 @@ export class SimEditorView implements EditorViewRef {
 		this.setData(n, false);
 	}
 
-	/** File open / leaf switch: loadFileInternal(file, clear=true). */
+	/** The file load of an open / leaf switch: loadFileInternal(file, clear=true) once the read is done. */
 	loadFile(text: string): void {
 		this.lastSavedData = text;
 		this.setData(text, true);
@@ -246,11 +299,13 @@ export class SimEditorView implements EditorViewRef {
 	setViewData(incoming: string, clear: boolean): void {
 		this.counters.setViewDataCalls++;
 		if (clear) {
-			this.unbindNow();
-			this.interceptor = null;
+			this.unload();
+			this.clearTimer("change");
 			this.doc = simText(incoming);
 			this.undoStack = [];
 			this.dirty = false;
+			this.loaded = this.file;
+			this.ws.report(this);
 			return;
 		}
 		if (this.interceptor) {
@@ -284,7 +339,7 @@ export class SimEditorView implements EditorViewRef {
 		const prev = this.ws.previewFrom;
 		this.ws.previewFrom = this.viewId;
 		try {
-			for (const v of this.ws.views_()) if (v !== this && v.path !== null && this.path !== null && this.ws.samePath(v.path, this.path)) v.setData(e, false);
+			for (const v of this.ws.views_()) if (v !== this && v.file !== null && this.file !== null && this.ws.samePath(v.file, this.file)) v.setData(e, false);
 		} finally {
 			this.ws.previewFrom = prev;
 		}
@@ -351,9 +406,9 @@ export class SimEditorView implements EditorViewRef {
 		else this.changeTimer = null;
 	}
 
-	/** Close: Obsidian saves a dirty view before closing it. */
+	/** Close: onUnloadFile saves (save(true): a dirty editor is emptied, then written), then the view goes. */
 	async close(): Promise<void> {
-		if (this.dirty) await this.save();
+		await this.save(true);
 		this.crash();
 	}
 
@@ -361,6 +416,8 @@ export class SimEditorView implements EditorViewRef {
 	crash(): void {
 		this.clearTimer("save");
 		this.clearTimer("change");
+		if (this.loading !== null) this.ws.clock.clearTimer(this.loading);
+		this.loading = null;
 		this.unbindNow();
 		this.closed = true;
 	}
@@ -381,6 +438,8 @@ export class SimWorkspace implements WorkspacePort {
 	/** The view whose onInternalDataChange is running (its quick preview reaches the others synchronously). */
 	previewFrom: number | null = null;
 	private readonly views = new Map<number, SimEditorView>();
+	/** What the adapter last reported per view (its refresh diff). */
+	private readonly reported = new Map<number, { path: string | null; mode: string }>();
 	private readonly listeners = new Set<(event: ViewEvent) => void>();
 	private nextViewId = 1;
 	private readonly offVault: Unsubscribe;
@@ -393,7 +452,7 @@ export class SimWorkspace implements WorkspacePort {
 		this.saveDebounceMs = opts.saveDebounceMs ?? OBSIDIAN_SAVE_DEBOUNCE_MS;
 		const offEvents = this.vault.onEvent((e) => this.onVaultEvent(e));
 		const offReload = this.vault.onReload((path) => {
-			for (const v of [...this.views.values()]) if (v.path !== null && this.samePath(v.path, path)) v.loadFileInternal();
+			for (const v of [...this.views.values()]) if (v.file !== null && this.samePath(v.file, path)) v.loadFileInternal();
 		});
 		this.offVault = () => {
 			offEvents();
@@ -425,6 +484,7 @@ export class SimWorkspace implements WorkspacePort {
 		const v = new SimEditorView(this.nextViewId++, this.displayPath(path), this);
 		v.loadFile(text);
 		this.views.set(v.viewId, v);
+		this.reported.set(v.viewId, { path: v.path, mode: v.mode });
 		this.history.push(v);
 		this.emit({ t: "opened", view: v });
 		return v;
@@ -435,20 +495,29 @@ export class SimWorkspace implements WorkspacePort {
 		const v = this.views.get(viewId);
 		if (!v || v.mode === mode) return false;
 		v.mode = mode;
-		this.emit({ t: "file-changed", view: v, previousPath: v.path });
+		this.report(v);
 		return true;
 	}
 
-	/** Switch a leaf to another file (Obsidian saves the old one first). */
+	/**
+	 * Switch a leaf to another file, as Obsidian does it (FileView.loadFile): unload the old file (save(true)), point
+	 * the view at the next one, and load its text only after the read, OBSIDIAN_READ_MS later. Returns once the load
+	 * is under way (the click handler does not wait for it); false when the leaf is still loading (dropped).
+	 */
 	async switchFile(viewId: number, path: string): Promise<boolean> {
 		const v = this.views.get(viewId);
-		const text = this.vault.textOf(path);
-		if (!v || text === null) return false;
-		if (v.isDirty()) await v.save();
-		const previousPath = v.path;
-		v.path = this.displayPath(path);
-		v.loadFile(text);
-		this.emit({ t: "file-changed", view: v, previousPath });
+		if (!v || v.loading !== null || this.vault.textOf(path) === null) return false;
+		await v.save(true);
+		if (v.closed || v.loading !== null) return false;
+		const next = this.displayPath(path);
+		v.file = next;
+		// A workspace event lands while the read is pending: the view shows `next`, the editor holds the old text.
+		this.report(v);
+		v.loading = this.clock.setTimer(OBSIDIAN_READ_MS, () => {
+			v.loading = null;
+			const text = v.closed || v.file !== next ? null : this.vault.textOf(next);
+			if (text !== null) v.loadFile(text);
+		});
 		return true;
 	}
 
@@ -457,19 +526,33 @@ export class SimWorkspace implements WorkspacePort {
 		if (!v) return;
 		await v.close();
 		this.views.delete(viewId);
+		this.reported.delete(viewId);
 		this.emit({ t: "closed", viewId });
+	}
+
+	/** The adapter's refresh for one view: file-changed when its reported path or mode changed. */
+	report(v: SimEditorView): void {
+		const r = this.reported.get(v.viewId);
+		if (!r || this.views.get(v.viewId) !== v) return;
+		if (r.path === v.path && r.mode === v.mode) return;
+		const previousPath = r.path;
+		r.path = v.path;
+		r.mode = v.mode;
+		this.emit({ t: "file-changed", view: v, previousPath });
 	}
 
 	/** Device crash: views vanish without saving. */
 	crashAll(): void {
 		for (const v of this.views.values()) v.crash();
 		this.views.clear();
+		this.reported.clear();
 		this.offVault();
 	}
 
 	dispose(): void {
 		for (const v of this.views.values()) v.crash();
 		this.views.clear();
+		this.reported.clear();
 		this.offVault();
 	}
 
@@ -498,13 +581,18 @@ export class SimWorkspace implements WorkspacePort {
 				return; // views reload from SimVault.onReload
 
 			case "rename":
-				for (const v of this.views.values()) if (this.same(v.path, e.from)) v.path = e.to;
+				for (const v of [...this.views.values()]) {
+					if (!this.same(v.file, e.from)) continue;
+					v.moveFile(e.to);
+					this.report(v);
+				}
 				return;
 			case "delete":
 				for (const v of [...this.views.values()]) {
-					if (this.same(v.path, e.path) && !this.vault.hasFile(e.path)) {
+					if (this.same(v.file, e.path) && !this.vault.hasFile(e.path)) {
 						v.crash();
 						this.views.delete(v.viewId);
+						this.reported.delete(v.viewId);
 						this.emit({ t: "closed", viewId: v.viewId });
 					}
 				}

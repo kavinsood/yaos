@@ -413,7 +413,7 @@ test("binding: a stray retarget holds the view's saves until it binds the file's
 	assert.ok(v);
 	await clock.advance(5);
 	assert.equal(bm.slotState(v.viewId), "bound");
-	v.path = "z.md";
+	v.moveFile("z.md");
 	engine.delay = () => 400; // the re-open is slow: a save meanwhile must not write x's text over z.md
 	bm.onDocRetarget(x, { t: "renamed", path: "z.md" as never, stray: true });
 	v.edit(0, 3, "ONE"); // typed since the retarget, on a line both docs share
@@ -458,7 +458,7 @@ test("binding: a view that goes away while a stray retarget holds its saves send
 		const v = ws.openFile("x.md");
 		assert.ok(v);
 		await clock.advance(5);
-		v.path = "z.md";
+		v.moveFile("z.md");
 		engine.delay = () => 400;
 		bm.onDocRetarget(x, { t: "renamed", path: "z.md" as never, stray: true });
 		for (let i = 0; i < 100 && bm.slotState(v.viewId) !== phase; i++) await clock.advance(50);
@@ -481,7 +481,7 @@ test("binding: held text needs no engine: a stray view whose re-open never answe
 	const v = ws.openFile("x.md");
 	assert.ok(v);
 	await clock.advance(5);
-	v.path = "z.md";
+	v.moveFile("z.md");
 	engine.delay = () => 1e12; // the engine is gone: openDoc never answers
 	bm.onDocRetarget(x, { t: "renamed", path: "z.md" as never, stray: true });
 	v.edit(0, 3, "ONE");
@@ -505,7 +505,7 @@ test("binding: the host stopping while a stray view is held keeps its text in a 
 	const v = ws.openFile("x.md");
 	assert.ok(v);
 	await clock.advance(5);
-	v.path = "z.md";
+	v.moveFile("z.md");
 	engine.delay = () => 400;
 	bm.onDocRetarget(x, { t: "renamed", path: "z.md" as never, stray: true });
 	v.edit(0, 3, "ONE"); // not saved yet (2 s debounce)

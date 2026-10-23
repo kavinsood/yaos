@@ -18,13 +18,16 @@ import type { VaultPath } from "../core/types";
 
 export type ViewEvent =
 	| { readonly t: "opened"; readonly view: EditorViewRef }
-	/** The view switched to another file (Obsidian reuses leaves). */
+	/**
+	 * The view's path or mode changed: another file loaded into it (Obsidian reuses leaves), its file unloading or
+	 * not loaded yet (path null), a rename, a source/reading switch (same path).
+	 */
 	| { readonly t: "file-changed"; readonly view: EditorViewRef; readonly previousPath: VaultPath | null }
 	| { readonly t: "closed"; readonly viewId: number };
 
 /**
  * Content Obsidian puts into a bound view without an editor transaction, intercepted at the view instance
- * (wrapping view.setViewData(data, clear=false) on that instance only, removed on unbind): an external reload
+ * (wrapping view.setViewData(data, clear=false) on that instance only): an external reload
  * of the file (TextFileView.loadFileInternal), a properties edit (MarkdownView.saveFrontmatter), or the
  * quick-preview copy of another view of the same file. `from` is that other view's id for a quick preview
  * (MarkdownView.onInternalDataChange -> workspace "quick-preview" -> onExternalDataChange -> setData), else
@@ -35,7 +38,11 @@ export type ExternalReloadHandler = (incoming: string, from: number | null) => "
 export interface EditorBindingSpec {
 	/** A change made in this editor (typing, undo, paste, commands), once per transaction, in order. */
 	onLocal(changes: ChangeSet): void;
-	/** The editor state was replaced without a transaction (EditorView.setState): the binding is void. */
+	/**
+	 * The editor state was replaced without a transaction (EditorView.setState, by code other than Obsidian's file
+	 * load): the binding is void, and the editor's text is no longer known to be its file's (the view reports path
+	 * null until Obsidian loads a file into it again).
+	 */
 	onReset(): void;
 	/** Obsidian is reading the editor for a save (view.getViewData with dirty cleared), synchronously before it writes. */
 	onSaveRead(): void;
@@ -51,6 +58,11 @@ export interface EditorBinding {
 
 export interface EditorViewRef {
 	readonly viewId: number;
+	/**
+	 * The file whose text the editor holds, as Obsidian loaded it, while that is still the file the view shows; else
+	 * null (the gap of a file switch: the view shows the next file while the editor still holds the previous one's
+	 * text; a dirty unload that emptied the editor; a view not loaded yet). A rename keeps it (the same file).
+	 */
 	readonly path: VaultPath | null;
 	/** Source/live-preview editor present (reading mode has no editable buffer). */
 	hasEditor(): boolean;
@@ -60,8 +72,11 @@ export interface EditorViewRef {
 	isDirty(): boolean;
 	/** The text Obsidian last loaded or saved for this view (TextFileView.lastSavedData). Read, never compared, on main. */
 	lastSavedText(): string | null;
-	/** Attach the editor binding. Throws when the view has no CodeMirror 6 editor. */
-	bind(spec: EditorBindingSpec): EditorBinding;
+	/**
+	 * Attach the editor binding for `path`. Throws unless the editor holds `path` (path === `path`): editor text never
+	 * becomes another file's. Throws when the view has no CodeMirror 6 editor.
+	 */
+	bind(spec: EditorBindingSpec, path: VaultPath): EditorBinding;
 	interceptExternalReload(handler: ExternalReloadHandler): Unsubscribe;
 	/**
 	 * While held, Obsidian's saves of this view write nothing (getViewData answers the text Obsidian last loaded or

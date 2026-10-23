@@ -417,9 +417,10 @@ export class BindingManager {
 
 	/** Raw vault events (the host forwards every event here before batching). */
 	onVaultEvent(event: { readonly t: string; readonly to?: string }): void {
-		// A rename keeps the file's views (Obsidian moves view.file in place, no file-changed). A slot
-		// waiting on the old path would wait forever: the engine's `bindable` is keyed by the path openDoc
-		// asked for, and the new path may have been live all along. Ask again at the new path.
+		// A rename keeps the file's views (Obsidian moves view.file in place); the workspace reports file-changed
+		// with the new path, maybe before the engine took the rename (openDoc: not bindable yet, waiting). The
+		// engine's `bindable` is keyed by the path openDoc asked for, and the new path may have been live all
+		// along: ask again at the new path.
 		if (event.t === "rename" && typeof event.to === "string") this.retryUnbound(event.to);
 	}
 
@@ -479,11 +480,17 @@ export class BindingManager {
 				if (!slot) {
 					slot = this.newSlot(e.view);
 					this.slots.set(slot.viewId, slot);
-				} else {
-					this.releaseHeld(slot, false); // its save of the old file (skipped) is in a conflict copy
+				} else if (e.previousPath !== null && e.view.path !== null && !this.samePath(e.previousPath, e.view.path)) {
+					// A rename moved the view's file in place: the editor holds the same text, so a stray hold stays
+					// (unbinding ended the view's, holdStray puts it back) and a pending reload still applies.
 					this.unbindSlot(slot);
+					this.holdStray(slot);
+				} else {
+					// Another file (or none yet, or a mode switch): its skipped saves of the old file are in conflict copies.
+					this.releaseHeld(slot, false);
+					this.unbindSlot(slot);
+					slot.reloadText = null;
 				}
-				slot.reloadText = null; // another file now: its pending reload is moot
 				void this.open(slot);
 				return;
 			}
@@ -538,14 +545,16 @@ export class BindingManager {
 			this.deps.notice("warn", "doc-frozen", "This note is frozen by sync; edits are kept locally until it is released.");
 			return;
 		}
-		await this.attach(slot, info, seq);
+		await this.attach(slot, info, seq, path);
 	}
 
 	/**
 	 * Install the binding (local edits buffer from here on), upload the editor text (plus the merge base after a
-	 * resync / restart, plus the text Obsidian last saved when the editor has unsaved edits), then bodyAttach.
+	 * resync / restart, plus the text Obsidian last saved when the editor has unsaved edits), then bodyAttach. Only
+	 * while the editor holds `path` (the file openDoc bound): view.bind refuses otherwise, and an upload stops once
+	 * the view reports another file (or none), so the doc never takes another file's text.
 	 */
-	private async attach(slot: ViewSlot, info: BindInfo, seq: number): Promise<void> {
+	private async attach(slot: ViewSlot, info: BindInfo, seq: number, path: VaultPath): Promise<void> {
 		const view = slot.view;
 		let doc = this.docs.get(info.docId);
 		if (!doc) this.docs.set(info.docId, (doc = { docId: info.docId, mirror: null, slots: new Set() }));
@@ -558,7 +567,7 @@ export class BindingManager {
 		}, () => this.nextPush++);
 		let binding: EditorBinding;
 		try {
-			binding = view.bind({ onLocal: (c) => this.onLocal(slot, c), onReset: () => this.onReset(slot), onSaveRead: () => this.onSaveRead(slot) });
+			binding = view.bind({ onLocal: (c) => this.onLocal(slot, c), onReset: () => this.onReset(slot), onSaveRead: () => this.onSaveRead(slot) }, path);
 		} catch {
 			this.deps.link.post({ t: "closeDoc", docId: info.docId, viewId: slot.viewId });
 			if (doc.slots.size === 0) this.docs.delete(info.docId);
@@ -568,7 +577,6 @@ export class BindingManager {
 		this.holdStray(slot); // a bind ends a hold: held until `bound`
 		Object.assign(slot, { binding, client, doc, state: "attaching", attachPosted: false });
 		doc.slots.add(slot);
-		this.intercept(slot);
 		const editor = binding.doc();
 		slot.attachDoc = editor;
 		const base = this.bases.get(info.docId) ?? slot.held?.carry ?? null;
@@ -576,7 +584,7 @@ export class BindingManager {
 		// the doc, and taking this editor's unsaved text for it would turn a sibling view's (older) disk text into
 		// an edit that reverts this one (sim seed 62).
 		const saved = view.isDirty() ? view.lastSavedText() : null;
-		const alive = () => slot.seq === seq && slot.client === client;
+		const alive = () => slot.seq === seq && slot.client === client && view.path !== null && this.samePath(view.path, path);
 		const editorId = await this.upload(ofText(editor), alive);
 		const baseId = base && editorId !== null ? await this.upload(ofText(base), alive) : null;
 		const savedId = saved !== null && editorId !== null ? await this.upload(ofString(saved), alive) : null;
@@ -640,10 +648,13 @@ export class BindingManager {
 		this.deps.link.post({ t: "bodySaveMark", docId: slot.doc.docId, viewId: slot.viewId, version: m.version, seq: slot.client.lastSeq });
 	}
 
-	/** EditorView.setState replaced the editor state: the binding is void; bind again (merge base: the mirror). */
+	/**
+	 * EditorView.setState replaced the editor state outside Obsidian's file load: the binding is void and the editor's
+	 * text is no longer known to be the file's (an empty state, another file's). Binding it again would take that text
+	 * as an edit of the doc (emptying it). Unbound until Obsidian loads a file into the view (file-changed).
+	 */
 	private onReset(slot: ViewSlot): void {
-		if (!slot.doc) return;
-		this.rebind(slot, slot.doc.mirror?.text ?? null);
+		if (slot.doc) this.unbindSlot(slot);
 	}
 
 	/**
@@ -653,7 +664,8 @@ export class BindingManager {
 	 * cannot overwrite the incoming text meanwhile.
 	 */
 	private intercept(slot: ViewSlot): void {
-		slot.unintercept ??= slot.view.interceptExternalReload((incoming, from) => this.onExternalReload(slot, incoming, from));
+		slot.unintercept?.();
+		slot.unintercept = slot.view.interceptExternalReload((incoming, from) => this.onExternalReload(slot, incoming, from));
 	}
 
 	/** Not bound and not about to be: Obsidian applies whatever it loads into the view. */

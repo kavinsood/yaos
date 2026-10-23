@@ -810,7 +810,7 @@ test("a bound doc whose views show another doc's file: the views re-open on that
 	const engine = a.vrt?.engine;
 	assert.ok(view && engine);
 	const x = [...engine.bound.byId.keys()];
-	view.path = "z.md";
+	view.moveFile("z.md");
 	engine.bound.followRename(pathKey("x.md"), "z.md", pathKey);
 	a.vault.userWrite("w.md", "w\n"); // a pass ends with the state
 	await clock.advance(5_000);
@@ -841,7 +841,7 @@ test("a stray bound editor with unsaved edits over another doc's file: neither t
 	assert.ok(view && engine && view.isBound(), "bound");
 	view.edit(view.getText().length, 0, "unsaved\n"); // not pushed yet, not saved (2 s debounce)
 	assert.ok(view.isDirty());
-	view.path = "z.md";
+	view.moveFile("z.md");
 	engine.bound.followRename(pathKey("x.md"), "z.md", pathKey);
 	a.vrt?.viewsMoved();
 	await clock.advance(30_000);
@@ -874,7 +874,7 @@ test("a view opened on a bound doc's own file while its other views show another
 	const x = [...rt.engine.bound.byId.keys()];
 	// Built directly: the views of X follow z.md, Z's file (as test "a bound doc whose views show another doc's file"),
 	// and a view opens on x.md, X's own file, before any check.
-	stray.path = "z.md";
+	stray.moveFile("z.md");
 	rt.engine.bound.followRename(pathKey("x.md"), "z.md", pathKey);
 	const own = a.workspace.openFile("x.md");
 	await clock.advance(1_000);
@@ -998,7 +998,7 @@ test("bound views on a file no doc is synced at re-open only when two pass ends 
 	assert.ok(view.isBound());
 	assert.equal(b.vault.textOf("y.md"), "x body\n");
 	// Built directly: the views follow q.md, a path no doc is synced at, while the doc stays at y.md.
-	view.path = "q.md";
+	view.moveFile("q.md");
 	rt.engine.bound.followRename(pathKey("y.md"), "q.md", pathKey);
 	rt.viewsMoved();
 	assert.equal(rt.stats.retargets, 0, "no owner: not at once");

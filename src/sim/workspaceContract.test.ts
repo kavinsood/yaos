@@ -13,7 +13,7 @@ import { SimDevice } from "./device";
 import { simHashOracle } from "./hash";
 import { SimNet } from "./net";
 import { OBSIDIAN_RELOAD_DELAY_MS, SimVault } from "./vault";
-import { SimWorkspace, type SimEditorView } from "./workspace";
+import { OBSIDIAN_READ_MS, SimWorkspace, type SimEditorView } from "./workspace";
 
 const WATCHER_MS = 200;
 
@@ -135,20 +135,52 @@ test("sim fidelity R: a reading-mode view is reloaded through setViewData(clear=
 	assert.equal(v.getText(), "r2\n");
 });
 
-test("sim fidelity: opening a file and switching a leaf load with clear=true (binding and interceptor dropped)", async () => {
-	const { vault, ws } = world();
+test("sim fidelity 1.14.5: a leaf switch is not atomic: view.file moves first, the editor keeps the old text until the read, then loads with clear=true", async () => {
+	const { clock, vault, ws } = world();
 	vault.userWrite("x.md", "x\n");
 	vault.userWrite("y.md", "y\n");
+	await clock.advance(1_000); // the writes' events and reloads are over
 	const v = open(ws, "x.md");
 	let calls = 0;
 	v.interceptExternalReload(() => {
 		calls++;
 		return "handled";
 	});
+	const events: string[] = [];
+	ws.onViewEvent((e) => events.push(e.t === "file-changed" ? `${e.previousPath}->${e.view.path}` : e.t));
 	assert.equal(await ws.switchFile(v.viewId, "y.md"), true);
+	assert.equal(v.file, "y.md", "Obsidian: view.file is the next file while onLoadFile awaits the read");
+	assert.equal(v.getText(), "x\n", "the editor still holds the old file's text");
+	assert.equal(v.path, null, "so the view reports no file");
+	assert.equal(await ws.switchFile(v.viewId, "x.md"), false, "a switch while the leaf loads is dropped (setViewState: working)");
+	await clock.advance(OBSIDIAN_READ_MS);
 	assert.equal(calls, 0, "clear=true never reaches the external-reload interceptor");
 	assert.equal(v.getText(), "y\n");
 	assert.equal(v.lastSavedText(), "y\n");
+	assert.equal(v.path, "y.md");
+	assert.deepEqual(events, ["x.md->null", "null->y.md"]);
+});
+
+test("sim fidelity 1.14.5: a dirty unload (switch or close) saves with clear: the editor is emptied and the view reports no file before the write", async () => {
+	for (const leave of ["switch", "close"] as const) {
+		const { clock, vault, ws } = world();
+		vault.userWrite("x.md", "x\n");
+		vault.userWrite("y.md", "y\n");
+		await clock.advance(1_000);
+		const v = open(ws, "x.md");
+		v.bind({ onLocal: () => undefined, onReset: () => undefined, onSaveRead: () => undefined }, "x.md");
+		v.edit(0, 0, "typed ");
+		const seen: { path: string | null; editor: string; disk: string | null }[] = [];
+		ws.onViewEvent((e) => {
+			if (e.t === "file-changed") seen.push({ path: e.view.path, editor: v.getText(), disk: vault.textOf("x.md") });
+		});
+		if (leave === "switch") await ws.switchFile(v.viewId, "y.md");
+		else await ws.closeView(v.viewId);
+		await clock.advance(OBSIDIAN_READ_MS);
+		assert.deepEqual(seen[0], { path: null, editor: "typed x\n", disk: "x\n" }, `${leave}: reported unknown before the editor is emptied and written`);
+		assert.equal(v.isBound(), false, leave);
+		assert.equal(vault.textOf("x.md"), "typed x\n", `${leave}: the typed text is on disk`);
+	}
 });
 
 test("sim fidelity 1.14.4: save skips when getViewData equals lastSavedData; held saves answer lastSavedData and report the skip", async () => {
@@ -157,7 +189,7 @@ test("sim fidelity 1.14.4: save skips when getViewData equals lastSavedData; hel
 	const v = open(ws, "h.md");
 	await v.save();
 	assert.equal(v.counters.saves, 0, "nothing changed: no write");
-	v.bind({ onLocal: () => undefined, onReset: () => undefined, onSaveRead: () => undefined });
+	v.bind({ onLocal: () => undefined, onReset: () => undefined, onSaveRead: () => undefined }, "h.md");
 	v.edit(0, 0, "x");
 	await v.save();
 	assert.equal(vault.textOf("h.md"), "xsame\n");

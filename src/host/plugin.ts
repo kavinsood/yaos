@@ -81,7 +81,8 @@ export default class YaosPlugin extends Plugin {
 		const configDir = new ObsidianConfigDir(vaultApi.adapter, app.vault.configDir);
 		const sideFiles = new ObsidianSideFiles(vaultApi.adapter, pluginDir);
 		const platform = new BrowserPlatform(platformInfoFrom(Platform, navigator as never, typeof Worker !== "undefined"), document, window, navigator);
-		const workspace = new ObsidianWorkspace(app.workspace, codeMirrorEditors);
+		// A view first seen while its leaf loads is looked at again shortly (ObsidianWorkspace: `unsure`).
+		const workspace = new ObsidianWorkspace(app.workspace, codeMirrorEditors, (fn) => void clock.setTimer(50, fn));
 		this.registerEditorExtension(collabExtension());
 		this.register(() => workspace.dispose());
 

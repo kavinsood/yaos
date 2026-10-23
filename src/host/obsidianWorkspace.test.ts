@@ -1,29 +1,84 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { Text } from "@codemirror/state";
+import { ChangeSet, Text } from "@codemirror/state";
 import type { EditorBinding, EditorBindingSpec, ViewEvent } from "../ports/workspace";
-import { ObsidianWorkspace, type EditorAdapter, type MarkdownViewLike, type WorkspaceLike } from "./obsidianWorkspace";
+import { ObsidianWorkspace, type EditorAdapter, type FileRefLike, type MarkdownViewLike, type WorkspaceLike } from "./obsidianWorkspace";
 import { BindingManager } from "./binding";
 import { VirtualClock } from "../sim/clock";
 import { SimBodyEngine } from "../sim/bodyEngine";
 
-/** An Obsidian Editor stand-in: reading its whole value is the O(N) call the adapter must never make. */
+const textOf = (s: string) => Text.of(s.split("\n"));
+
+/** A TFile: one object per file, renamed in place (its path changes, the object stays). */
+class FakeFile implements FileRefLike {
+	constructor(public path: string) {}
+}
+
+/**
+ * An Obsidian Editor over a CodeMirror EditorView stand-in. Reading its whole value is the O(N) call the adapter must
+ * never make. setState is EditorView.setState: view plugins are destroyed, so a live collab binding gets onReset
+ * (collab.ts). dispatch is a local transaction, reported to a live binding (onLocal).
+ */
 class FakeEditor {
-	doc = Text.of([""]);
+	doc = textOf("");
+	listener: { spec: EditorBindingSpec; live: boolean } | null = null;
 	getValue(): string {
 		throw new Error("getValue() called: O(N) read on main");
 	}
+	setState(text: string): void {
+		this.doc = textOf(text);
+		const l = this.listener;
+		this.listener = null;
+		if (l?.live) {
+			l.live = false;
+			l.spec.onReset();
+		}
+	}
+	dispatch(changes: ChangeSet): void {
+		this.doc = changes.apply(this.doc);
+		if (this.listener?.live) this.listener.spec.onLocal(changes);
+	}
+	replaceAll(text: string): void {
+		this.dispatch(ChangeSet.of({ from: 0, to: this.doc.length, insert: textOf(text) }, this.doc.length));
+	}
 }
 
+/**
+ * MarkdownView as Obsidian 1.14.5 runs it (app.js, traced on the real app over CDP):
+ *  - TextFileView.save(clear): dirty = false; o = getViewData(); skip when lastSavedData === o or null; clear:
+ *    data = lastSavedData = null and this.clear() (the editor emptied: EditorView.setState) BEFORE the write; else
+ *    data = lastSavedData = o; then the write;
+ *  - FileView.loadFile (leaf.openFile -> setViewState, leaf.working): onUnloadFile(old) = save(true); file = null;
+ *    file = next; onLoadFile awaits vault.read(next) (workspace events land meanwhile: `gap`); then
+ *    lastSavedData = text, setData -> setViewData(text, true), whose MarkdownEditView.set(text, true) is an
+ *    EditorView.setState;
+ *  - setViewData(text, false) (an external reload) is a diff transaction (MarkdownEditView.set(text, false));
+ *  - close: onUnloadFile (save(true)), file = null, editMode.destroy (EditorView.setState of an empty state).
+ */
 class FakeMarkdownView implements MarkdownViewLike {
 	editor = new FakeEditor();
+	leaf = { working: false };
 	dirty = false;
 	lastSavedData: string | null = null;
-	data = "";
+	data: string | null = null;
 	mode = "source";
 	log: string[] = [];
 	siblings: FakeMarkdownView[] = [];
-	constructor(public file: { path: string } | null) {}
+	/** The disk as this view's saves leave it. */
+	disk = new Map<string, string>();
+	/** What the write awaits (vault.modify: other tasks run meanwhile, the engine's answers among them). */
+	writeDelay: () => Promise<void> = () => Promise.resolve();
+	/** A loaded view of `file` with `text` (a fresh view, never loaded: `fresh`). */
+	constructor(
+		public file: FakeFile | null,
+		text = "",
+	) {
+		if (file) {
+			this.editor.doc = textOf(text);
+			this.lastSavedData = text;
+			this.data = text;
+		}
+	}
 	getViewType(): string {
 		return "markdown";
 	}
@@ -36,43 +91,71 @@ class FakeMarkdownView implements MarkdownViewLike {
 	}
 	setViewData(data: string, clear: boolean): void {
 		this.log.push(`proto:${clear}:${data}`);
-		this.editor.doc = Text.of(data.split("\n")); // Obsidian replaces the CM doc
+		if (clear) this.editor.setState(data);
+		else this.editor.replaceAll(data);
+	}
+	clear(): void {
+		this.log.push("clear");
+		this.editor.setState("");
 	}
 	/** MarkdownView.onInternalDataChange: quick-preview into the other views of the file, synchronously. */
 	onInternalDataChange(): void {
 		for (const s of this.siblings) s.setViewData(this.editor.doc.toString(), false);
 	}
-	async save(): Promise<void> {
+	async save(clear = false): Promise<void> {
 		this.dirty = false;
+		const file = this.file;
+		if (!file) return;
 		const o = this.getViewData();
 		if (this.lastSavedData === o || this.lastSavedData === null) return;
-		this.lastSavedData = o;
+		if (clear) {
+			this.data = null;
+			this.lastSavedData = null;
+			this.clear();
+		} else {
+			this.data = o;
+			this.lastSavedData = o;
+		}
+		await this.writeDelay();
 		this.log.push(`write:${o}`);
+		this.disk.set(file.path, o);
 	}
-	/** User typing: the editor changes and the view is dirty (Obsidian's requestSave is debounced). */
+	/** User typing: a local transaction; the view is dirty (Obsidian's requestSave is debounced). */
 	type(text: string): void {
-		this.editor.doc = Text.of(text.split("\n"));
+		this.editor.replaceAll(text);
 		this.dirty = true;
 	}
-	/** TextFileView.onUnloadFile (1.x): save, then clear the view (lastSavedData = null, the editor emptied). */
 	async onUnloadFile(): Promise<void> {
 		this.log.push("unload");
-		await this.save();
-		this.lastSavedData = null;
-		this.editor.doc = Text.of([""]);
+		await this.save(true);
 	}
-	/** leaf.detach -> view.onClose -> FileView.onClose -> onUnloadFile(file); file = null. Layout-change follows. */
 	async close(): Promise<void> {
 		await this.onUnloadFile();
 		this.file = null;
+		this.editor.setState("");
 	}
-	/** leaf.openFile: FileView.loadFile unloads the current file first, then onLoadFile: setViewData(text, clear = true). */
-	async openFile(path: string, text: string): Promise<void> {
-		await this.onUnloadFile();
-		this.file = { path };
-		this.setViewData(text, true);
-		this.lastSavedData = text;
+	/** leaf.openFile(next): `gap` runs while the read of `next` is pending. */
+	async openFile(next: FakeFile, text: string, gap?: () => void | Promise<void>): Promise<void> {
+		this.leaf.working = true;
+		try {
+			if (this.file) await this.onUnloadFile();
+			this.file = null;
+			this.file = next;
+			await gap?.();
+			this.lastSavedData = text;
+			this.data = text;
+			this.setViewData(text, true);
+		} finally {
+			this.leaf.working = false;
+		}
 	}
+}
+
+/** A view whose leaf has not loaded a file yet (lastSavedData null, empty editor), already pointing at `file`. */
+function fresh(file: FakeFile): FakeMarkdownView {
+	const v = new FakeMarkdownView(null);
+	v.file = file;
+	return v;
 }
 
 class FakeWorkspace implements WorkspaceLike {
@@ -96,78 +179,149 @@ class FakeWorkspace implements WorkspaceLike {
 	}
 }
 
-/** collab.ts stand-in: the editor's Text, and an attach that records attach/detach. */
+/** collab.ts stand-in: the editor's Text, and an attach that installs a listener and records attach/detach. */
 function fakeEditors(log: string[]): EditorAdapter {
 	return {
 		doc: (editor) => (editor as FakeEditor).doc,
-		attach(editor, _spec: EditorBindingSpec): EditorBinding {
+		attach(editor, spec: EditorBindingSpec): EditorBinding {
 			const ed = editor as FakeEditor;
 			log.push("attach");
+			const l = { spec, live: true };
+			ed.listener = l;
 			return {
 				doc: () => ed.doc,
 				applyRemote: (c) => {
-					ed.doc = c.apply(ed.doc);
+					if (l.live) ed.doc = c.apply(ed.doc);
 				},
-				detach: () => log.push("detach"),
+				detach: () => {
+					if (!l.live) return;
+					l.live = false;
+					if (ed.listener === l) ed.listener = null;
+					log.push("detach");
+				},
 			};
 		},
 	};
 }
 
-const noSpec: EditorBindingSpec = { onLocal: () => undefined, onReset: () => undefined, onSaveRead: () => undefined };
+/** later(): queued; the test runs them (a view first seen mid-load is looked at again). */
+function laterQueue() {
+	const q: (() => void)[] = [];
+	return { later: (fn: () => void) => void q.push(fn), run: () => q.splice(0).forEach((fn) => fn()), size: () => q.length };
+}
 
-test("leaf diff emits opened / file-changed (incl. mode switch) / closed with stable ids", () => {
+const noSpec: EditorBindingSpec = { onLocal: () => undefined, onReset: () => undefined, onSaveRead: () => undefined };
+const fmt = (e: ViewEvent) => (e.t === "closed" ? `closed:${e.viewId}` : `${e.t}:${e.view.viewId}:${e.view.path}${e.t === "file-changed" ? `<-${e.previousPath}` : ""}`);
+
+test("leaf diff emits opened / file-changed (switch, rename, mode switch) / closed with stable ids", async () => {
 	const ws = new FakeWorkspace();
-	const a = new FakeMarkdownView({ path: "a.md" });
+	const a = new FakeMarkdownView(new FakeFile("a.md"), "A");
 	ws.leaves = [{ view: a }, { view: { getViewType: () => "canvas" } }];
-	const w = new ObsidianWorkspace(ws, fakeEditors([]));
-	const events: ViewEvent[] = [];
-	const off = w.onViewEvent((e) => events.push(e));
+	const w = new ObsidianWorkspace(ws, fakeEditors([]), laterQueue().later);
+	const events: string[] = [];
+	const off = w.onViewEvent((e) => events.push(fmt(e)));
 	assert.equal(w.listMarkdownViews().length, 1, "existing views are listed, not re-announced");
-	const b = new FakeMarkdownView({ path: "b.md" });
+	const b = new FakeMarkdownView(new FakeFile("b.md"), "B");
 	ws.leaves.push({ view: b });
 	ws.fire();
-	a.file = { path: "c.md" };
+	await a.openFile(new FakeFile("c.md"), "C");
+	ws.fire();
+	(b.file as FakeFile).path = "b2.md"; // a rename: the same TFile, moved in place
 	ws.fire();
 	b.mode = "preview";
 	ws.fire();
-	assert.equal(w.listMarkdownViews().find((v) => v.path === "b.md")?.hasEditor(), false);
+	assert.equal(w.listMarkdownViews().find((v) => v.path === "b2.md")?.hasEditor(), false);
 	ws.leaves = [{ view: b }];
 	ws.fire();
 	ws.fire();
-	assert.deepEqual(events.map((e) => (e.t === "closed" ? `closed:${e.viewId}` : `${e.t}:${e.view.viewId}:${e.view.path}${e.t === "file-changed" ? `<-${e.previousPath}` : ""}`)), [
+	assert.deepEqual(events, [
 		"opened:2:b.md",
-		"file-changed:1:c.md<-a.md",
-		"file-changed:2:b.md<-b.md",
+		"file-changed:1:null<-a.md",
+		"file-changed:1:c.md<-null",
+		"file-changed:2:b2.md<-b.md",
+		"file-changed:2:b2.md<-b2.md",
 		"closed:1",
 	]);
 	off();
+	w.dispose();
 	assert.equal(ws.subscriptions, 0);
+});
+
+test("a file switch reports the next file only once its text is in the editor; in the gap the view reports none and refuses to bind", async () => {
+	const ws = new FakeWorkspace();
+	const v = new FakeMarkdownView(new FakeFile("a.md"), "text of A");
+	ws.leaves = [{ view: v }];
+	const w = new ObsidianWorkspace(ws, fakeEditors([]), laterQueue().later);
+	const ref = w.listMarkdownViews()[0];
+	assert.ok(ref);
+	const seen: string[] = [];
+	w.onViewEvent((e) => {
+		if (e.t === "file-changed") seen.push(`${e.view.path}: ${e.view.editorDoc()?.toString()}`);
+	});
+	ref.bind(noSpec, "a.md");
+	const b = new FakeFile("b.md");
+	await v.openFile(b, "text of B", () => {
+		ws.fire(); // active-leaf-change while the read of b.md is pending (traced: reading a 470 kB note takes longer)
+		assert.equal(v.file, b);
+		assert.equal(v.editor.doc.toString(), "text of A");
+		assert.equal(ref.path, null, "view.file is b.md, the editor holds a.md: no file");
+		assert.throws(() => ref.bind(noSpec, "b.md"), /does not hold b\.md/);
+		assert.throws(() => ref.bind(noSpec, "a.md"), /does not hold a\.md/);
+	});
+	assert.deepEqual(seen, ["null: text of A", "b.md: text of B"]);
+	assert.equal(ref.path, "b.md");
+	ref.bind(noSpec, "b.md");
+});
+
+test("a view first seen mid-load reports its file only once the load settles; a never-loaded view only after its load", () => {
+	const ws = new FakeWorkspace();
+	const loading = new FakeMarkdownView(new FakeFile("x.md"), "stale text");
+	loading.leaf.working = true; // setViewState running: is the editor's text x.md's yet? Not known.
+	const empty = fresh(new FakeFile("y.md"));
+	ws.leaves = [{ view: loading }, { view: empty }];
+	const q = laterQueue();
+	const w = new ObsidianWorkspace(ws, fakeEditors([]), q.later);
+	const [r1, r2] = w.listMarkdownViews();
+	assert.ok(r1 && r2);
+	assert.equal(r1.path, null);
+	assert.equal(r2.path, null, "lastSavedData null: no file loaded");
+	assert.equal(q.size(), 1, "looked at again later");
+	const events: string[] = [];
+	w.onViewEvent((e) => events.push(fmt(e)));
+	q.run();
+	assert.equal(r1.path, null, "still loading");
+	loading.leaf.working = false;
+	q.run();
+	assert.equal(r1.path, "x.md", "the load settled without a load through the wrapper: the editor holds x.md");
+	empty.lastSavedData = "y text";
+	empty.setViewData("y text", true);
+	assert.equal(r2.path, "y.md");
+	assert.deepEqual(events, ["file-changed:1:x.md<-null", "file-changed:2:y.md<-null"]);
+	assert.equal(q.size(), 0);
 });
 
 test("view queries are O(1): the editor's Text, dirty, lastSavedData; never Editor.getValue()", () => {
 	const ws = new FakeWorkspace();
-	const v = new FakeMarkdownView({ path: "a.md" });
-	v.editor.doc = Text.of(["x".repeat(100_000)]);
+	const v = new FakeMarkdownView(new FakeFile("a.md"), "x".repeat(100_000));
 	v.lastSavedData = "saved";
 	v.dirty = true;
 	ws.leaves = [{ view: v }];
-	const ref = new ObsidianWorkspace(ws, fakeEditors([])).listMarkdownViews()[0];
+	const ref = new ObsidianWorkspace(ws, fakeEditors([]), laterQueue().later).listMarkdownViews()[0];
 	assert.ok(ref);
 	assert.equal(ref.editorDoc(), v.editor.doc, "the same immutable Text, not a copy");
 	assert.equal(ref.isDirty(), true);
 	assert.equal(ref.lastSavedText(), "saved");
-	const b = ref.bind(noSpec);
+	const b = ref.bind(noSpec, "a.md");
 	assert.equal(b.doc(), v.editor.doc);
 	assert.deepEqual(v.log, [], "nothing read the editor");
 });
 
-test("external reload is intercepted on the instance only; default passes through; unintercept restores", () => {
+test("external reload is intercepted on the instance only; default passes through; the wrappers stay until dispose", () => {
 	const ws = new FakeWorkspace();
-	const v = new FakeMarkdownView({ path: "a.md" });
-	const other = new FakeMarkdownView({ path: "z.md" });
+	const v = new FakeMarkdownView(new FakeFile("a.md"));
+	const other = new FakeMarkdownView(new FakeFile("z.md"));
 	ws.leaves = [{ view: v }];
-	const w = new ObsidianWorkspace(ws, fakeEditors([]));
+	const w = new ObsidianWorkspace(ws, fakeEditors([]), laterQueue().later);
 	const ref = w.listMarkdownViews()[0];
 	assert.ok(ref);
 	let answer: "handled" | "default" = "handled";
@@ -185,24 +339,27 @@ test("external reload is intercepted on the instance only; default passes throug
 	other.setViewData("x", false);
 	assert.deepEqual(seen, [["external 1", null], ["external 2", null]], "other views are not intercepted; no quick preview: from = null");
 	off();
-	for (const k of ["setViewData", "getViewData", "onInternalDataChange"]) assert.equal(Object.prototype.hasOwnProperty.call(v, k), false, `${k} wrapper removed`);
+	v.setViewData("external 3", false);
+	assert.equal(seen.length, 2, "unintercepted: Obsidian applies it");
+	w.dispose();
+	for (const k of ["setViewData", "getViewData", "clear", "onInternalDataChange"]) assert.equal(Object.prototype.hasOwnProperty.call(v, k), false, `${k} wrapper removed`);
 });
 
 test("loading another file into a bound view (clear=true) unbinds before Obsidian replaces the editor text", () => {
 	const ws = new FakeWorkspace();
-	const v = new FakeMarkdownView({ path: "a.md" });
+	const v = new FakeMarkdownView(new FakeFile("a.md"), "doc A");
 	ws.leaves = [{ view: v }];
 	const log: string[] = [];
-	const ref = new ObsidianWorkspace(ws, fakeEditors(log)).listMarkdownViews()[0];
+	const ref = new ObsidianWorkspace(ws, fakeEditors(log), laterQueue().later).listMarkdownViews()[0];
 	assert.ok(ref);
-	ref.bind(noSpec);
+	ref.bind(noSpec, "a.md");
 	const seen: string[] = [];
 	ref.interceptExternalReload((t) => {
 		seen.push(t);
 		return "handled";
 	});
 	v.log = log; // one timeline: the adapter's attach/detach and Obsidian's own setViewData
-	v.file = { path: "b.md" };
+	v.file = new FakeFile("b.md");
 	v.setViewData("doc B", true);
 	assert.deepEqual(log, ["attach", "detach", "proto:true:doc B"], "detached before doc B replaced doc A");
 	assert.deepEqual(seen, [], "clear=true never reaches the reload handler");
@@ -210,14 +367,13 @@ test("loading another file into a bound view (clear=true) unbinds before Obsidia
 
 test("getViewData: a save read (dirty cleared) reports onSaveRead; held saves answer lastSavedData, which save() skips", async () => {
 	const ws = new FakeWorkspace();
-	const v = new FakeMarkdownView({ path: "a.md" });
-	v.editor.doc = Text.of(["typed"]);
-	v.lastSavedData = "disk";
+	const v = new FakeMarkdownView(new FakeFile("a.md"), "disk");
+	v.editor.doc = textOf("typed");
 	ws.leaves = [{ view: v }];
-	const ref = new ObsidianWorkspace(ws, fakeEditors([])).listMarkdownViews()[0];
+	const ref = new ObsidianWorkspace(ws, fakeEditors([]), laterQueue().later).listMarkdownViews()[0];
 	assert.ok(ref);
 	let reads = 0;
-	ref.bind({ ...noSpec, onSaveRead: () => reads++ });
+	ref.bind({ ...noSpec, onSaveRead: () => reads++ }, "a.md");
 	v.dirty = true;
 	assert.equal(v.getViewData(), "typed", "loadFileInternal's read of a dirty editor: the editor, no save mark");
 	assert.equal(reads, 0);
@@ -233,19 +389,20 @@ test("getViewData: a save read (dirty cleared) reports onSaveRead; held saves an
 
 test("onInternalDataChange names its view as the source of the quick preview its siblings receive", () => {
 	const ws = new FakeWorkspace();
-	const v1 = new FakeMarkdownView({ path: "a.md" });
-	const v2 = new FakeMarkdownView({ path: "a.md" });
+	const f = new FakeFile("a.md");
+	const v1 = new FakeMarkdownView(f, "a");
+	const v2 = new FakeMarkdownView(f, "a");
 	v1.siblings = [v2];
 	ws.leaves = [{ view: v1 }, { view: v2 }];
-	const [r1, r2] = new ObsidianWorkspace(ws, fakeEditors([])).listMarkdownViews();
+	const [r1, r2] = new ObsidianWorkspace(ws, fakeEditors([]), laterQueue().later).listMarkdownViews();
 	assert.ok(r1 && r2);
-	r1.bind(noSpec);
+	r1.bind(noSpec, "a.md");
 	const seen: (number | null)[] = [];
 	r2.interceptExternalReload((_t, from) => {
 		seen.push(from);
 		return "handled";
 	});
-	v1.editor.doc = Text.of(["edited"]);
+	v1.editor.doc = textOf("edited");
 	v1.onInternalDataChange();
 	v2.setViewData("reload", false);
 	assert.deepEqual(seen, [r1.viewId, null]);
@@ -254,11 +411,10 @@ test("onInternalDataChange names its view as the source of the quick preview its
 test("held saves across Obsidian's close and file switch: onUnloadFile's save writes nothing and hands its editor text to onSkipped", async () => {
 	for (const leave of ["close", "switch"] as const) {
 		const ws = new FakeWorkspace();
-		const v = new FakeMarkdownView({ path: "z.md" });
-		v.editor.doc = Text.of(["x body", ""]);
-		v.lastSavedData = "z body\n";
+		const v = new FakeMarkdownView(new FakeFile("z.md"), "z body\n");
+		v.editor.doc = textOf("x body\n");
 		ws.leaves = [{ view: v }];
-		const w = new ObsidianWorkspace(ws, fakeEditors([]));
+		const w = new ObsidianWorkspace(ws, fakeEditors([]), laterQueue().later);
 		const ref = w.listMarkdownViews()[0];
 		assert.ok(ref);
 		const skipped: string[] = [];
@@ -267,7 +423,7 @@ test("held saves across Obsidian's close and file switch: onUnloadFile's save wr
 		v.type("x body\nunsaved");
 		await v.save(); // the 2 s debounced save while held
 		assert.deepEqual(skipped, ["x body\nunsaved"]);
-		ref.bind(noSpec); // a bind ends the hold and its callback
+		ref.bind(noSpec, "z.md"); // a bind ends the hold and its callback
 		v.type("x body\nunsaved\nbound");
 		await v.save();
 		assert.deepEqual(skipped, ["x body\nunsaved"]);
@@ -277,7 +433,7 @@ test("held saves across Obsidian's close and file switch: onUnloadFile's save wr
 		if (leave === "close") {
 			await v.close();
 			ws.leaves = [];
-		} else await v.openFile("other.md", "other");
+		} else await v.openFile(new FakeFile("other.md"), "other");
 		ws.fire();
 		assert.equal(v.log.filter((l) => l.startsWith("write:")).length, 1, `${leave}: onUnloadFile's save wrote nothing`);
 		assert.deepEqual(skipped, ["x body\nunsaved", "typed\nx body\nunsaved"], `${leave}: the editor at that save, before Obsidian cleared it`);
@@ -287,11 +443,10 @@ test("held saves across Obsidian's close and file switch: onUnloadFile's save wr
 
 test("loadFileText: the view shows the text as its file's, clean, as onLoadFile leaves it", () => {
 	const ws = new FakeWorkspace();
-	const v = new FakeMarkdownView({ path: "z.md" });
+	const v = new FakeMarkdownView(new FakeFile("z.md"), "x body");
 	v.type("x body");
-	v.data = "x body";
 	ws.leaves = [{ view: v }];
-	const ref = new ObsidianWorkspace(ws, fakeEditors([])).listMarkdownViews()[0];
+	const ref = new ObsidianWorkspace(ws, fakeEditors([]), laterQueue().later).listMarkdownViews()[0];
 	assert.ok(ref);
 	ref.loadFileText("z body\n");
 	assert.equal(v.editor.doc.toString(), "z body\n");
@@ -299,15 +454,110 @@ test("loadFileText: the view shows the text as its file's, clean, as onLoadFile 
 	assert.equal(v.data, "z body\n");
 	assert.equal(v.dirty, false);
 	assert.ok(v.log.includes("proto:true:z body\n"));
+	assert.equal(ref.path, "z.md");
+});
+
+// --- BindingManager over this adapter, on Obsidian's real switch ordering ------------------------------------------
+
+function boundWorld(files: Record<string, string>, open: string) {
+	const clock = new VirtualClock();
+	const ws = new FakeWorkspace();
+	const tf = new Map(Object.keys(files).map((p) => [p, new FakeFile(p)]));
+	const v = new FakeMarkdownView(tf.get(open) as FakeFile, files[open]);
+	ws.leaves = [{ view: v }];
+	const engine = new SimBodyEngine(clock);
+	for (const [p, t] of Object.entries(files)) engine.add(p, t);
+	const vault = { caseInsensitive: false };
+	const bm = new BindingManager({ workspace: new ObsidianWorkspace(ws, fakeEditors([]), (fn) => void clock.setTimer(50, fn)), vault, clock, link: engine.link, notice: () => undefined });
+	engine.bm = bm;
+	bm.start();
+	v.writeDelay = () => clock.advance(50);
+	return { clock, ws, v, engine, bm, file: (p: string) => tf.get(p) as FakeFile };
+}
+
+test("binding over this adapter: a switch whose workspace event lands before the read (engine answers fast) binds the next note to its own text", async () => {
+	// Real Obsidian 1.14.5, traced: alfred/gemini.md (470 kB) was written with the previous note's text this way.
+	const a = "previous note\n";
+	const b = "big note, slow to read\n".repeat(50);
+	const { clock, ws, v, engine, bm, file } = boundWorld({ "a.md": a, "b.md": b }, "a.md");
+	await clock.advance(50);
+	assert.equal(bm.slotState(1), "bound");
+	await v.openFile(file("b.md"), b, async () => {
+		ws.fire(); // active-leaf-change: the explorer click's, while vault.read(b.md) is pending
+		await clock.advance(50); // openDoc(b.md) answers before the read does
+	});
+	ws.fire();
+	await clock.advance(200);
+	assert.equal(bm.slotState(1), "bound");
+	assert.equal(engine.text("b.md"), b, "b.md's doc keeps b.md's text");
+	assert.equal(engine.text("a.md"), a);
+	assert.equal(bm.mirrorText(engine.docs.get("b.md")?.docId as never)?.toString(), b);
+	// Bound for real (no dead binding): typing reaches b.md's doc.
+	v.type(`${b}typed\n`);
+	await clock.advance(200);
+	assert.equal(engine.text("b.md"), `${b}typed\n`);
+	assert.equal(engine.text("a.md"), a);
+});
+
+test("binding over this adapter: after a switch the view is bound for real: interception is back (a reload merges) and keystrokes push", async () => {
+	const { clock, ws, v, engine, bm, file } = boundWorld({ "a.md": "a\n", "b.md": "b\n" }, "a.md");
+	await clock.advance(50);
+	await v.openFile(file("b.md"), "b\n");
+	ws.fire();
+	await clock.advance(200);
+	assert.equal(bm.slotState(1), "bound");
+	v.setViewData("external\nb\n", false); // loadFileInternal after another app wrote b.md
+	await clock.advance(200);
+	assert.equal(engine.count("bodyReload"), 1, "intercepted and merged in the worker, not applied as a keystroke");
+	assert.equal(engine.text("b.md"), "external\nb\n");
+	const pushes = engine.count("bodyPush");
+	v.type("external\nb\nmine\n");
+	await clock.advance(200);
+	assert.ok(engine.count("bodyPush") > pushes, "a keystroke is pushed");
+	assert.equal(engine.text("b.md"), "external\nb\nmine\n");
+	assert.equal(engine.text("a.md"), "a\n");
+});
+
+test("binding over this adapter: a dirty switch or close (save(true) empties the editor before its write) never empties the note", async () => {
+	for (const leave of ["switch", "close", "switch-gap"] as const) {
+		const { clock, ws, v, engine, bm, file } = boundWorld({ "a.md": "a body\n", "b.md": "b body\n" }, "a.md");
+		await clock.advance(50);
+		assert.equal(bm.slotState(1), "bound");
+		v.type("a body\ntyped\n"); // within Obsidian's 2 s save debounce: the unload's save(true) writes it
+		if (leave === "close") {
+			await v.close();
+			ws.leaves = [];
+			ws.fire();
+		} else {
+			await v.openFile(file("b.md"), "b body\n", leave === "switch-gap" ? async () => {
+				ws.fire();
+				await clock.advance(50);
+			} : undefined);
+			ws.fire();
+		}
+		await clock.advance(500);
+		assert.equal(v.disk.get("a.md"), "a body\ntyped\n", `${leave}: the typed text is written to a.md`);
+		assert.equal(engine.text("a.md"), "a body\ntyped\n", `${leave}: a.md's doc is not emptied`);
+		assert.equal(engine.text("b.md"), "b body\n", `${leave}: b.md untouched`);
+		if (leave !== "close") assert.equal(bm.slotState(1), "bound", leave);
+	}
+});
+
+test("binding over this adapter: a foreign EditorView.setState leaves the view unbound, its text never taken as an edit", async () => {
+	const { clock, v, engine, bm } = boundWorld({ "a.md": "a body\n" }, "a.md");
+	await clock.advance(50);
+	assert.equal(bm.slotState(1), "bound");
+	v.editor.setState(""); // another plugin replaced the editor state
+	await clock.advance(500);
+	assert.equal(engine.text("a.md"), "a body\n", "not emptied");
+	assert.equal(bm.slotState(1), "idle");
 });
 
 test("binding over this adapter: a stray view closed (or switched) while its saves are held writes nothing over z.md and main keeps its text in a conflict copy", async () => {
 	for (const [leave, phase] of [["close", "opening"], ["close", "attaching"], ["switch", "attaching"]] as const) {
 		const clock = new VirtualClock();
 		const ws = new FakeWorkspace();
-		const v = new FakeMarkdownView({ path: "x.md" });
-		v.editor.doc = Text.of(["x body", ""]);
-		v.lastSavedData = "x body\n";
+		const v = new FakeMarkdownView(new FakeFile("x.md"), "x body\n");
 		ws.leaves = [{ view: v }];
 		const engine = new SimBodyEngine(clock);
 		const x = engine.add("x.md", "x body\n");
@@ -321,12 +571,12 @@ test("binding over this adapter: a stray view closed (or switched) while its sav
 				return { ok: true as const } as never;
 			},
 		};
-		const bm = new BindingManager({ workspace: new ObsidianWorkspace(ws, fakeEditors([])), vault, clock, link: engine.link, notice: () => undefined });
+		const bm = new BindingManager({ workspace: new ObsidianWorkspace(ws, fakeEditors([]), (fn) => void clock.setTimer(50, fn)), vault, clock, link: engine.link, notice: () => undefined });
 		engine.bm = bm;
 		bm.start();
 		await clock.advance(50);
 		assert.equal(bm.slotState(1), "bound");
-		v.file = { path: "z.md" }; // Obsidian moved view.file with a rename; the doc stayed at x.md
+		(v.file as FakeFile).path = "z.md"; // Obsidian moved view.file with a rename; the doc stayed at x.md
 		engine.delay = () => 400;
 		bm.onDocRetarget(x, { t: "renamed", path: "z.md" as never, stray: true });
 		for (let i = 0; i < 100 && bm.slotState(1) !== phase; i++) await clock.advance(50);
@@ -335,7 +585,7 @@ test("binding over this adapter: a stray view closed (or switched) while its sav
 		if (leave === "close") {
 			await v.close();
 			ws.leaves = [];
-		} else await v.openFile("other.md", "other");
+		} else await v.openFile(new FakeFile("other.md"), "other");
 		ws.fire(); // layout-change / file-open: closed or file-changed
 		await clock.advance(5_000);
 		assert.equal(v.log.some((l) => l.startsWith("write:")), false, `${leave} ${phase}: nothing written over z.md`);
