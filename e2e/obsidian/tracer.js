@@ -1,0 +1,97 @@
+// Injected into the Obsidian page over CDP (tracer.mjs install). Records, with timestamps, what happens underneath
+// YAOS: MarkdownView setViewData/getViewData (prototype level, so below YAOS's instance wrappers), every vault/adapter
+// write, every CodeMirror transaction that changes a document, and the workspace events. window.__yt.events.
+(() => {
+	const again = !!window.__yt;
+	const t0 = again ? window.__yt.t0 : performance.now();
+	const yt = again ? window.__yt : { events: [], max: 20000, t0 };
+	window.__yt = yt;
+	const head = (s) => (typeof s === "string" ? `${s.length}:${JSON.stringify(s.slice(0, 40))}` : String(s));
+	const stack = () => (new Error().stack ?? "").split("\n").slice(3, 9).map((l) => l.trim().replace(/^at /, "").replace(/\(?app:\/\/obsidian\.md\/|\(?plugin:/g, "").slice(0, 90)).join(" < ");
+	const rec = (kind, o) => { yt.events.push({ t: Math.round(performance.now() - t0), kind, ...o }); if (yt.events.length > yt.max) yt.events.splice(0, 1000); };
+	yt.rec = rec;
+	const leafOf = (view) => view?.leaf?.id ?? "?";
+	// YAOS: every host -> engine request and its answer, and the binding slots on demand (window.__ys()).
+	function hookYaos() {
+		const rt = app.plugins.plugins.yaos?.controller?.runtime;
+		if (!rt?.engine || rt.engine.__yt) return rt ? "hooked already" : "no yaos runtime";
+		const eng = rt.engine;
+		eng.__yt = true;
+		for (const m of ["request", "post"]) {
+			const orig = eng[m].bind(eng);
+			eng[m] = (b, ...a) => {
+				const id = Math.random().toString(36).slice(2, 6);
+				const leaf = app.workspace.getMostRecentLeaf()?.view;
+				rec(`yaos.${m}`, { id, ...brief(b), view: leaf?.file?.path, editor: head(leaf?.editor?.getValue?.()) });
+				const p = orig(b, ...a);
+				if (m === "request") Promise.resolve(p).then((r) => { const l = app.workspace.getMostRecentLeaf()?.view; rec("yaos.res", { id, req: b?.t, path: b?.path, res: r?.t ?? typeof r, docId: r?.bind?.docId, view: l?.file?.path, editor: head(l?.editor?.getValue?.()) }); }, (e) => rec("yaos.err", { id, req: b?.t, e: String(e) }));
+				return p;
+			};
+		}
+		// `msg`, not `t`: rec's `t` is the timestamp.
+		const brief = (b) => { const o = { msg: b?.t }; for (const k of ["path", "docId", "viewId", "uploadId", "from", "to"]) if (b?.[k] !== undefined) o[k] = b[k]; if (b?.t === "bodyAttach") o.upload = b.editor; if (b?.t === "textChunk") o.units = b.bytes?.byteLength / 2; return o; };
+		window.__ys = () => [...rt.bindings.slots.values()].map((s) => ({ state: s.state, doc: s.doc?.docId, docPath: s.doc?.path, viewPath: s.view?.path, bound: s.view?.isBound, unint: !!s.unintercept }));
+		return "hooked";
+	}
+
+
+	// A live MarkdownView gives the prototypes.
+	if (again) { yt.hookYaos = hookYaos; return `re-hooked: ${hookYaos()}`; }
+	let mv = null;
+	app.workspace.iterateAllLeaves((l) => { if (!mv && l.view?.getViewType?.() === "markdown" && l.view.editor) mv = l.view; });
+	if (!mv) return "no markdown view open: open a note first";
+	const viewProto = Object.getPrototypeOf(mv); // MarkdownView.prototype
+	const patch = (obj, name, wrap) => { const orig = obj[name]; obj[name] = wrap(orig); };
+
+	patch(viewProto, "setViewData", (orig) => function (data, clear) {
+		rec("setViewData", { leaf: leafOf(this), file: this.file?.path, clear, data: head(data), editorBefore: head(this.editor?.getValue?.()), stack: stack() });
+		return orig.call(this, data, clear);
+	});
+	patch(viewProto, "getViewData", (orig) => function () {
+		const v = orig.call(this);
+		rec("getViewData", { leaf: leafOf(this), file: this.file?.path, dirty: this.dirty, data: head(v), stack: stack() });
+		return v;
+	});
+	for (const m of ["onLoadFile", "onUnloadFile", "save", "clear"]) {
+		let p = viewProto; while (p && !Object.prototype.hasOwnProperty.call(p, m)) p = Object.getPrototypeOf(p);
+		if (!p) continue;
+		patch(p, m, (orig) => function (...a) {
+			rec(m, { leaf: leafOf(this), file: this.file?.path, arg: a[0]?.path ?? undefined, editor: head(this.editor?.getValue?.()) });
+			return orig.apply(this, a);
+		});
+	}
+	const ad = app.vault.adapter;
+	for (const m of ["write", "process", "append", "writeBinary", "rename", "remove", "trashLocal", "trashSystem"]) {
+		if (typeof ad[m] !== "function") continue;
+		patch(ad, m, (orig) => function (...a) {
+			rec(`adapter.${m}`, { path: a[0], data: typeof a[1] === "string" ? head(a[1]) : typeof a[1], stack: stack() });
+			return orig.apply(this, a);
+		});
+	}
+	for (const m of ["modify", "process", "create", "rename", "delete", "trash"]) {
+		patch(app.vault, m, (orig) => function (...a) {
+			rec(`vault.${m}`, { path: a[0]?.path ?? a[0], data: typeof a[1] === "string" ? head(a[1]) : undefined, stack: stack() });
+			return orig.apply(this, a);
+		});
+	}
+	// CodeMirror: every document-changing transaction, with the file of the view it belongs to.
+	const cmProto = Object.getPrototypeOf(mv.editor.cm);
+	patch(cmProto, "dispatch", (orig) => function (...specs) {
+		const before = this.state.doc.length;
+		const r = orig.apply(this, specs);
+		const after = this.state.doc.length;
+		if (before !== after || specs.some((s) => s?.changes)) {
+			let file = "?"; app.workspace.iterateAllLeaves((l) => { if (l.view?.editor?.cm === this) file = `${l.id}:${l.view.file?.path}`; });
+			const ue = specs.map((s) => s?.annotations ? "ann" : s?.userEvent ?? "").join(",");
+			rec("cm.dispatch", { view: file, before, after, ue, head: head(this.state.doc.sliceString(0, 40)), stack: stack() });
+		}
+		return r;
+	});
+	for (const ev of ["file-open", "active-leaf-change", "layout-change"]) {
+		app.workspace.on(ev, (x) => rec(`ws.${ev}`, { file: x?.path ?? x?.view?.file?.path }));
+	}
+	app.vault.on("modify", (f) => rec("vault-event.modify", { path: f.path }));
+	yt.hookYaos = hookYaos;
+	rec("tracer", { hook: hookYaos() });
+	return "installed";
+})();
