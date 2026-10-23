@@ -64,7 +64,7 @@ export async function drive(name) {
 	return obsidian("", { port: device(name).port });
 }
 
-export async function up(name, { port, from, empty, build, asar = "1.14.5" }) {
+export async function up(name, { port, from, empty, build, asar = "1.14.5", proxy = null }) {
 	if (!port) throw new Error("--port required");
 	const profile = join(ROOT, "profiles", name);
 	const vault = join(ROOT, "vaults", name);
@@ -96,11 +96,8 @@ export async function up(name, { port, from, empty, build, asar = "1.14.5" }) {
 	// updateDisabled: the updater must not swap the app version under a run.
 	writeFileSync(join(profile, "obsidian.json"), JSON.stringify({ vaults: { [id]: { path: vault, ts: Date.now(), open: true } }, updateDisabled: true }));
 	const log = join(ROOT, "profiles", `${name}.log`);
-	const child = spawn(OB_APP, [...PLATFORM.args, `--user-data-dir=${profile}`, `--remote-debugging-port=${port}`], {
-		detached: true, stdio: ["ignore", openSync(log, "w"), openSync(log, "a")], env: deviceEnv(name),
-	});
-	child.unref();
-	writeFileSync(devFile(name), JSON.stringify({ name, port, profile, vault, log, pid: child.pid, build: build ?? null, asar }, null, 1));
+	writeFileSync(devFile(name), JSON.stringify({ name, port, profile, vault, log, pid: 0, build: build ?? null, asar, proxy }, null, 1));
+	launch(name);
 	await waitPage(port);
 	const c = await connect({ port });
 	// First open of a vault that has plugins: Obsidian asks whether to trust its author.
@@ -134,6 +131,44 @@ export async function up(name, { port, from, empty, build, asar = "1.14.5" }) {
 	info.trustDialog = trusted;
 	console.log(JSON.stringify({ name, port, vault, ...info }));
 	return info;
+}
+
+/** Starts the device's app on its existing profile and vault (up's first launch, and relaunch after a quit or kill). */
+export function launch(name) {
+	const d = device(name);
+	const args = [...PLATFORM.args, `--user-data-dir=${d.profile}`, `--remote-debugging-port=${d.port}`];
+	// proxy: every connection of the app goes through this local proxy (netproxy.mjs), which is how the harness cuts a device's network.
+	if (d.proxy) args.push(`--proxy-server=http://127.0.0.1:${d.proxy}`);
+	const child = spawn(OB_APP, args, { detached: true, stdio: ["ignore", openSync(d.log, "a"), openSync(d.log, "a")], env: deviceEnv(name) });
+	child.unref();
+	writeFileSync(devFile(name), JSON.stringify({ ...d, pid: child.pid }, null, 1));
+}
+
+/** The pids of every process of the device's profile. */
+function pidsOf(name) {
+	const pattern = `--user-data-dir=${device(name).profile}( |$)`;
+	try { return execFileSync("pgrep", ["-f", "--", pattern], { encoding: "utf8" }).trim().split("\n").filter(Boolean).map(Number); } catch { return []; }
+}
+
+/** kill -9 on every process of the device: the app dies mid-whatever, with nothing saved or flushed. */
+export async function kill9(name) {
+	for (const p of pidsOf(name)) { try { process.kill(p, "SIGKILL"); } catch { /* gone */ } }
+	for (let i = 0; i < 50 && pidsOf(name).length; i++) await sleep(100);
+}
+
+/** Starts a killed or quit device again on the same profile and vault, and waits until its workspace is ready. */
+export async function relaunch(name) {
+	launch(name);
+	const port = device(name).port;
+	await waitPage(port);
+	const c = await connect({ port });
+	try {
+		for (let i = 0; i < 100; i++) {
+			if (await c.evaluate(`!!window.app?.workspace?.layoutReady`).catch(() => false)) break;
+			await sleep(300);
+		}
+		await sleep(1500);
+	} finally { c.close(); }
 }
 
 export async function down(name) {
@@ -277,7 +312,7 @@ export async function waitStatus(o, pred, timeoutMs = 60_000) {
 async function main() {
 	const [cmd, name, name2] = process.argv.slice(2);
 	const arg = (n, d) => { const i = process.argv.indexOf(n); return i >= 0 ? process.argv[i + 1] : d; };
-	if (cmd === "up") await up(name, { port: Number(arg("--port")), from: arg("--from"), empty: process.argv.includes("--empty"), build: arg("--build"), asar: arg("--asar", "1.14.5") });
+	if (cmd === "up") await up(name, { port: Number(arg("--port")), from: arg("--from"), empty: process.argv.includes("--empty"), build: arg("--build"), asar: arg("--asar", "1.14.5"), proxy: arg("--proxy") ? Number(arg("--proxy")) : null });
 	else if (cmd === "down") await down(name);
 	else if (cmd === "create-vault") console.log(JSON.stringify(await createVault(name, { relay: arg("--relay"), vaultName: arg("--vault-name", name) })));
 	else if (cmd === "pair") console.log(JSON.stringify(await pair(name, name2)));

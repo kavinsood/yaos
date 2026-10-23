@@ -1,0 +1,375 @@
+// File operations and lifecycle on the two-device bench: the library of exp-fileops.mjs.
+//
+// A World is two paired bench devices (Dev), the notes the harness expects (the model), and the oracle. Every action
+// is real input into the real app (mouse, keys, the command palette, drag and drop); the oracle reads each device's
+// vault with node fs, never through Obsidian or YAOS. The model is what the harness itself did: the files it created,
+// renamed, moved, deleted, typed into, pasted or wrote from outside the app.
+//
+// The oracle, at every poll and after every action (transient check) and once the network settles (final check):
+//  - no file holds text that no version of that file ever had (a note holding another note's text is named: swap),
+//  - no unexpected file exists (a conflict copy is named: conflict-copy), no note is empty unless it was emptied,
+//  - every open editor holds text its file may have,
+//  - and after the settle: both devices hold exactly the model's files and texts, every open editor shows its file's
+//    text, no editor is dirty, both statuses read "synced" and all of this held for settleMs.
+import { appendFileSync, copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync, readdirSync, statSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { dirname, join, relative } from "node:path";
+import { homedir } from "node:os";
+import { obsidian, sleep } from "./ui.mjs";
+import { device, kill9, relaunch, down } from "./bench.mjs";
+import { readNotes } from "./restore.mjs";
+
+export { sleep };
+export const rngOf = (seed) => { let s = seed >>> 0; return () => ((s = (s * 1103515245 + 12345) % 2 ** 31) / 2 ** 31); };
+export const sha = (s) => createHash("sha1").update(s).digest("hex").slice(0, 10);
+
+/** Polls `fn` until it returns a truthy value (returned), or throws after timeoutMs. */
+export async function waitFor(fn, { timeoutMs = 10_000, pollMs = 100, what = "condition" } = {}) {
+	const end = Date.now() + timeoutMs;
+	for (;;) {
+		const v = await fn();
+		if (v) return v;
+		if (Date.now() > end) throw new Error(`timeout (${timeoutMs} ms): ${what}`);
+		await sleep(pollMs);
+	}
+}
+
+const LEAVES = `(() => {
+	const act = app.workspace.getMostRecentLeaf();
+	const out = [];
+	app.workspace.iterateRootLeaves((l) => {
+		const v = l.view;
+		const type = v.getViewType?.();
+		if (type !== "markdown") { out.push({ id: l.id, type, path: v.file?.path ?? null, recent: l === act }); return; }
+		let text = null;
+		try { text = v.editor ? v.editor.getValue() : (typeof v.data === "string" ? v.data : null); } catch { /* mid-load */ }
+		out.push({ id: l.id, type, path: v.file?.path ?? null, mode: v.getMode?.(), dirty: v.dirty === true, text, recent: l === act, working: !!l.working });
+	});
+	return out;
+})()`;
+
+export class Dev {
+	constructor(name) {
+		this.name = name;
+		const d = device(name);
+		Object.assign(this, { port: d.port, vault: d.vault, proxy: d.proxy ?? null });
+		this.blockFile = join(homedir(), "yaos-bench", "run", `block-${this.proxy}`);
+	}
+	async connect() {
+		this.o?.close?.();
+		this.o = await obsidian("", { port: this.port });
+		return this;
+	}
+	ev(js) { return this.o.ev(js); }
+	front() { return this.o.c.send("Page.bringToFront"); }
+	async leaves() { return this.ev(LEAVES); }
+	/** The most recent root leaf, if it is a markdown view with a file. */
+	async recent() { return (await this.leaves()).find((l) => l.recent) ?? null; }
+	status() { return this.ev(`(document.querySelector(".status-bar")?.innerText ?? "").replace(/\\s+/g, " ")`); }
+	disk() { return readNotes(this.vault); }
+	// --- explorer (a virtual list: setup expands every folder and re-opens the folders above a row until it renders)
+	expandAll() { return this.ev(`(() => { const v = app.workspace.getLeavesOfType("file-explorer")[0].view; for (const it of Object.values(v.fileItems)) if (it.setCollapsed && it.collapsed) it.setCollapsed(false); })()`); }
+	reveal(path) {
+		return this.ev(`(async () => {
+			const p = ${JSON.stringify(path)};
+			const v = app.workspace.getLeavesOfType("file-explorer")[0].view;
+			const row = () => document.querySelector(\`.nav-file-title[data-path="\${CSS.escape(p)}"], .nav-folder-title[data-path="\${CSS.escape(p)}"]\`);
+			const parts = p.split("/");
+			for (let i = 1; i < parts.length && !row(); i++) {
+				const it = v.fileItems[parts.slice(0, i).join("/")];
+				if (!it?.setCollapsed) continue;
+				if (!it.collapsed) await it.setCollapsed(true, false);
+				await it.setCollapsed(false, false);
+			}
+			await new Promise((r) => requestAnimationFrame(() => r()));
+			return !!row();
+		})()`);
+	}
+	/** The centre of an explorer row, scrolled into view and hit-tested (a row under another element is not clickable). */
+	async rowPoint(path) {
+		for (let i = 0; i < 6; i++) {
+			await this.expandAll();
+			await this.reveal(path);
+			const r = await this.ev(`(() => {
+				const p = ${JSON.stringify(path)};
+				const el = document.querySelector(\`.nav-file-title[data-path="\${CSS.escape(p)}"], .nav-folder-title[data-path="\${CSS.escape(p)}"]\`);
+				if (!el) return null;
+				el.scrollIntoView({ block: "center" });
+				const b = el.getBoundingClientRect();
+				const x = b.left + Math.min(b.width / 2, 120), y = b.top + b.height / 2;
+				const top = document.elementFromPoint(x, y);
+				return top?.closest("[data-path]")?.dataset.path === p ? { x, y } : null;
+			})()`);
+			if (r) return r;
+			await sleep(150);
+		}
+		throw new Error(`explorer row not clickable: ${path}`);
+	}
+	async mouse(type, x, y, extra = {}) { return this.o.c.send("Input.dispatchMouseEvent", { type, x, y, button: "left", clickCount: 1, ...extra }); }
+	async clickRow(path, modifiers = 0) { await this.front(); const p = await this.rowPoint(path); await this.o.clickAt(p.x, p.y, { modifiers }); }
+	async rightClickRow(path) {
+		await this.front();
+		const p = await this.rowPoint(path);
+		await this.mouse("mouseMoved", p.x, p.y);
+		await this.mouse("mousePressed", p.x, p.y, { button: "right" });
+		await this.mouse("mouseReleased", p.x, p.y, { button: "right" });
+		await waitFor(() => this.ev(`!!document.querySelector(".menu .menu-item")`), { what: `context menu of ${path}` });
+	}
+	async menuItem(label) { await this.o.click(".menu .menu-item", label); }
+	/** Drag a row onto a folder row: the real drag starts in the app (its dragstart data); the drop is delivered at the folder. */
+	async dragRow(path, folderPath) {
+		await this.front();
+		let data = null;
+		const off = this.o.c.on((m) => { if (m.method === "Input.dragIntercepted") data = m.params.data; });
+		await this.o.c.send("Input.setInterceptDrags", { enabled: true });
+		try {
+			const a = await this.rowPoint(path);
+			await this.mouse("mouseMoved", a.x, a.y);
+			await this.mouse("mousePressed", a.x, a.y, { buttons: 1 });
+			for (let i = 1; i <= 6 && !data; i++) { await this.mouse("mouseMoved", a.x + i * 3, a.y + i * 3, { buttons: 1 }); await sleep(50); }
+			if (!data) throw new Error(`no drag started on ${path}`);
+			const b = await this.rowPoint(folderPath);
+			for (const type of ["dragEnter", "dragOver", "dragOver", "drop"]) { await this.o.c.send("Input.dispatchDragEvent", { type, x: b.x, y: b.y, data }); await sleep(60); }
+			await this.mouse("mouseReleased", b.x, b.y, { buttons: 0 });
+		} finally {
+			off();
+			await this.o.c.send("Input.setInterceptDrags", { enabled: false }).catch(() => {});
+		}
+	}
+	// --- the tracer (tracer.js): installed once a note is open; again after a reload
+	async ensureTracer(src) {
+		if (!src) return;
+		const patched = await this.ev(`!!window.__yt?.patched`).catch(() => false);
+		if (!patched) { await this.ev(src).catch(() => {}); return; }
+		await this.ev(`window.__yt.hookYaos?.()`).catch(() => {});
+	}
+	async traceEvents() { return this.ev(`JSON.stringify(window.__yt?.events ?? [])`).then(JSON.parse).catch(() => []); }
+	async shot(file) {
+		try { const s = await this.o.c.send("Page.captureScreenshot", { format: "png" }); writeFileSync(file, Buffer.from(s.data, "base64")); } catch (e) { writeFileSync(`${file}.err`, String(e)); }
+	}
+}
+
+// ---------------------------------------------------------------- model and oracle
+
+const isFolderNote = (p) => { const x = p.split("/"); return x.length > 1 && x[x.length - 1] === `${x[x.length - 2]}.md`; };
+export { isFolderNote };
+export const rowOf = (path) => (isFolderNote(path) ? path.split("/").slice(0, -1).join("/") : path);
+const base = (p) => p.split("/").pop().replace(/\.md$/, "");
+export const dirOf = (p) => p.split("/").slice(0, -1).join("/");
+
+/**
+ * Could `t` be a version of a file with these lineage entries ({ base, tokens }): an entry's base text followed by any
+ * of its typed tokens in any order, the last token possibly partial (typing in progress).
+ */
+export function acceptable(t, lineage) {
+	for (const e of lineage) {
+		if (t === e.base) return true;
+		if (!t.startsWith(e.base)) continue;
+		let rest = t.slice(e.base.length);
+		const left = [...e.tokens];
+		for (;;) {
+			if (!rest) return true;
+			const i = left.findIndex((k) => rest.startsWith(k));
+			if (i >= 0) { rest = rest.slice(left[i].length); left.splice(i, 1); continue; }
+			if (left.some((k) => k.startsWith(rest))) return true;
+			break;
+		}
+	}
+	return false;
+}
+
+/** The final text: `text`, with each `par` token somewhere (once), optionally followed by a prefix of the `may` tokens. */
+export function finalOk(e, t) {
+	let rest = t;
+	for (const k of e.par) {
+		const i = rest.indexOf(k);
+		if (i < 0) return false;
+		rest = rest.slice(0, i) + rest.slice(i + k.length);
+	}
+	if (rest === e.text) return true;
+	let acc = e.text;
+	for (const k of e.may) { acc += k; if (rest === acc) return true; }
+	return false;
+}
+
+export class World {
+	constructor({ devs, orig, rng, out, traceSrc, label }) {
+		this.devs = devs; // { a: Dev, b: Dev }
+		this.rng = rng;
+		this.out = out;
+		this.traceSrc = traceSrc;
+		this.label = label;
+		this.model = new Map(); // path -> { text, par: Set, may: [] }
+		this.lineage = new Map(); // path -> [{ base, tokens: Set }] (shared by reference across a rename)
+		this.dirs = new Set();
+		this.actions = [];
+		this.violations = [];
+		this.cov = {};
+		this.n = 0;
+		this.trashed = []; // { path, text } deleted by a device
+		for (const [p, t] of orig) this.add(p, t);
+	}
+	cover(k, n = 1) { this.cov[k] = (this.cov[k] ?? 0) + n; }
+	add(p, text) {
+		this.model.set(p, { text, par: new Set(), may: [] });
+		this.lineage.set(p, [{ base: text, tokens: new Set() }]);
+		for (let d = dirOf(p); d; d = dirOf(d)) this.dirs.add(d);
+	}
+	/** A typed token: appended at the end of the note's text. `how`: "must" (survives), "par" (typed concurrently), "may" (may be lost). */
+	typed(p, token, how = "must") {
+		const e = this.model.get(p);
+		const lin = this.lineage.get(p);
+		lin[lin.length - 1].tokens.add(token);
+		if (how === "must") {
+			if (e.par.size || e.may.length) { e.may.push(token); } // order unknown while others are open: must becomes may-after
+			else e.text += token;
+		} else if (how === "par") e.par.add(token); else e.may.push(token);
+	}
+	/** A new base text for a path (paste at end, replace, external write): one new lineage version. */
+	rebase(p, text) {
+		const e = this.model.get(p);
+		e.text = text; e.par = new Set(); e.may = [];
+		this.lineage.get(p).push({ base: text, tokens: new Set() });
+	}
+	rename(from, to) {
+		const moved = [...this.model.keys()].filter((p) => p === from || p.startsWith(`${from}/`));
+		for (const p of moved) {
+			const np = to + p.slice(from.length);
+			this.model.set(np, this.model.get(p)); this.model.delete(p);
+			this.lineage.set(np, this.lineage.get(p)); // the old path keeps its lineage too: a peer may still hold it
+		}
+		for (const d of [...this.dirs]) if (d === from || d.startsWith(`${from}/`)) { this.dirs.delete(d); this.dirs.add(to + d.slice(from.length)); }
+		for (let d = dirOf(to); d; d = dirOf(d)) this.dirs.add(d);
+		return moved.map((p) => [p, to + p.slice(from.length)]);
+	}
+	remove(p) {
+		for (const q of [...this.model.keys()]) if (q === p || q.startsWith(`${p}/`)) { this.trashed.push({ path: q, text: this.model.get(q).text }); this.model.delete(q); }
+		for (const d of [...this.dirs]) if (d === p || d.startsWith(`${p}/`)) this.dirs.delete(d);
+	}
+	/** Settled: collapse every open choice (par, may) into the text the devices agreed on. */
+	collapse(p, text) {
+		const e = this.model.get(p);
+		if (!e || (!e.par.size && !e.may.length)) return;
+		e.text = text; e.par = new Set(); e.may = [];
+		this.lineage.get(p).push({ base: text, tokens: new Set() });
+	}
+	whose(text) {
+		for (const [p, lin] of this.lineage) if (lin.some((e) => e.base === text && text !== "")) return p;
+		return text === "" ? "<empty>" : "<no version of any note>";
+	}
+	violate(v) {
+		const key = JSON.stringify([v.kind, v.dev, v.path]);
+		if (this.violations.some((x) => x.key === key)) return;
+		this.violations.push({ key, at: this.actions.length, ...v });
+		console.log(`!! VIOLATION ${JSON.stringify(v).slice(0, 600)}`);
+	}
+}
+
+/** One poll of a device: disk, open editors, status. */
+async function observe(dev) {
+	const [leaves, status] = await Promise.all([dev.leaves().catch(() => null), dev.status().catch(() => "")]);
+	return { disk: dev.disk(), leaves, status };
+}
+
+/** Transient check: nothing on disk or in an editor is something no version of the file ever was. Violations are confirmed by a re-read. */
+export async function transientCheck(w, devKey, obs) {
+	const dev = w.devs[devKey];
+	const bad = [];
+	for (const [p, t] of obs.disk) {
+		const lin = w.lineage.get(p);
+		if (!lin) { bad.push({ kind: /conflict/i.test(p) ? "conflict-copy" : "unexpected-file", path: p, len: t.length }); continue; }
+		if (!acceptable(t, lin)) bad.push({ kind: t === "" ? "emptied" : "disk-wrong-text", path: p, len: t.length, isTextOf: w.whose(t) });
+	}
+	for (const l of obs.leaves ?? []) {
+		if (l.type !== "markdown" || !l.path || l.text == null) continue;
+		const lin = w.lineage.get(l.path);
+		if (lin && !l.working && !acceptable(l.text, lin)) bad.push({ kind: "editor-wrong-text", path: l.path, leaf: l.id, len: l.text.length, isTextOf: w.whose(l.text) });
+	}
+	for (const b of bad) {
+		// A device may be mid-write (Obsidian truncates then writes): confirm.
+		await sleep(120);
+		const again = b.kind === "editor-wrong-text" ? null : (() => { try { return readFileSync(join(dev.vault, b.path), "utf8"); } catch { return undefined; } })();
+		if (b.kind === "unexpected-file" || b.kind === "conflict-copy") { if (again === undefined) continue; }
+		else if (b.kind === "editor-wrong-text") {
+			const l2 = (await dev.leaves().catch(() => [])).find((x) => x.id === b.leaf);
+			if (!l2 || l2.path !== b.path || l2.working || acceptable(l2.text ?? "", w.lineage.get(b.path) ?? [])) continue;
+		} else if (again === undefined || acceptable(again, w.lineage.get(b.path))) continue;
+		w.violate({ ...b, dev: devKey, phase: "transient" });
+	}
+	return bad.length;
+}
+
+/** Final check of one device against the model: the differences (empty when equal). */
+function finalDiff(w, devKey, obs) {
+	const diffs = [];
+	for (const [p, e] of w.model) {
+		const t = obs.disk.get(p);
+		if (t === undefined) diffs.push({ kind: "missing", path: p });
+		else if (!finalOk(e, t)) diffs.push({ kind: t === "" ? "emptied" : "wrong-text", path: p, len: t.length, wantLen: e.text.length, isTextOf: w.whose(t) });
+	}
+	for (const p of obs.disk.keys()) if (!w.model.has(p)) diffs.push({ kind: /conflict/i.test(p) ? "conflict-copy" : "extra-file", path: p });
+	for (const l of obs.leaves ?? []) {
+		if (l.type !== "markdown" || !l.path) continue;
+		const e = w.model.get(l.path);
+		if (!e) continue;
+		if (l.text != null && !finalOk(e, l.text)) diffs.push({ kind: "editor-text", path: l.path, leaf: l.id, len: l.text.length, wantLen: e.text.length, isTextOf: w.whose(l.text) });
+		if (l.dirty) diffs.push({ kind: "editor-dirty", path: l.path, leaf: l.id });
+	}
+	return diffs;
+}
+
+/**
+ * Waits for the network to settle by state: every device reads "YAOS: synced", holds exactly the model's files and texts,
+ * every editor shows its file and none is dirty, all for settleMs in a row. Every poll runs the transient check.
+ * Returns true; or records a violation (with the last diff) and returns false.
+ */
+export async function settle(w, { timeoutMs = 120_000, settleMs = 2500, pollMs = 300 } = {}) {
+	const t0 = Date.now();
+	let since = 0;
+	let last = null;
+	const keys = Object.keys(w.devs);
+	for (;;) {
+		const obs = {};
+		for (const k of keys) { obs[k] = await observe(w.devs[k]); await transientCheck(w, k, obs[k]); }
+		if (w.violations.length) return false;
+		const diffs = keys.flatMap((k) => finalDiff(w, k, obs[k]).map((d) => ({ dev: k, ...d })));
+		// The devices agree with each other on every open choice: the first device's text is the truth for the others.
+		const okStatus = keys.every((k) => /YAOS: synced/.test(obs[k].status));
+		last = { diffs, status: Object.fromEntries(keys.map((k) => [k, obs[k].status])) };
+		if (!diffs.length && okStatus) {
+			if (!since) since = Date.now();
+			if (Date.now() - since >= settleMs) {
+				for (const [p, e] of w.model) if (e.par.size || e.may.length) {
+					const texts = keys.map((k) => obs[k].disk.get(p));
+					if (texts.some((x) => x !== texts[0])) { w.violate({ kind: "devices-differ", path: p, lens: texts.map((x) => x?.length) }); return false; }
+					w.collapse(p, texts[0]);
+				}
+				return true;
+			}
+		} else since = 0;
+		if (Date.now() - t0 > timeoutMs) {
+			w.violate({ kind: "not-settled", afterMs: timeoutMs, ...last });
+			return false;
+		}
+		await sleep(pollMs);
+	}
+}
+
+/** Saves what a failure needs: result, actions, per device the trace, screenshot, disk diff and the differing files. */
+export async function saveEvidence(w, result, dir) {
+	mkdirSync(dir, { recursive: true });
+	writeFileSync(join(dir, "result.json"), JSON.stringify(result, null, 1));
+	writeFileSync(join(dir, "actions.json"), JSON.stringify(w.actions, null, 1));
+	writeFileSync(join(dir, "model.json"), JSON.stringify([...w.model].map(([p, e]) => ({ path: p, len: e.text.length, par: [...e.par], may: e.may })), null, 1));
+	for (const [k, dev] of Object.entries(w.devs)) {
+		writeFileSync(join(dir, `trace-${k}.json`), JSON.stringify(await dev.traceEvents()));
+		await dev.shot(join(dir, `screenshot-${k}.png`));
+		const disk = dev.disk();
+		const diff = [];
+		for (const [p, e] of w.model) { const t = disk.get(p); if (t === undefined) diff.push({ path: p, kind: "missing" }); else if (!finalOk(e, t)) diff.push({ path: p, kind: t === "" ? "emptied" : "changed", len: t.length, wantLen: e.text.length, isTextOf: w.whose(t) }); }
+		for (const p of disk.keys()) if (!w.model.has(p)) diff.push({ path: p, kind: "extra", len: disk.get(p).length });
+		writeFileSync(join(dir, `disk-diff-${k}.json`), JSON.stringify(diff, null, 1));
+		for (const d of diff) if (d.kind !== "missing") { mkdirSync(dirname(join(dir, "disk", k, d.path)), { recursive: true }); copyFileSync(join(dev.vault, d.path), join(dir, "disk", k, d.path)); }
+		writeFileSync(join(dir, `leaves-${k}.json`), JSON.stringify((await dev.leaves().catch(() => [])).map((l) => ({ ...l, text: l.text == null ? null : { len: l.text.length, sha: sha(l.text) } })), null, 1));
+	}
+}

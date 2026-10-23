@@ -1,0 +1,302 @@
+// The actions of exp-fileops.mjs: each is what a person does in the app (real input), then the model records what the
+// harness itself did. An action is data ({ dev, op, ...args }) so a failing session replays from actions.json.
+import { existsSync, appendFileSync, writeFileSync, rmSync, renameSync, mkdirSync, readdirSync, statSync, readFileSync } from "node:fs";
+import { join, relative } from "node:path";
+import { acceptable, dirOf, isFolderNote, rowOf, sleep, waitFor } from "./fileops.mjs";
+import { kill9, relaunch, device } from "./bench.mjs";
+
+export class HarnessError extends Error {}
+const base = (p) => p.split("/").pop().replace(/\.md$/, "");
+const join2 = (dir, name) => (dir ? `${dir}/${name}` : name);
+
+/** Pseudo-random markdown text of about n chars (deterministic in `seed`), ending with a newline. */
+export function blob(seed, n) {
+	let s = seed >>> 0;
+	const r = () => ((s = (s * 1103515245 + 12345) % 2 ** 31) / 2 ** 31);
+	const words = "alpha bravo charlie delta echo foxtrot golf hotel india juliet kilo lima mike november oscar papa quebec romeo sierra tango uniform victor whiskey xray yankee zulu".split(" ");
+	let out = `# blob ${seed}\n\n`;
+	while (out.length < n) out += r() < 0.15 ? `- ${words[Math.floor(r() * 26)]} ${words[Math.floor(r() * 26)]} ${seed}\n` : `${Array.from({ length: 8 + Math.floor(r() * 20) }, () => words[Math.floor(r() * 26)]).join(" ")}.\n\n`;
+	return `${out.slice(0, n - 1).trimEnd()}\n`;
+}
+
+const MOD_SHIFT = 8;
+
+/** Opens a path into the active leaf: an explorer click (a folder note through its folder), or the quick switcher. */
+async function open(w, d, a) {
+	await d.front();
+	if (a.via === "switcher") {
+		await d.o.press("o", d.o.MOD);
+		await d.o.find(".prompt-input");
+		await d.o.insertText(base(a.path));
+		const p = await waitFor(() => d.ev(`(() => {
+			for (const el of document.querySelectorAll(".prompt .suggestion-item")) {
+				// The switcher shows a note as its path without the extension.
+				if (el.querySelector(".suggestion-title")?.innerText.trim() !== ${JSON.stringify(a.path.replace(/\.md$/, ""))}) continue;
+				const b = el.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 };
+			}
+			return null;
+		})()`), { what: `switcher suggestion ${a.path}` });
+		await d.o.clickAt(p.x, p.y);
+	} else await d.clickRow(rowOf(a.path), a.newtab ? d.o.MOD : 0);
+	await loaded(w, d, a.path, "open");
+}
+
+/** The most recent leaf shows `path` with a text the file may have (the load is real: Obsidian reads the file). */
+async function loaded(w, d, path, what) {
+	const lin = () => w.lineage.get(path) ?? [];
+	try {
+		await waitFor(async () => { const l = await d.recent(); return l && l.path === path && !l.working && l.text != null && acceptable(l.text, lin()); }, { timeoutMs: 20_000, what: `${what}: ${path} shown` });
+	} catch (e) {
+		const l = await d.recent();
+		w.violate({ kind: "did-not-open", dev: d.name, path, view: l?.path ?? null, editorIsTextOf: l?.text == null ? null : w.whose(l.text), op: what });
+	}
+}
+
+async function focusEditor(d) {
+	const p = await d.ev(`(() => { const v = app.workspace.getMostRecentLeaf()?.view; const s = v?.contentEl?.querySelector?.(".cm-scroller"); if (!s) return null; const b = s.getBoundingClientRect(); return { x: b.left + Math.min(b.width / 2, 300), y: b.top + b.height / 2 }; })()`);
+	if (!p) throw new HarnessError("no editor to focus (reading mode?)");
+	await d.o.clickAt(p.x, p.y);
+}
+
+async function onPath(d, path) {
+	const l = await d.recent();
+	if (!l || l.type !== "markdown" || l.path !== path) throw new HarnessError(`${d.name}: most recent leaf is ${l?.path} (${l?.type}), the action wants ${path}`);
+	return l;
+}
+
+async function typeText(w, d, a) {
+	await d.front();
+	await onPath(d, a.path);
+	await focusEditor(d);
+	await d.o.press("End", d.o.MOD);
+	await d.o.type(a.text, { delayMs: a.delay ?? 40 });
+	w.typed(a.path, a.text, a.how ?? "must");
+}
+
+async function waitDisk(d, pred, what) {
+	await waitFor(() => pred(d.disk()), { timeoutMs: 15_000, pollMs: 150, what: `${d.name}: ${what}` });
+}
+const waitPath = (d, p, present = true) => waitDisk(d, (disk) => (present ? disk.has(p) : !disk.has(p)), `${p} ${present ? "exists" : "gone"} on disk`);
+const hasDir = (disk, dir) => [...disk.keys()].some((k) => k.startsWith(`${dir}/`));
+
+/** The inline-title or in-place explorer rename: select all, type the name, Enter. */
+async function typeName(d, name) {
+	await sleep(250);
+	await d.o.press("a", d.o.MOD);
+	await d.o.type(name, { delayMs: 25 });
+	await d.o.press("Enter");
+}
+
+async function rename(w, d, a) {
+	const isFolder = !w.model.has(a.path);
+	const to = join2(dirOf(a.path), a.newName + (isFolder ? "" : ".md"));
+	await d.front();
+	if (a.via === "explorer") {
+		await d.rightClickRow(a.path);
+		await d.menuItem("Rename");
+		await waitFor(() => d.ev(`!!document.querySelector("[contenteditable=true].nav-file-title-content, [contenteditable=true].nav-folder-title-content")`), { what: "rename editor in the explorer" });
+		await typeName(d, a.newName);
+	} else {
+		await onPath(d, a.path);
+		if (a.via === "palette") await d.o.palette("Rename file");
+		else {
+			const p = await d.ev(`(() => { const el = app.workspace.getMostRecentLeaf().view.containerEl.querySelector(".inline-title"); const b = el.getBoundingClientRect(); return { x: b.left + Math.min(b.width / 2, 100), y: b.top + b.height / 2 }; })()`);
+			await d.o.clickAt(p.x, p.y);
+		}
+		await waitFor(() => d.ev(`document.activeElement?.classList.contains("inline-title")`), { what: "inline title focused" });
+		await typeName(d, a.newName);
+	}
+	await waitPath(d, to, true);
+	const moved = w.rename(a.path, to);
+	if (isFolder) {
+		// folder-notes (syncFolderName) renames the folder's note with the folder.
+		const oldNote = `${to}/${base(a.path)}.md`;
+		if (w.model.has(oldNote)) {
+			const nn = `${to}/${a.newName}.md`;
+			await waitPath(d, nn, true);
+			w.rename(oldNote, nn);
+		}
+	}
+	if (!isFolder) await waitPath(d, a.path, false);
+}
+
+async function pickFolder(d, folder) {
+	await d.o.find(".prompt-input");
+	await d.o.insertText(folder || "/");
+	const p = await waitFor(() => d.ev(`(() => {
+		for (const el of document.querySelectorAll(".prompt .suggestion-item")) {
+			const t = el.innerText.trim();
+			if (t !== ${JSON.stringify(folder || "/")}) continue;
+			const b = el.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 };
+		}
+		return null;
+	})()`), { what: `folder suggestion ${folder || "/"}` });
+	await d.o.clickAt(p.x, p.y);
+}
+
+async function move(w, d, a) {
+	const isFolder = !w.model.has(a.path);
+	const to = join2(a.to, a.path.split("/").pop());
+	await d.front();
+	if (a.via === "drag") await d.dragRow(a.path, a.to);
+	else if (a.via === "menu") { await d.rightClickRow(a.path); await d.menuItem(isFolder ? "Move folder to" : "Move file to"); await pickFolder(d, a.to); }
+	else { await onPath(d, a.path); await d.o.palette("Move current file to another folder"); await pickFolder(d, a.to); }
+	await waitPath(d, isFolder ? [...w.model.keys()].find((k) => k.startsWith(`${a.path}/`)).replace(a.path, to) : to, true);
+	w.rename(a.path, to);
+}
+
+async function create(w, d, a) {
+	await d.front();
+	if (a.dir) { await d.rightClickRow(a.dir); await d.menuItem("New note"); } else await d.o.palette("Create new note");
+	const created = await waitFor(async () => { const l = await d.recent(); return l?.path && /Untitled/.test(l.path) ? l.path : null; }, { what: "new note open" });
+	const final = join2(a.dir, `${a.name}.md`);
+	w.lineage.set(created, [{ base: "", tokens: new Set() }]);
+	await waitFor(() => d.ev(`document.activeElement?.classList.contains("inline-title")`), { what: "inline title focused (new note)" });
+	await typeName(d, a.name);
+	await waitPath(d, final, true);
+	w.add(final, "");
+	w.lineage.set(created, w.lineage.get(final));
+}
+
+async function mkdir(w, d, a) {
+	await d.front();
+	if (a.parent) { await d.rightClickRow(a.parent); await d.menuItem("New folder"); } else await d.o.palette("Files: Create new folder");
+	await waitFor(() => d.ev(`!!document.querySelector("[contenteditable=true].nav-folder-title-content")`), { what: "new folder name editor" });
+	await typeName(d, a.name);
+	await waitDisk(d, () => existsSync(join(d.vault, join2(a.parent, a.name))), "folder exists");
+	w.dirs.add(join2(a.parent, a.name));
+}
+
+async function del(w, d, a) {
+	const isFolder = !w.model.has(a.path);
+	await d.front();
+	const gone = [...w.model.keys()].filter((k) => k === a.path || k.startsWith(`${a.path}/`));
+	if (a.via === "menu") { await d.rightClickRow(a.path); await d.menuItem("Delete"); }
+	else { await onPath(d, a.path); await d.o.palette("Delete current file"); }
+	await waitDisk(d, (disk) => gone.every((k) => !disk.has(k)), `${a.path} deleted`);
+	// The deleted notes are in Obsidian's trash (.trash), their last text intact.
+	const trash = join(d.vault, ".trash");
+	const have = () => { const out = new Map(); (function walk(dd) { if (!existsSync(dd)) return; for (const n of readdirSync(dd)) { const p = join(dd, n); if (statSync(p).isDirectory()) walk(p); else out.set(n, [...(out.get(n) ?? []), readFileSync(p, "utf8")]); } })(trash); return out; };
+	for (const k of gone) {
+		const name = k.split("/").pop();
+		try { await waitFor(() => (have().get(name) ?? []).some((t) => acceptable(t, w.lineage.get(k))), { timeoutMs: 8000, what: `${k} in the trash` }); }
+		catch { w.violate({ kind: "trash-missing-or-wrong", dev: d.name, path: k, trashHolds: (have().get(name) ?? []).map((t) => ({ len: t.length, isTextOf: w.whose(t) })) }); }
+	}
+	w.remove(a.path);
+}
+
+async function undoRedo(w, d, a) {
+	await d.front();
+	const l = await onPath(d, a.path);
+	await focusEditor(d);
+	const before = (await d.recent()).text;
+	await d.o.press("z", d.o.MOD | (a.redo ? MOD_SHIFT : 0));
+	await sleep(300);
+	const after = (await d.recent()).text;
+	if (after === before) return;
+	if (!acceptable(after, w.lineage.get(a.path)) || !(before.startsWith(after) || after.startsWith(before))) {
+		w.violate({ kind: "undo-wrong-text", dev: d.name, path: a.path, beforeLen: before.length, afterLen: after.length, isTextOf: w.whose(after) });
+		return;
+	}
+	w.rebase(a.path, after);
+}
+
+async function pasteText(w, d, a) {
+	await d.front();
+	await onPath(d, a.path);
+	const text = blob(a.seed, a.size);
+	await d.ev(`navigator.clipboard.writeText(${JSON.stringify(text)})`); // setup: the clipboard holds what a person copied
+	await focusEditor(d);
+	await d.o.press("End", d.o.MOD);
+	const before = (await d.recent()).text.length;
+	await d.o.c.send("Input.dispatchKeyEvent", { type: "rawKeyDown", key: "v", code: "KeyV", windowsVirtualKeyCode: 86, modifiers: d.o.MOD, commands: ["paste"] });
+	await d.o.c.send("Input.dispatchKeyEvent", { type: "keyUp", key: "v", code: "KeyV", modifiers: d.o.MOD });
+	await waitFor(async () => ((await d.recent()).text.length > before), { what: "paste landed in the editor" });
+	w.typed(a.path, text, a.how ?? "must");
+}
+
+async function replaceAll(w, d, a) {
+	await d.front();
+	await onPath(d, a.path);
+	await focusEditor(d);
+	await d.o.press("a", d.o.MOD);
+	const text = a.clear ? "" : blob(a.seed, a.size);
+	if (a.clear) await d.o.press("Backspace"); else await d.o.insertText(text);
+	await waitFor(async () => (await d.recent()).text === text, { what: "replace landed in the editor" });
+	w.rebase(a.path, text);
+}
+
+async function external(w, d, a) {
+	const abs = (p) => join(d.vault, p);
+	if (a.kind === "append") { appendFileSync(abs(a.path), a.text); w.typed(a.path, a.text, a.how ?? "must"); }
+	else if (a.kind === "overwrite") { const t = blob(a.seed, a.size); writeFileSync(abs(a.path), t); const e = w.model.get(a.path); if (a.mayKeepTyped && e.may.length) e.text = t; else w.rebase(a.path, t); }
+	else if (a.kind === "delete") { rmSync(abs(a.path)); w.remove(a.path); }
+	else if (a.kind === "rename") { const to = join2(dirOf(a.path), a.newName + ".md"); renameSync(abs(a.path), abs(to)); w.rename(a.path, to); }
+	else if (a.kind === "create") { const t = blob(a.seed, a.size); mkdirSync(join(d.vault, dirOf(a.path)), { recursive: true }); writeFileSync(abs(a.path), t); w.add(a.path, t); }
+	else throw new HarnessError(`external: ${a.kind}`);
+}
+
+const view = {
+	async newtab(w, d) { await d.front(); await d.o.palette("New tab"); },
+	async closetab(w, d) { await d.front(); await d.o.press("w", d.o.MOD); },
+	async nexttab(w, d) { await d.front(); await d.o.palette("Go to next tab"); },
+	async split(w, d) { await d.front(); await d.o.palette("Split right"); },
+	async back(w, d) { await d.front(); await d.o.palette("Navigate back"); },
+	async forward(w, d) { await d.front(); await d.o.palette("Navigate forward"); },
+	async togglemode(w, d) { await d.front(); await d.o.press("e", d.o.MOD); },
+};
+
+async function reconnectReady(d) {
+	await waitFor(async () => { try { await d.connect(); return await d.ev(`!!window.app?.workspace?.layoutReady && !!app.plugins?.plugins?.yaos`); } catch { return false; } }, { timeoutMs: 90_000, pollMs: 500, what: `${d.name} back after reload/restart` });
+	await sleep(1500);
+}
+
+async function reload(w, d, a) {
+	await d.front();
+	if (a.typed) await typeText(w, d, { path: a.typed.path, text: a.typed.text, how: "may" });
+	await d.o.palette("Reload app without saving");
+	await sleep(1500);
+	await reconnectReady(d);
+}
+
+async function restart(w, d, a) {
+	if (a.typed) { await d.front(); await typeText(w, d, { path: a.typed.path, text: a.typed.text, how: "may" }); }
+	if (a.how === "kill9") await kill9(d.name);
+	else {
+		const v = await (await fetch(`http://127.0.0.1:${d.port}/json/version`)).json();
+		const ws = new WebSocket(v.webSocketDebuggerUrl);
+		await new Promise((r) => { ws.onopen = r; });
+		ws.send(JSON.stringify({ id: 1, method: "Browser.close" }));
+		await waitFor(async () => { try { await fetch(`http://127.0.0.1:${d.port}/json/version`); return false; } catch { return true; } }, { timeoutMs: 30_000, what: `${d.name} quit` });
+		await sleep(500);
+	}
+	await relaunch(d.name);
+	await reconnectReady(d);
+}
+
+async function net(w, d, a) {
+	mkdirSync(join(d.blockFile, ".."), { recursive: true });
+	if (a.up === false) {
+		writeFileSync(d.blockFile, "");
+		await waitFor(async () => !/YAOS: synced/.test(await d.status()), { timeoutMs: 60_000, what: `${d.name} notices the network is gone` }).catch(() => w.cover("net.status-never-changed"));
+	} else rmSync(d.blockFile, { force: true });
+}
+
+async function pluginCycle(w, d, a) {
+	await d.front();
+	await d.o.palette("Open settings");
+	await d.o.click(".vertical-tab-nav-item", "Community plugins");
+	const toggle = async () => {
+		const p = await waitFor(() => d.ev(`(() => { for (const it of document.querySelectorAll(".installed-plugins-container .setting-item")) { if (it.querySelector(".setting-item-name")?.innerText.trim() !== "YAOS") continue; const c = it.querySelector(".checkbox-container"); c.scrollIntoView({ block: "center" }); const b = c.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; } return null; })()`), { what: "YAOS in the plugin list" });
+		await d.o.clickAt(p.x, p.y);
+	};
+	await toggle();
+	await waitFor(() => d.ev(`!app.plugins.plugins.yaos`), { what: "YAOS disabled" });
+	await sleep(a.offMs ?? 1500);
+	await toggle();
+	await waitFor(() => d.ev(`!!app.plugins.plugins.yaos?.controller?.runtime`), { timeoutMs: 30_000, what: "YAOS enabled" });
+	await d.o.press("Escape");
+	await sleep(800);
+}
+
+export const OPS = { open, type: typeText, rename, move, create, mkdir, delete: del, undo: undoRedo, paste: pasteText, replace: replaceAll, external, reload, restart, net, plugin: pluginCycle, ...view };
