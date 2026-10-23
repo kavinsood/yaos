@@ -17,6 +17,7 @@ import { obsidian, sleep } from "./ui.mjs";
 import { device } from "./bench.mjs";
 import { readNotes, restoreFiles, waitSynced } from "./restore.mjs";
 import { saveRun, target } from "./evidence.mjs";
+import { checkTrace } from "./trace-check.mjs";
 
 const arg = (n, d) => { const i = process.argv.indexOf(n); return i >= 0 ? process.argv[i + 1] : d; };
 const ORIG = arg("--orig");
@@ -173,9 +174,11 @@ if (PEER) {
 	for (let k = 0; k < 120 && diff.length; k++) { await sleep(500); diff = differs(); }
 	if (diff.length) problems.push({ kind: "peer-diverged", peer: PEER, diff });
 }
-const result = { seed: SEED, rounds: ROUNDS, problems };
-console.log(JSON.stringify(result, null, 1));
 const events = await o.ev("JSON.stringify(window.__yt?.events ?? [])").then(JSON.parse).catch(() => null);
+// Load gaps exercised (the attach check needs the expected text at each attach, which typing changes: not run here).
+const t = events ? checkTrace(events, () => undefined) : null;
+const result = { seed: SEED, rounds: ROUNDS, traced, trace: t && { loads: t.loads, loadsWithAnEventInTheGap: t.gaps, openDocsInTheGap: t.gapOpens, attaches: t.attaches }, problems };
+console.log(JSON.stringify(result, null, 1));
 await saveRun(OUT, { o, result, actions, events, expected, orig, vault: VAULT });
 o.close();
 process.exit(problems.length ? 1 : 0);
