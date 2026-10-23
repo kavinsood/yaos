@@ -249,7 +249,7 @@ test("binding: a view still opening drops a bound sibling's preview (no double m
 	assert.equal(n2.getText(), "xnew\n", "not bound: Obsidian's own quick preview applies");
 });
 
-test("binding: onSaveRead posts a save mark naming the mirror version and the newest push", async () => {
+test("binding: onSaveRead posts a save mark naming the mirror version and the unconfirmed changes", async () => {
 	const s = setup();
 	const { clock, ws, engine, bm } = s;
 	file(s, "a.md", "x");
@@ -264,7 +264,7 @@ test("binding: onSaveRead posts a save mark naming the mirror version and the ne
 	const pushes = engine.posts.flatMap((m) => (m.t === "bodyPush" ? [m] : []));
 	assert.equal(marks.length, 1);
 	assert.equal(pushes.length, 1);
-	assert.equal(marks[0]?.seq, pushes[0]?.seq);
+	assert.deepEqual(marks[0]?.pending, pushes[0]?.changes);
 	assert.equal(marks[0]?.version, pushes[0]?.base);
 	assert.equal(bm.stats.saveMarks, 1);
 });

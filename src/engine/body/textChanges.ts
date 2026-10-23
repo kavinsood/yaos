@@ -99,6 +99,26 @@ export function changesBaseLength(changes: readonly unknown[]): number | null {
 	return n;
 }
 
+/**
+ * `text` with `changes` applied (null when they are malformed or do not fit its length). Built from slices and
+ * concatenations, which V8 keeps as references into `text`: O(change) in memory until the result is read.
+ */
+export function applyToString(text: string, changes: readonly (number | readonly [number, ...string[]])[]): string | null {
+	if (changesBaseLength(changes) !== text.length) return null;
+	let out = "";
+	let at = 0;
+	for (const p of changes) {
+		if (typeof p === "number") {
+			out += text.slice(at, at + p);
+			at += p;
+			continue;
+		}
+		at += p[0];
+		if (p.length > 1) out += p.length === 2 ? (p[1] as string) : p.slice(1).join("\n");
+	}
+	return out;
+}
+
 /** Inserted UTF-16 units (a weight estimate for flow control). */
 export function changesInsertedLength(changes: readonly (number | readonly [number, ...string[]])[]): number {
 	let n = 0;
