@@ -72,7 +72,9 @@ await o.ev(tracerSrc);
 const hook = await o.ev(`window.__yt.hookYaos()`);
 const since = await o.ev("Math.round(performance.now() - window.__yt.t0)");
 /** The note a click in the explorer opens into: the most recent root leaf (the explorer itself takes focus). */
-const viewState = () => o.ev(`(() => {
+// Each sample is also recorded in the trace, in the same task (where it fell relative to Obsidian's file loads).
+const viewState = (i, at) => o.ev(`(() => {
+	window.__yt.rec("sample", { i: ${i}, at: ${at} });
 	const v = app.workspace.getMostRecentLeaf()?.view;
 	return { path: v?.file?.path ?? null, viewType: v?.getViewType?.(), editor: v?.editor ? v.editor.getValue() : null, status: document.querySelector(".status-bar")?.innerText ?? "" };
 })()`);
@@ -96,7 +98,7 @@ for (let i = 0; i < N; i++) {
 	const samples = [];
 	for (const at of [60, GAP]) {
 		await sleep(at === 60 ? 60 : GAP - 60);
-		samples.push({ at, ...(await viewState()) });
+		samples.push({ at, ...(await viewState(i, at)) });
 	}
 	const s = samples[samples.length - 1];
 	const want = s.path ? orig.get(s.path) : undefined;

@@ -7,7 +7,8 @@
 // owner had them), the Minimal theme and the snippet that keeps the status bar visible. The plugins and the theme
 // are fetched from their GitHub releases (the community plugin install URLs) and checked against pinned sha256s.
 //
-//   node e2e/obsidian/gen-vault.mjs --seed 1 --out <dir> [--no-plugins]
+//   node e2e/obsidian/gen-vault.mjs --seed 1 --out <dir> [--hub-chars 474679] [--no-plugins]
+//   --hub-chars: the big note's size (bigger: Obsidian's load of it takes longer, so the load gap is wider).
 //   Writes <dir> (replaced) and <dir>.json: { seed, hub (the big note), big (notes > 50K chars), folderNotes, notes }.
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -65,7 +66,7 @@ function rng(seed) {
 	return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 2 ** 32; };
 }
 
-export function generate(seed) {
+export function generate(seed, { hubChars = BIG } = {}) {
 	const r = rng(seed);
 	const int = (lo, hi) => lo + Math.floor(r() * (hi - lo + 1));
 	const pick = (xs) => xs[Math.floor(r() * xs.length)];
@@ -102,7 +103,7 @@ export function generate(seed) {
 	// the rest a shuffle of the distribution.
 	const bigFolder = folders[4].path;
 	const inBig = notes.filter((n) => n.path.startsWith(`${bigFolder}/`) && n.path.split("/").length === 2 && !isFolderNote(n.path));
-	inBig[0].size = BIG; inBig[0].style = "big";
+	inBig[0].size = hubChars; inBig[0].style = "big";
 	inBig[1].size = LARGE[0]; inBig[1].style = "prose";
 	notes.find((n) => !n.path.includes("/") && n.size === undefined).size = LARGE[1];
 	const sizes = [...SIZES];
@@ -160,8 +161,8 @@ async function fetchPinned(repo, version, file, sha256) {
 	return buf;
 }
 
-export async function writeVault(dir, seed, { plugins = true } = {}) {
-	const v = generate(seed);
+export async function writeVault(dir, seed, { plugins = true, hubChars } = {}) {
+	const v = generate(seed, { hubChars });
 	rmSync(dir, { recursive: true, force: true });
 	for (const [p, t] of v.notes) { mkdirSync(dirname(join(dir, p)), { recursive: true }); writeFileSync(join(dir, p), t); }
 	const ob = join(dir, ".obsidian");
@@ -183,7 +184,7 @@ export async function writeVault(dir, seed, { plugins = true } = {}) {
 		}
 		json("community-plugins.json", PLUGINS.map((p) => p.id));
 	}
-	const manifest = { seed, hub: v.hub, big: v.big, folderNotes: v.folderNotes, notes: v.notes.size, plugins: plugins ? PLUGINS.map((p) => `${p.id}@${p.version}`) : [] };
+	const manifest = { seed, hubChars: v.notes.get(v.hub).length, hub: v.hub, big: v.big, folderNotes: v.folderNotes, notes: v.notes.size, plugins: plugins ? PLUGINS.map((p) => `${p.id}@${p.version}`) : [] };
 	writeFileSync(`${dir.replace(/\/+$/, "")}.json`, JSON.stringify(manifest, null, 1));
 	return manifest;
 }
@@ -192,5 +193,5 @@ if (import.meta.url === `file://${process.argv[1]}`) {
 	const arg = (n, d) => { const i = process.argv.indexOf(n); return i >= 0 ? process.argv[i + 1] : d; };
 	const out = arg("--out");
 	if (!out) { console.error("usage: gen-vault.mjs --seed n --out <dir> [--no-plugins]"); process.exit(2); }
-	console.log(JSON.stringify(await writeVault(out, Number(arg("--seed", 1)), { plugins: !process.argv.includes("--no-plugins") })));
+	console.log(JSON.stringify(await writeVault(out, Number(arg("--seed", 1)), { plugins: !process.argv.includes("--no-plugins"), hubChars: arg("--hub-chars") ? Number(arg("--hub-chars")) : undefined })));
 }

@@ -37,7 +37,7 @@ const orig = readNotes(ORIG);
 const expected = new Map(orig);
 const o = await obsidian(T.title);
 // Setup: close every note first. An editor left dirty by an earlier run would save its typed text over the restore.
-await o.ev(`(() => { for (const l of app.workspace.getLeavesOfType("markdown")) l.detach(); })()`);
+await o.closeNotes();
 await sleep(3000);
 for (const line of restoreFiles(ORIG, VAULT)) console.log(line);
 console.log(await waitSynced(o.c, { orig: ORIG, vault: VAULT }));
@@ -117,13 +117,18 @@ async function openNote(path) {
 // prototypes from an open view).
 const tracerSrc = readFileSync(new URL("./tracer.js", import.meta.url), "utf8");
 let traced = false;
+let traceSince = 0;
 const actions = [];
 for (let round = 0; round < ROUNDS; round++) {
 	let s = await current();
 	if (!s.path || !typable.includes(s.path) || s.editor !== expected.get(s.path)) s = await openNote(pick(typable));
 	const x = s.path;
 	if (!x) continue;
-	if (!traced) traced = (await o.ev(tracerSrc)) !== "no markdown view open: open a note first";
+	if (!traced) {
+		traced = (await o.ev(tracerSrc)) !== "no markdown view open: open a note first";
+		// The tracer outlives a run (one page): this run's events are the ones from here on.
+		if (traced) traceSince = await o.ev("Math.round(performance.now() - window.__yt.t0)");
+	}
 	// Type at the end of the note, as a person does: Cmd+End, then letters and digits (no Enter: list continuation).
 	const token = ` zq${round}x${Math.floor(rnd() * 1e6)}`;
 	await o.press("End", o.MOD);
@@ -174,7 +179,7 @@ if (PEER) {
 	for (let k = 0; k < 120 && diff.length; k++) { await sleep(500); diff = differs(); }
 	if (diff.length) problems.push({ kind: "peer-diverged", peer: PEER, diff });
 }
-const events = await o.ev("JSON.stringify(window.__yt?.events ?? [])").then(JSON.parse).catch(() => null);
+const events = await o.ev(`JSON.stringify((window.__yt?.events ?? []).filter((e) => e.t >= ${traceSince}))`).then(JSON.parse).catch(() => null);
 // Load gaps exercised (the attach check needs the expected text at each attach, which typing changes: not run here).
 const t = events ? checkTrace(events, () => undefined) : null;
 const result = { seed: SEED, rounds: ROUNDS, traced, trace: t && { loads: t.loads, loadsWithAnEventInTheGap: t.gaps, openDocsInTheGap: t.gapOpens, attaches: t.attaches }, problems };

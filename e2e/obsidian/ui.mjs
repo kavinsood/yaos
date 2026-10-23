@@ -97,6 +97,20 @@ export async function obsidian(title = "", { port } = {}) {
 			await sleep(100);
 		}
 	}
+	/**
+	 * Closes every note as a person does: each tab focused (setup), then Mod+W. Not leaf.detach() or the palette's
+	 * "Close current tab": Obsidian 1.14.5 (no plugins, no theme) then keeps the closed note's explorer row active, and
+	 * a click on that row opens nothing until another file is opened.
+	 */
+	async function closeNotes() {
+		for (let i = 0; i < 20; i++) {
+			const left = await ev(`(() => { const l = app.workspace.getLeavesOfType("markdown")[0]; if (!l) return false; app.workspace.setActiveLeaf(l, { focus: true }); l.view.editor?.focus(); return true; })()`);
+			if (!left) return;
+			await press("w", MOD);
+			await sleep(300);
+		}
+		throw new Error("notes still open after 20 Mod+W");
+	}
 	/** Clicks a file in the file explorer by its path (opens in the active leaf, like a plain click). */
 	async function clickFile(path) {
 		return click(`.nav-file-title[data-path=${JSON.stringify(path)}], .nav-folder-title[data-path=${JSON.stringify(path)}]`);
@@ -111,7 +125,7 @@ export async function obsidian(title = "", { port } = {}) {
 			return { path: f?.path ?? null, viewType: v?.getViewType?.(), editor, disk, status: document.querySelector(".status-bar")?.innerText ?? "" };
 		})()`);
 	}
-	return { c, ev, find, click, clickAt, press, type, insertText, palette, clickFile, state, MOD, close: () => c.close() };
+	return { c, ev, find, click, clickAt, press, type, insertText, palette, closeNotes, clickFile, state, MOD, close: () => c.close() };
 }
 
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
