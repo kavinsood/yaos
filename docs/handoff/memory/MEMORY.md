@@ -1,0 +1,9 @@
+- [YAOS branch topology](yaos-branch-topology.md) — client-remake-next is the integration line; which worktrees belong to other sessions
+- [YAOS open work](yaos-open-work.md) — state after identity-per-store landed; what is left
+- [Worktree node_modules symlinks](yaos-worktree-node-modules.md) — never npm ci through a symlinked node_modules
+- [Data loss blocks everything](data-loss-blocks-everything.md) — reproduced data loss = stop the world, fix root cause before any merge/feature; never park repros
+- [Sim CPU budget](sim-cpu-budget.md) — max one sim process per agent on the laptop, no fan-out, no agent-run long soaks
+- [No real-time waits in tests](yaos-no-realtime-tests.md) — VirtualClock / mock timers / state waits; mutation-check negatives
+- [YAOS garden bench](yaos-garden-production.md) — owner setup corrupted on first use; laptop copies removed, archives on the dev box; keep ~/yaos-garden/backups/…before-yaos.tar.gz
+- [Real-app charter](real-app-charter.md) — only real Obsidian over CDP + fs oracle proves fixes; no features until 24h real-app soak clean; no swap detector
+- [YAOS bench boxes](yaos-bench-boxes.md) — PARKED 2026-11-01 after a 9-day crash loop; snapshots (only copy of unpushed work) expire ~2026-12-01
