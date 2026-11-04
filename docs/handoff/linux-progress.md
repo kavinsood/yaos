@@ -210,3 +210,23 @@ the recorded close sequence. The integrated host/worker quit prefilter also pass
 with its dirty editor and recovery base persisted. The production build and
 six-relaunch real-app regression are queued under `yaos-native-guard`, with load
 checks before both build and launch. The data-integrity bug is still not closed.
+
+
+The guarded human-speed replay passes: six restarts, five early typing bursts,
+six completed worker checkpoints, zero oracle violations. The old f6028f5c build
+was rerun with the current harness, including actual titlebar close and full
+process-exit verification; it still fails at restart 2 with a conflict copy and
+wrong editor/disk text (`native-old-current`).
+
+The zero-delay replay then found a further startup ordering bug. Captures in
+`fast-native-capture` show disk text with the newest burst, but zero attached views,
+no candidates, and an older worker replica. Quit was checkpointing before the
+upload/attach and its buffered typing were acknowledged. BindingManager now has
+an event-driven settle barrier for opening/attaching views, reloads, and local
+client acknowledgements. Quit saves first, waits for that barrier, saves any
+rebased result, waits again, and only then quiesces/checkpoints/stops the worker.
+Its pending-attachment and fatal-stop unit cases pass. The new production replay
+(`native-settle`) passes all six no-delay restarts, five early bursts, six completed
+checkpoints, and zero violations. The fast replay is retained in the repo and has
+its own npm target. Public-version/timing matrix and full final gates follow;
+the release suite and 24-hour gate are still incomplete.

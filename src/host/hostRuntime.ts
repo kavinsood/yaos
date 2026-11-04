@@ -152,6 +152,12 @@ export class HostRuntime {
 	/** Obsidian's quit Tasks await this; onunload itself is not awaited. */
 	async prepareQuit(): Promise<void> {
 		for (const view of this.deps.workspace.listMarkdownViews()) await view.save();
+		if (this.engine.isReady) {
+			await this.bindings.settle();
+			// Attachment can rebase the startup typing over recovered edits. Save that result too.
+			for (const view of this.deps.workspace.listMarkdownViews()) await view.save();
+			await this.bindings.settle();
+		}
 		this.bindings.flushAll();
 		this.batcher.flush();
 		if (this.engine.isReady) await this.engine.request({ t: "prepareQuit" });

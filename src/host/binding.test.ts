@@ -34,6 +34,38 @@ function file(s: ReturnType<typeof setup>, path: string, text: string): DocId {
 	return s.engine.add(path, text);
 }
 
+test("quit waits for attachment and the typing buffered before bound to be acknowledged", async () => {
+	const s = setup();
+	const { clock, ws, engine, bm } = s;
+	file(s, "a.md", "hello");
+	engine.delay = () => 30;
+	bm.start();
+	const v = ws.openFile("a.md")!;
+	await clock.advance(65);
+	assert.equal(bm.slotState(v.viewId), "attaching");
+	v.edit(5, 0, " early typing");
+	let done = false;
+	const quitting = bm.settle().then(() => { done = true; });
+	await clock.advance(30);
+	assert.equal(done, false, "the upload and pre-bound typing are still outstanding");
+	await clock.advance(150);
+	await quitting;
+	assert.equal(engine.text("a.md"), "hello early typing");
+	assert.equal(done, true);
+	bm.stop();
+});
+
+test("a fatal stop rejects the quit wait instead of acknowledging uncommitted editor work", async () => {
+	const s = setup();
+	file(s, "a.md", "hello");
+	s.engine.delay = () => 100;
+	s.bm.start();
+	s.ws.openFile("a.md");
+	const rejected = assert.rejects(s.bm.settle(), /stopped before the quit checkpoint/);
+	s.bm.stop();
+	await rejected;
+});
+
 test("binding: bind uploads the editor once; typing coalesces into one push of the change only; remote entries are not echoed", async () => {
 	const s = setup();
 	const { clock, ws, engine, bm } = s;

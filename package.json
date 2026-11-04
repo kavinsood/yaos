@@ -25,6 +25,7 @@
 		"clean:src-js-artifacts": "find src -name '*.js' -o -name '*.js.map' | xargs rm -f 2>/dev/null; echo 'cleaned'",
 		"test:client": "node scripts/client-test.mjs",
 		"test:obsidian-relaunch": "node e2e/obsidian/exp-fileops.mjs --profile disrupt --seed 90 --vault-seed 1 --replay e2e/obsidian/replays/rapid-quit.json",
+		"test:obsidian-relaunch-fast": "node e2e/obsidian/exp-fileops.mjs --profile disrupt --seed 90 --vault-seed 1 --replay e2e/obsidian/replays/rapid-quit-fast.json",
 		"test:sim": "node scripts/sim-test.mjs",
 		"test:sim-suite1": "node scripts/sim-suite1.mjs",
 		"sim:soak": "node --import jiti/register scripts/sim-soak.mjs",

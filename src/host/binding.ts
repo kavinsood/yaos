@@ -123,6 +123,7 @@ const ofText = (t: Text): TextSource => ({ length: t.length, slice: (a, b) => t.
 const ofString = (s: string): TextSource => ({ length: s.length, slice: (a, b) => s.slice(a, b) });
 
 export class BindingManager {
+	private readonly settleWaiters = new Set<() => void>();
 	private readonly slots = new Map<number, ViewSlot>();
 	private readonly docs = new Map<DocId, BoundDoc>();
 	/** Merge base for the next binds of a doc after a resync (until every view of it is bound). */
@@ -162,11 +163,28 @@ export class BindingManager {
 		this.offWorkspace?.();
 		this.offWorkspace = null;
 		this.running = false;
+		this.wakeSettlers();
 	}
 
 	/** Push every buffer now (hidden/pagehide/freeze, unload). */
 	flushAll(): void {
 		for (const slot of this.slots.values()) this.flushSlot(slot);
+	}
+
+	/** A quit must not checkpoint while an upload/attach or its buffered local edits are still on main. */
+	async settle(): Promise<void> {
+		while (this.running) {
+			this.flushAll();
+			const pending = [...this.slots.values()].some((s) => s.state === "opening" || s.state === "attaching" || (s.state === "bound" && (s.reloadText !== null || s.client?.pending)));
+			if (!pending) return;
+			await new Promise<void>((resolve) => this.settleWaiters.add(resolve));
+		}
+		throw new Error("editor bindings stopped before the quit checkpoint");
+	}
+
+	private wakeSettlers(): void {
+		for (const resolve of this.settleWaiters) resolve();
+		this.settleWaiters.clear();
 	}
 
 	// --- queries --------------------------------------------------------------
@@ -217,6 +235,8 @@ export class BindingManager {
 		} catch {
 			// A change set that does not fit (RangeError from ChangeSet.fromJSON / map / apply): out of sync.
 			this.resync(doc, doc.mirror?.durable ?? null);
+		} finally {
+			this.wakeSettlers();
 		}
 	}
 
@@ -505,7 +525,11 @@ export class BindingManager {
 		}
 	}
 
-	private async open(slot: ViewSlot): Promise<void> {
+	private open(slot: ViewSlot): Promise<void> {
+		return this.openNow(slot).finally(() => this.wakeSettlers());
+	}
+
+	private async openNow(slot: ViewSlot): Promise<void> {
 		const view = slot.view;
 		const path = view.path;
 		const seq = ++slot.seq;
@@ -724,6 +748,7 @@ export class BindingManager {
 		slot.binding?.detach();
 		slot.unintercept?.();
 		Object.assign(slot, { binding: null, client: null, unintercept: null, doc: null, attachDoc: null, attachPosted: false, state: "idle" });
+		this.wakeSettlers();
 		if (!doc) return;
 		doc.slots.delete(slot);
 		if (this.running) this.deps.link.post({ t: "closeDoc", docId: doc.docId, viewId: slot.viewId });
