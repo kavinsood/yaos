@@ -325,7 +325,7 @@ async function pluginCycle(w, d, a) {
 
 async function engineRestart(w, d) {
 	// Observe identity only; the actual restart is the user's command, never a plugin method call.
-	await d.ev("window.__yaosObservedRuntime = app.plugins.plugins.yaos.controller.runtime");
+	await d.ev("window.__yaosObservedRuntime = app.plugins.plugins.yaos.controller.runtime; true");
 	await d.front();
 	await d.o.palette("YAOS: Restart sync engine");
 	await waitFor(() => d.ev(`(() => { const r = app.plugins.plugins.yaos?.controller?.runtime; return !!r && r !== window.__yaosObservedRuntime && r.engine.isReady; })()`), { timeoutMs: 90_000, what: "replacement sync engine ready" });
