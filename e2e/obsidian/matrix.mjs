@@ -77,8 +77,12 @@ for (const seed of SEEDS) {
 		if (EXP === "switch" && START) args.push("--start", START);
 		const started = Date.now();
 		const hogs = Array.from({ length: STRESS }, () => spawn(process.execPath, ["-e", "for (;;) {}"], { stdio: "ignore" }));
-		const r = spawnSync(process.execPath, args.map((a, k) => (k === 0 ? join(here, a) : a)), { encoding: "utf8", timeout: 30 * 60_000, maxBuffer: 64 << 20 });
-		for (const h of hogs) h.kill("SIGKILL");
+		let r;
+		try {
+			r = spawnSync(process.execPath, args.map((a, k) => (k === 0 ? join(here, a) : a)), { encoding: "utf8", timeout: 30 * 60_000, maxBuffer: 64 << 20 });
+		} finally {
+			for (const h of hogs) h.kill("SIGKILL");
+		}
 		writeFileSync(join(dir, "log.txt"), `${r.stdout ?? ""}\n--- stderr\n${r.stderr ?? ""}`);
 		const res = existsSync(join(dir, "result.json")) ? JSON.parse(readFileSync(join(dir, "result.json"), "utf8")) : { problems: [{ kind: "no-result", status: r.status, signal: r.signal, stderr: (r.stderr ?? "").slice(-2000) }] };
 		const row = { exp: EXP, label: LABEL, vaultSeed: VSEED, seed, gap, stress: STRESS, secs: Math.round((Date.now() - started) / 1000), ...(res.trace ?? {}), problems: res.problems.length, kinds: [...new Set(res.problems.map((p) => p.kind))], dir };
