@@ -323,4 +323,43 @@ async function pluginCycle(w, d, a) {
 	await waitFor(async () => !(await d.ev(`!!document.querySelector(".modal-container")`)), { what: "settings closed" });
 }
 
-export const OPS = { open, type: typeText, rename, move, create, mkdir, delete: del, undo: undoRedo, paste: pasteText, replace: replaceAll, external, reload, restart, net, plugin: pluginCycle, ...view };
+async function engineRestart(w, d) {
+	// Observe identity only; the actual restart is the user's command, never a plugin method call.
+	await d.ev("window.__yaosObservedRuntime = app.plugins.plugins.yaos.controller.runtime");
+	await d.front();
+	await d.o.palette("YAOS: Restart sync engine");
+	await waitFor(() => d.ev(`(() => { const r = app.plugins.plugins.yaos?.controller?.runtime; return !!r && r !== window.__yaosObservedRuntime && r.engine.isReady; })()`), { timeoutMs: 90_000, what: "replacement sync engine ready" });
+	await d.ev('delete window.__yaosObservedRuntime; window.__yt?.rec("trace.session", { reason: "engine-restart" })');
+	w.cover("engineRestart.replaced");
+}
+
+async function workerCrash(w, d, a) {
+	const { targetInfos } = await d.o.c.send("Target.getTargets");
+	let worker = null;
+	for (const target of targetInfos.filter((t) => t.type === "worker")) {
+		const { sessionId } = await d.o.c.send("Target.attachToTarget", { targetId: target.targetId, flatten: true });
+		const name = await d.o.c.evaluate("self.name", { sessionId });
+		if (name === "yaos-engine") { worker = sessionId; break; }
+		await d.o.c.send("Target.detachFromTarget", { sessionId });
+	}
+	if (worker === null) throw new HarnessError("YAOS's named native worker target not found");
+	if (a.typed) await typeText(w, d, { ...a.typed, how: "must", delay: 0 });
+	const before = await d.ev(`(() => {
+		const r = app.plugins.plugins.yaos.controller.runtime;
+		const v = app.workspace.getMostRecentLeaf().view;
+		const s = [...r.bindings.slots.values()].find(s => s.view.view === v);
+		return { path: v.file.path, editor: v.editor.getValue(), saved: v.lastSavedData, replica: s?.doc?.mirror?.text.toString() ?? null, pending: s?.client?.pending ?? null };
+	})()`);
+	appendFileSync(join(w.out, "worker-crash.ndjson"), `${JSON.stringify({ device: d.name, ...before })}\n`);
+	// Fault injection into the actual native worker: an uncaught task error exercises Worker.onerror and the
+	// production fatal-stop path. No YAOS method, simulated carrier, editor mutation, or fake is involved.
+	await d.o.c.evaluate('setTimeout(() => { throw new Error("YAOS bench worker fault"); }, 0)', { sessionId: worker });
+	await waitFor(() => d.ev("app.plugins.plugins.yaos.controller.runtime.engine.isStopped"), { timeoutMs: 30_000, what: "native worker failure detected" });
+	w.cover("workerCrash.detected");
+	if (before.pending) w.cover("workerCrash.pending");
+	if (before.replica !== null && before.saved !== before.replica && before.editor !== before.replica) w.cover("workerCrash.savedAndEditorStraddleReplica");
+	if (a.after) await typeText(w, d, { ...a.after, how: "must", delay: 0 });
+	await engineRestart(w, d);
+}
+
+export const OPS = { open, type: typeText, rename, move, create, mkdir, delete: del, undo: undoRedo, paste: pasteText, replace: replaceAll, external, reload, restart, net, plugin: pluginCycle, engineRestart, workerCrash, ...view };
