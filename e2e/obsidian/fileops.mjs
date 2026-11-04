@@ -283,7 +283,7 @@ export class World {
 		const lin = this.lineage.get(p);
 		lin[lin.length - 1].tokens.add(token);
 		if (how === "must") {
-			if (e.par.size || e.may.length) { e.may.push(token); } // order unknown while others are open: must becomes may-after
+			if (e.par.size || e.may.length) e.par.add(token); // order is unknown, but survival is still mandatory
 			else e.text += token;
 		} else if (how === "par") e.par.add(token); else e.may.push(token);
 	}
