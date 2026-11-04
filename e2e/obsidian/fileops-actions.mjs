@@ -179,12 +179,14 @@ async function del(w, d, a) {
 	// The deleted notes are in Obsidian's trash (.trash), their last text intact.
 	const trash = join(d.vault, ".trash");
 	const have = () => { const out = new Map(); (function walk(dd) { if (!existsSync(dd)) return; for (const n of readdirSync(dd)) { const p = join(dd, n); if (statSync(p).isDirectory()) walk(p); else out.set(n, [...(out.get(n) ?? []), readFileSync(p, "utf8")]); } })(trash); return out; };
+	// sync-contract §3/§4: an edit the deleting device had not seen (typed on a device that was offline) restores the
+	// file with that edit: the model keeps the file (its text, token included) and only checks the trash copy exists.
 	for (const k of gone) {
 		const name = k.split("/").pop();
 		try { await waitFor(() => (have().get(name) ?? []).some((t) => acceptable(t, w.lineage.get(k))), { timeoutMs: 8000, what: `${k} in the trash` }); }
 		catch { w.violate({ kind: "trash-missing-or-wrong", dev: d.name, path: k, trashHolds: (have().get(name) ?? []).map((t) => ({ len: t.length, isTextOf: w.whose(t) })) }); }
 	}
-	w.remove(a.path);
+	if (a.expectRestore) w.cover("delete.restore-expected"); else w.remove(a.path);
 }
 
 async function undoRedo(w, d, a) {
@@ -232,9 +234,18 @@ async function replaceAll(w, d, a) {
 async function external(w, d, a) {
 	const abs = (p) => join(d.vault, p);
 	if (a.kind === "append") { appendFileSync(abs(a.path), a.text); w.typed(a.path, a.text, a.how ?? "must"); }
+	else if (a.kind === "prepend") {
+		// An edit far from the end (another tool's change at the top): a line before the file's first line, whatever is on disk.
+		const line = `${a.text}\n`;
+		writeFileSync(abs(a.path), line + readFileSync(abs(a.path), "utf8"));
+		const e = w.model.get(a.path);
+		e.text = line + e.text;
+		const lin = w.lineage.get(a.path);
+		for (const v of [...lin]) lin.push({ base: line + v.base, tokens: new Set(v.tokens) });
+	}
 	else if (a.kind === "overwrite") { const t = blob(a.seed, a.size); writeFileSync(abs(a.path), t); const e = w.model.get(a.path); if (a.mayKeepTyped && e.may.length) e.text = t; else w.rebase(a.path, t); }
 	else if (a.kind === "delete") { rmSync(abs(a.path)); w.remove(a.path); }
-	else if (a.kind === "rename") { const to = join2(dirOf(a.path), a.newName + ".md"); renameSync(abs(a.path), abs(to)); w.rename(a.path, to); }
+	else if (a.kind === "rename") { const to = join2(dirOf(a.path), a.newName + ".md"); renameSync(abs(a.path), abs(to)); w.rename(a.path, to, { links: false }); /* Obsidian sees a delete and a create: no link update */ }
 	else if (a.kind === "create") { const t = blob(a.seed, a.size); mkdirSync(join(d.vault, dirOf(a.path)), { recursive: true }); writeFileSync(abs(a.path), t); w.add(a.path, t); }
 	else throw new HarnessError(`external: ${a.kind}`);
 }
@@ -290,7 +301,7 @@ async function pluginCycle(w, d, a) {
 	await d.o.palette("Open settings");
 	await d.o.click(".vertical-tab-nav-item", "Community plugins");
 	const toggle = async () => {
-		const p = await waitFor(() => d.ev(`(() => { for (const it of document.querySelectorAll(".installed-plugins-container .setting-item")) { if (it.querySelector(".setting-item-name")?.innerText.trim() !== "YAOS") continue; const c = it.querySelector(".checkbox-container"); c.scrollIntoView({ block: "center" }); const b = c.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; } return null; })()`), { what: "YAOS in the plugin list" });
+		const p = await waitFor(() => d.ev(`(() => { for (const it of document.querySelectorAll(".setting-item.mod-toggle")) { if (!/^YAOS v/.test(it.querySelector(".setting-item-name")?.innerText.trim() ?? "")) continue; const c = it.querySelector(".checkbox-container"); c.scrollIntoView({ block: "center" }); const b = c.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; } return null; })()`), { what: "YAOS in the plugin list" });
 		await d.o.clickAt(p.x, p.y);
 	};
 	await toggle();
@@ -298,8 +309,11 @@ async function pluginCycle(w, d, a) {
 	await sleep(a.offMs ?? 1500);
 	await toggle();
 	await waitFor(() => d.ev(`!!app.plugins.plugins.yaos?.controller?.runtime`), { timeoutMs: 30_000, what: "YAOS enabled" });
-	await d.o.press("Escape");
-	await sleep(800);
+	for (let i = 0; i < 5 && (await d.ev(`!!document.querySelector(".modal-container")`)); i++) {
+		await d.o.click(".modal-container .modal-close-button").catch(() => d.o.press("Escape"));
+		await sleep(400);
+	}
+	await waitFor(async () => !(await d.ev(`!!document.querySelector(".modal-container")`)), { what: "settings closed" });
 }
 
 export const OPS = { open, type: typeText, rename, move, create, mkdir, delete: del, undo: undoRedo, paste: pasteText, replace: replaceAll, external, reload, restart, net, plugin: pluginCycle, ...view };

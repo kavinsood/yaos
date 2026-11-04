@@ -44,7 +44,9 @@ const PROFILES = {
 	dirty: { open: 6, typeSwitch: 14, typeClose: 6, renameDirty: 8, typeDelete: 3, typeMove: 4 },
 	disrupt: { open: 6, type: 10, reload: 5, reloadDirty: 6, restart: 3, restartDirty: 3, kill9: 4, plugin: 2 },
 	net: { open: 6, type: 8, netCycle: 10, netRename: 6, netDelete: 3, netMove: 3 },
-	external: { open: 8, type: 6, extAppend: 8, extAppendDirty: 5, extOverwrite: 6, extOverwriteDirty: 4, extDelete: 3, extRename: 3, extCreate: 3 },
+	external: { open: 8, type: 6, extAppend: 8, extPrepend: 8, extPrependDirty: 8, extOverwrite: 6, extDelete: 3, extRename: 3, extCreate: 3 },
+	// An external edit at the same spot as the editor's typing (both at the end): the contract's overlapping case, a conflict copy.
+	extoverlap: { open: 6, extAppendDirty: 10, extOverwriteDirty: 4 },
 };
 const WORDS = "harbor ember quill lantern meadow orbit pepper tundra willow zephyr copper marble".split(" ");
 
@@ -147,10 +149,12 @@ function planner(w) {
 		// network loss on one device while both edit, then back
 		netCycle: (st, d) => { const o = d === "a" ? "b" : "a"; const cand = notes().filter(clean); const p = pick(cand); const q = pick(cand.filter((x) => x !== p)); return [[{ dev: d, op: "net", up: false }], ...[...ensure(st, d, p), { dev: d, op: "type", path: p, text: token() }].map((x) => [x]), ...[...ensure(st, o, q), { dev: o, op: "type", path: q, text: token() }].map((x) => [x]), [{ dev: d, op: "net", up: true }]]; },
 		netRename: (st, d) => { const o = d === "a" ? "b" : "a"; const p = pick(notes().filter((x) => clean(x) && !isFolderNote(x))); return [[{ dev: d, op: "net", up: false }], ...ensure(st, d, p).map((x) => [x]), [{ dev: d, op: "type", path: p, text: token(), how: "must" }], [{ dev: o, op: "rename", path: p, newName: name("nr"), via: "explorer" }], [{ dev: d, op: "net", up: true }]]; },
-		netDelete: (st, d) => { if (notes().length < 25) return null; const o = d === "a" ? "b" : "a"; const p = pick(notes().filter((x) => clean(x) && !isFolderNote(x))); return [[{ dev: d, op: "net", up: false }], ...ensure(st, d, p).map((x) => [x]), [{ dev: d, op: "type", path: p, text: token() }], [{ dev: o, op: "delete", path: p, via: "menu" }], [{ dev: d, op: "net", up: true }]]; },
+		netDelete: (st, d) => { if (notes().length < 25) return null; const o = d === "a" ? "b" : "a"; const p = pick(notes().filter((x) => clean(x) && !isFolderNote(x))); return [[{ dev: d, op: "net", up: false }], ...ensure(st, d, p).map((x) => [x]), [{ dev: d, op: "type", path: p, text: token() }], [{ dev: o, op: "delete", path: p, via: "menu", expectRestore: true }], [{ dev: d, op: "net", up: true }]]; },
 		netMove: (st, d) => { const o = d === "a" ? "b" : "a"; const p = pick(notes().filter((x) => clean(x) && !isFolderNote(x))); const to = pick(dirs().filter((x) => x !== dirOf(p) && !w.model.has(`${x}/${p.split("/").pop()}`) && !p.endsWith(`/${x.split("/").pop()}.md`))); if (to === undefined) return null; return [[{ dev: d, op: "net", up: false }], ...ensure(st, d, p).map((x) => [x]), [{ dev: d, op: "type", path: p, text: token() }], [{ dev: o, op: "move", path: p, to, via: "drag" }], [{ dev: d, op: "net", up: true }]]; },
 		extAppend: (st, d) => { const p = pick(notes().filter(clean)); return [{ dev: d, op: "external", kind: "append", path: p, text: token() }]; },
 		extAppendDirty: (st, d) => { const p = recentPath(st, d); if (!p || !clean(p)) return null; return [{ dev: d, op: "type", path: p, text: token(), how: "par" }, { dev: d, op: "external", kind: "append", path: p, text: token(), how: "par" }]; },
+		extPrepend: (st, d) => { const p = pick(notes().filter(clean)); return [{ dev: d, op: "external", kind: "prepend", path: p, text: `ext line ${w.n++}` }]; },
+		extPrependDirty: (st, d) => { const p = recentPath(st, d); if (!p || !clean(p)) return null; return [{ dev: d, op: "type", path: p, text: token() }, { dev: d, op: "external", kind: "prepend", path: p, text: `ext line ${w.n++}` }]; },
 		extOverwrite: (st, d) => { const p = pick(notes().filter((x) => clean(x) && !isFolderNote(x))); return [{ dev: d, op: "external", kind: "overwrite", path: p, seed: w.n++, size: pick([400, 6000, 80000]) }]; },
 		extOverwriteDirty: (st, d) => { const p = recentPath(st, d); if (!p || !clean(p) || isFolderNote(p)) return null; return [{ dev: d, op: "type", path: p, text: token(), how: "may" }, { dev: d, op: "external", kind: "overwrite", path: p, seed: w.n++, size: pick([400, 6000]), mayKeepTyped: true }]; },
 		extDelete: (st, d) => { if (notes().length < 25) return null; const p = pick(notes().filter((x) => clean(x) && !isFolderNote(x))); return [{ dev: d, op: "external", kind: "delete", path: p }]; },
@@ -204,6 +208,10 @@ async function main() {
 	const orig = readNotes(origDir);
 	const traceSrc = TRACE ? readFileSync(new URL("./tracer.js", import.meta.url), "utf8") : null;
 	const w = new World({ devs, orig, rng: rngOf(SEED), out: OUT, traceSrc, label: LABEL });
+	// Setup: a quit and relaunch of each device. Obsidian's SecretStorage (the E2EE vault key) is not durable for a few
+	// minutes after it is written on this Linux box (no OS keyring): a kill -9 in that window leaves "encryption key
+	// missing" (found by this harness; see the report). A graceful quit flushes it.
+	if (!flag("--reuse")) for (const k of ["a", "b"]) await OPS.restart(w, devs[k], { how: "quit" });
 	// The start state: every device holds the originals and reads synced.
 	for (const k of ["a", "b"]) {
 		const end = Date.now() + 180_000;
@@ -211,6 +219,9 @@ async function main() {
 		if (diffNotes(origDir, devs[k].vault).length) { log(`start: ${k} does not hold the originals: ${diffNotes(origDir, devs[k].vault).slice(0, 5)}`); process.exit(3); }
 	}
 	if (!(await settle(w, { settleMs: 3000 }))) { log("start: devices never settled"); await saveEvidence(w, { start: true, violations: w.violations }, OUT); process.exit(3); }
+	// A note open on each device, so the tracer can be installed from the first action (setup, as the other experiments do).
+	const smallest = [...orig].filter(([x]) => !isFolderNote(x)).sort((x, y) => x[1].length - y[1].length)[0][0];
+	for (const d of Object.values(devs)) { if (!(await d.leaves()).some((l) => l.type === "markdown")) await d.clickRow(rowOf(smallest)); await sleep(1500); await d.ensureTracer(traceSrc); }
 	const result = { label: LABEL, seed: SEED, profile: PROFILE, vaultSeed: VSEED, steps: 0, groups: [], violations: w.violations, harnessError: null };
 	const next = planner(w);
 	const groups = [];
@@ -247,6 +258,7 @@ async function main() {
 	const traceStats = {};
 	for (const [k, d] of Object.entries(devs)) { const ev = await d.traceEvents(); const t = checkTrace(ev, () => undefined); traceStats[k] = { events: ev.length, loads: t.loads, loadGaps: t.gaps, openDocInGap: t.gapOpens, attaches: t.attaches, wsLayoutChange: ev.filter((e) => e.kind === "ws.layout-change").length, wsFileOpen: ev.filter((e) => e.kind === "ws.file-open").length, adapterRename: ev.filter((e) => e.kind === "adapter.rename" || e.kind === "vault.rename").length }; }
 	result.coverage = w.cov;
+	result.misclicks = { a: devs.a.misclicks ?? 0, b: devs.b.misclicks ?? 0 };
 	result.trace = traceStats;
 	result.violations = w.violations;
 	writeFileSync(join(OUT, "groups.json"), JSON.stringify(groups, null, 1));

@@ -112,7 +112,23 @@ export class Dev {
 		throw new Error(`explorer row not clickable: ${path}`);
 	}
 	async mouse(type, x, y, extra = {}) { return this.o.c.send("Input.dispatchMouseEvent", { type, x, y, button: "left", clickCount: 1, ...extra }); }
-	async clickRow(path, modifiers = 0) { await this.front(); const p = await this.rowPoint(path); await this.o.clickAt(p.x, p.y, { modifiers }); }
+	/**
+	 * A click on an explorer row. The page records which row each click really landed on (a sync can re-render the list
+	 * between the hit test and the press); a click that landed elsewhere is repeated: it is the harness's miss, not the app's.
+	 */
+	async clickRow(path, modifiers = 0) {
+		await this.front();
+		await this.ev(`(() => { if (window.__rowClick) return; window.__rowClick = { path: null }; document.addEventListener("click", (e) => { window.__rowClick.path = e.target.closest?.("[data-path]")?.dataset.path ?? null; }, true); })()`);
+		for (let i = 0; i < 3; i++) {
+			await this.ev(`window.__rowClick.path = "<none>"`);
+			const p = await this.rowPoint(path);
+			await this.o.clickAt(p.x, p.y, { modifiers });
+			const landed = await this.ev(`window.__rowClick.path`);
+			if (landed === path) return;
+			this.misclicks = (this.misclicks ?? 0) + 1;
+		}
+		throw new Error(`explorer click never landed on ${path}`);
+	}
 	async rightClickRow(path) {
 		await this.front();
 		const p = await this.rowPoint(path);
@@ -193,8 +209,14 @@ export function finalOk(e, t) {
 		rest = rest.slice(0, i) + rest.slice(i + k.length);
 	}
 	if (rest === e.text) return true;
+	// A "may" token is typed when the app dies or reloads: the keys CDP delivered last may not have been processed, so
+	// the text can end in a prefix of the token being typed.
 	let acc = e.text;
-	for (const k of e.may) { acc += k; if (rest === acc) return true; }
+	for (const k of e.may) {
+		if (rest.startsWith(acc) && k.startsWith(rest.slice(acc.length))) return true;
+		acc += k;
+		if (rest === acc) return true;
+	}
 	return false;
 }
 
@@ -237,7 +259,7 @@ export class World {
 		e.text = text; e.par = new Set(); e.may = [];
 		this.lineage.get(p).push({ base: text, tokens: new Set() });
 	}
-	rename(from, to) {
+	rename(from, to, { links = true } = {}) {
 		const moved = [...this.model.keys()].filter((p) => p === from || p.startsWith(`${from}/`));
 		for (const p of moved) {
 			const np = to + p.slice(from.length);
@@ -248,7 +270,7 @@ export class World {
 		for (let d = dirOf(to); d; d = dirOf(d)) this.dirs.add(d);
 		const pairs = moved.map((p) => [p, to + p.slice(from.length)]);
 		// alwaysUpdateLinks: Obsidian rewrites [[old]] (also [[old|alias]], [[old#heading]]) in every note when a note's name changes.
-		for (const [p, np] of pairs) if (p.endsWith(".md") && base(p) !== base(np)) this.updateLinks(base(p), base(np));
+		for (const [p, np] of pairs) if (links && p.endsWith(".md") && base(p) !== base(np)) this.updateLinks(base(p), base(np));
 		return pairs;
 	}
 	updateLinks(oldName, newName) {
@@ -359,16 +381,18 @@ export async function settle(w, { timeoutMs = 120_000, settleMs = 2500, pollMs =
 		if (!diffs.length && okStatus) {
 			if (!since) since = Date.now();
 			if (Date.now() - since >= settleMs) {
-				for (const [p, e] of w.model) if (e.par.size || e.may.length) {
-					const texts = keys.map((k) => obs[k].disk.get(p));
-					if (texts.some((x) => x !== texts[0])) { w.violate({ kind: "devices-differ", path: p, lens: texts.map((x) => x?.length) }); return false; }
-					w.collapse(p, texts[0]);
+				// An open choice (par, may) is settled by what the devices agree on; if they disagree, the sync has not converged.
+				const differ = [...w.model].filter(([p, e]) => (e.par.size || e.may.length) && keys.some((k) => obs[k].disk.get(p) !== obs.a.disk.get(p))).map(([p]) => p);
+				if (!differ.length) {
+					for (const [p, e] of w.model) if (e.par.size || e.may.length) w.collapse(p, obs.a.disk.get(p));
+					return true;
 				}
-				return true;
+				last.differ = differ.map((p) => ({ path: p, lens: keys.map((k) => obs[k].disk.get(p)?.length) }));
+				since = 0;
 			}
 		} else since = 0;
 		if (Date.now() - t0 > timeoutMs) {
-			w.violate({ kind: "not-settled", afterMs: timeoutMs, ...last });
+			w.violate(last.differ ? { kind: "devices-differ", afterMs: timeoutMs, ...last } : { kind: "not-settled", afterMs: timeoutMs, ...last });
 			return false;
 		}
 		await sleep(pollMs);
