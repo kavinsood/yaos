@@ -16,14 +16,14 @@ import { connect } from "./cdp.mjs";
 import { obsidian, sleep } from "./ui.mjs";
 
 export const ROOT = join(homedir(), "yaos-bench");
-// Where Obsidian lives per platform. `userData`: the default profile, read only to copy an app version's
-// obsidian-<v>.asar from (never written). Linux (the bench boxes): the tarball install under /opt/obsidian, run without
+// Where Obsidian lives per platform. App versions come only from the bench's own files, never the owner's profile.
+// Linux (the bench boxes): the tarball install under /opt/obsidian, run without
 // the Chromium sandbox (no user namespaces in the container) and without /dev/shm (64 MB in the container) on the Xvfb
 // display.
 const PLATFORMS = {
-	darwin: { app: "/Applications/Obsidian.app/Contents/MacOS/Obsidian", args: [], env: {}, userData: join(homedir(), "Library/Application Support/obsidian") },
+	darwin: { app: "/Applications/Obsidian.app/Contents/MacOS/Obsidian", args: [], env: {} },
 	// Force X11: on a KDE Wayland host Electron otherwise exits before CDP starts on the private Xvfb display.
-	linux: { app: "/opt/obsidian/obsidian", args: ["--no-sandbox", "--disable-dev-shm-usage", "--ozone-platform=x11"], env: { DISPLAY: process.env.DISPLAY ?? ":99" }, userData: join(process.env.XDG_CONFIG_HOME ?? join(homedir(), ".config"), "obsidian") },
+	linux: { app: "/opt/obsidian/obsidian", args: ["--no-sandbox", "--disable-dev-shm-usage", "--ozone-platform=x11"], env: { DISPLAY: process.env.DISPLAY ?? ":99" } },
 };
 const PLATFORM = PLATFORMS[process.platform];
 if (!PLATFORM) throw new Error(`bench: no Obsidian layout for ${process.platform}`);
@@ -87,10 +87,10 @@ export async function up(name, { port, from, empty, build, asar = "1.14.5", prox
 		writeFileSync(cpj, JSON.stringify(list, null, 2));
 	}
 	if (asar) {
-		// An app version other than the installer's is an obsidian-<v>.asar in the profile: from the default profile
-		// (where Obsidian's updater puts it), from next to the app, or from ~/yaos-bench/asar.
+		// An app version other than the installer's is an obsidian-<v>.asar in the bench profile, copied from the
+		// bench's asar directory or next to its app binary. The owner's profile is never a source.
 		const file = `obsidian-${asar}.asar`;
-		const a = [join(PLATFORM.userData, file), join(dirname(OB_APP), file), join(ROOT, "asar", file)].find((p) => existsSync(p));
+		const a = [join(ROOT, "asar", file), join(dirname(OB_APP), file)].find((p) => existsSync(p));
 		if (a) cpSync(a, join(profile, file));
 	}
 	const id = Buffer.from(name).toString("hex").padEnd(16, "0").slice(0, 16);
