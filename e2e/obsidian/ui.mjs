@@ -61,13 +61,15 @@ export async function obsidian(title = "", { port } = {}) {
 	}
 	/** Types `text` one character at a time as key events (what CodeMirror sees from a keyboard). */
 	async function type(text, { delayMs = 0 } = {}) {
+		let first = true;
 		for (const ch of text) {
+			if (!first && delayMs) await sleep(delayMs);
+			first = false;
 			if (ch === "\n") await press("Enter");
 			else {
 				await c.send("Input.dispatchKeyEvent", { type: "keyDown", key: ch, text: ch, unmodifiedText: ch });
 				await c.send("Input.dispatchKeyEvent", { type: "keyUp", key: ch });
 			}
-			if (delayMs) await sleep(delayMs);
 		}
 	}
 	async function insertText(text) { await c.send("Input.insertText", { text }); }

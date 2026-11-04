@@ -32,6 +32,9 @@ test("§k.2 rules", () => {
 	assert.equal(check("protocol/inlineTransport.ts", `import { Inbox } from "./workerTransport";`).errors.length, 0);
 	assert.equal(check("protocol/x.ts", `import { BUDGETS } from "../core/limits";`).errors.length, 1, "protocol: runtime core");
 	assert.equal(check("engine/body/a.ts", `import { App } from "obsidian";`).errors.length, 1);
+	assert.equal(check("engine/body/rebaseSnapshot.ts", `import { ChangeSet, Text } from "@codemirror/state";`).errors.length, 0);
+	assert.equal(check("engine/body/rebaseSnapshot.ts", `import { EditorView } from "@codemirror/view";`).errors.length, 1);
+	assert.equal(check("engine/body/a.ts", `import { ChangeSet } from "@codemirror/state";`).errors.length, 1);
 	assert.equal(check("engine/body/a.ts", `import { h } from "../../host/plugin";`).errors.length, 1);
 	assert.equal(check("engine/body/a.ts", `const db = indexedDB.open("x");`).errors.length, 1, "browser global outside adapters");
 	assert.equal(check("engine/adapters/idb.ts", `const db = indexedDB.open("x");`).errors.length, 0);

@@ -132,3 +132,20 @@ Evidence: `~/yaos-bench/results/rapid-quit-20261105/{capture,combined-before,fix
 The replay typed within 91–215 ms of readiness on four relaunches in the latest run.
 All bench apps are stopped after saving artifacts. Unrelated workloads raised
 machine load above the bench target; additional heavy checks wait for it to fall.
+
+
+The regression is retained as `npm run test:obsidian-relaunch -- --label NAME
+--build DIR --relay URL --out DIR` (plus `--asar` / `--port` as needed). It remains
+red until a corrected real-app run proves otherwise. The debug build completed
+six relaunches at lower load with no violations, typing 46–63 ms after readiness.
+That does not explain the earlier failing run.
+
+A faster follow-up exposed a harness defect: `Browser.close` reads the dirty
+editor for a save but can terminate Electron before any note write occurs. It is
+not evidence of normal user-quit durability. The scenario now clicks Obsidian's
+actual titlebar Close window button and verifies the process exits. CDP calls
+also reject when their transport closes rather than hanging for 180 seconds.
+Typing delays apply between characters only; there is no synthetic post-typing
+pause. The fast Browser.close failure remains archived with its original checks.
+The next experiment runs the old build through the actual user close path before
+trusting a pass from the new build. These experiments remain first priority.

@@ -4,7 +4,6 @@ import { existsSync, appendFileSync, writeFileSync, rmSync, renameSync, mkdirSyn
 import { join, relative } from "node:path";
 import { acceptable, dirOf, isFolderNote, rowOf, sleep, waitFor } from "./fileops.mjs";
 import { kill9, relaunch, device } from "./bench.mjs";
-import { closeBrowser } from "./cdp.mjs";
 
 export class HarnessError extends Error {}
 const base = (p) => p.split("/").pop().replace(/\.md$/, "");
@@ -281,10 +280,13 @@ async function reload(w, d, a) {
 }
 
 async function restart(w, d, a) {
-	if (a.typed) { await d.front(); await typeText(w, d, { path: a.typed.path, text: a.typed.text, how: a.how === "kill9" ? "may" : "must" }); }
+	if (a.typed) { await d.front(); await typeText(w, d, { path: a.typed.path, text: a.typed.text, delay: a.typed.delay, how: a.how === "kill9" ? "may" : "must" }); }
 	if (a.how === "kill9") await kill9(d.name);
 	else {
-		await closeBrowser(d.port);
+		// Exercise Obsidian's user close path, which awaits its saves. CDP Browser.close can terminate Electron
+		// while the save read is still waiting for its disk write, so it cannot prove graceful-quit durability.
+		await d.front();
+		await Promise.race([d.o.click(".titlebar-button.mod-close"), d.o.c.closed]);
 		await waitFor(async () => { try { await fetch(`http://127.0.0.1:${d.port}/json/version`); return false; } catch { return true; } }, { timeoutMs: 30_000, what: `${d.name} quit` });
 		await sleep(500);
 	}
