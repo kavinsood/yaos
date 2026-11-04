@@ -17,6 +17,12 @@ export function checkTrace(events, expected) {
 	let gapOpens = 0;
 	let loading = null;
 	for (const e of events) {
+		if (e.kind === "trace.session") {
+			docPath.clear();
+			uploads.clear();
+			loading = null;
+			continue;
+		}
 		if (e.kind === "yaos.res" && e.req === "openDoc" && e.res === "bind" && e.docId) docPath.set(e.docId, e.path);
 		else if (e.kind === "yaos.post" && e.msg === "textChunk") uploads.set(e.uploadId, (uploads.get(e.uploadId) ?? 0) + (e.units ?? 0));
 		else if (e.kind === "yaos.post" && e.msg === "bodyAttach") {

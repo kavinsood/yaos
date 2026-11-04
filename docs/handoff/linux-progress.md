@@ -14,7 +14,9 @@ Setup completed:
   Node's published SHA256. The system Node remains unchanged.
 - Official Obsidian 1.14.5 tarball extracted under `~/yaos-bench/apps/1.14.5`;
   its shared libraries resolve. Real startup now confirms app and installer 1.14.5,
-  all three pinned plugins plus YAOS enabled, and `document.hasFocus() === true`.
+  all three pinned plugins plus YAOS enabled. The original focus check used the
+  inherited driver's focus emulation; that emulation has now been removed and
+  native focus verified between two real windows (see below).
 - `npm ci` completed in this checkout, whose node_modules is a real directory.
 - `dev-yaos-bench.tar.gz` and `soak-2-bench.tar.gz` downloaded and checked against
   GitHub's asset SHA256 digests. Only bench keys, builds, and pinned plugin cache
@@ -31,13 +33,26 @@ Setup completed:
   imported by the archived file-ops branch were removed and ignored (`a0790ef1`).
 - The integrated production build and plugin smoke checks passed under Node 24.
   Typecheck, lint, dependency check, and no-real-time guard passed. The full client
-  suite, then both sim suites, run sequentially under `yaos-prefilter-20261105.service`.
+  suite passed: 209 files, exit 0, 712.5 seconds at concurrency 1. Both sim suites
+  run sequentially under `yaos-prefilter-20261105.service`.
   Logs and exact source commit are in `~/yaos-bench/results/prefilter-20261105`.
 - Added a read-only IndexedDB failure artifact, wired into switch/dirty-switch and
   file-ops failures. Verified against real Obsidian: both actual databases captured,
   including 50 file and 50 metadata records. Dumps use mode 0600 and remain local.
 - Matrix returns nonzero on violations and shuts down its devices in a finally
   block. New originals and default results live entirely under `~/yaos-bench`.
+- Removed CDP focus emulation from the input driver. Real Obsidian QA alternated
+  foreground windows A/B/A/B using `Page.bringToFront`; each time the foreground
+  document reported focus and the other document reported no focus. This verifies
+  native switching under Openbox; simultaneous typing is still to be exercised.
+- Lifecycle traces now stream through a CDP binding to `trace-live-*.ndjson`,
+  outside the renderer. Verified a real trace marker survives kill -9. Trace
+  sessions are separated across restarts, and messages include save/push versions
+  and pending changes. This addresses the empty restarted-device trace in rp1.
+- The IndexedDB codec was also verified in real Obsidian with typed bytes, a Date,
+  and undefined values. Harness QA results are in `~/yaos-bench/results/harness-qa.json`.
+- Official Obsidian 1.15.0 downloaded and extracted for the later version matrix;
+  SHA256 matches its GitHub release asset digest. It has not been tested yet.
 
 Next, in order:
 

@@ -10,7 +10,13 @@
 	window.__yt = yt;
 	const head = (s) => (typeof s === "string" ? `${s.length}:${JSON.stringify(s.slice(0, 40))}` : String(s));
 	const stack = () => (new Error().stack ?? "").split("\n").slice(3, 9).map((l) => l.trim().replace(/^at /, "").replace(/\(?app:\/\/obsidian\.md\/|\(?plugin:/g, "").slice(0, 90)).join(" < ");
-	const rec = (kind, o) => { yt.events.push({ t: Math.round(performance.now() - t0), kind, ...o }); if (yt.events.length > yt.max) yt.events.splice(0, 1000); };
+	const rec = (kind, o) => {
+		const event = { t: Math.round(performance.now() - t0), kind, ...o };
+		yt.events.push(event);
+		// The lifecycle runner installs a CDP binding: evidence leaves the renderer before a quit/kill destroys it.
+		if (typeof window.__yaosTrace === "function") window.__yaosTrace(JSON.stringify(event));
+		if (yt.events.length > yt.max) yt.events.splice(0, 1000);
+	};
 	yt.rec = rec;
 	const leafOf = (view) => view?.leaf?.id ?? "?";
 	// YAOS: every host -> engine request and its answer, and the binding slots on demand (window.__ys()).
@@ -31,7 +37,7 @@
 			};
 		}
 		// `msg`, not `t`: rec's `t` is the timestamp.
-		const brief = (b) => { const o = { msg: b?.t }; for (const k of ["path", "docId", "viewId", "uploadId", "from", "to"]) if (b?.[k] !== undefined) o[k] = b[k]; if (b?.t === "bodyAttach") o.upload = b.editor; if (b?.t === "textChunk") o.units = b.bytes?.byteLength / 2; return o; };
+		const brief = (b) => { const o = { msg: b?.t }; for (const k of ["path", "docId", "viewId", "uploadId", "from", "to", "version", "base", "seq", "after", "changes", "pending"]) if (b?.[k] !== undefined) o[k] = b[k]; if (b?.t === "bodyAttach") o.upload = b.editor; if (b?.t === "textChunk") o.units = b.bytes?.byteLength / 2; return o; };
 		window.__ys = () => [...rt.bindings.slots.values()].map((s) => ({ state: s.state, doc: s.doc?.docId, docPath: s.doc?.path, viewPath: s.view?.path, bound: s.view?.isBound, unint: !!s.unintercept }));
 		return "hooked";
 	}

@@ -60,6 +60,16 @@ export class Dev {
 	async connect() {
 		this.o?.close?.();
 		this.o = await obsidian("", { port: this.port });
+		const session = this.traceSession = (this.traceSession ?? 0) + 1;
+		this.o.c.on((message) => {
+			if (message.method === "Runtime.bindingCalled" && message.params.name === "__yaosTrace" && this.traceFile) {
+				const event = JSON.parse(message.params.payload);
+				appendFileSync(this.traceFile, `${JSON.stringify({ ...event, session })}\n`);
+			}
+		});
+		await this.o.c.send("Runtime.enable");
+		await this.o.c.send("Runtime.addBinding", { name: "__yaosTrace" });
+		if (this.traceFile) appendFileSync(this.traceFile, `${JSON.stringify({ kind: "trace.session", session: this.traceSession })}\n`);
 		return this;
 	}
 	ev(js) { return this.o.ev(js); }
@@ -166,7 +176,10 @@ export class Dev {
 		if (!patched) { await this.ev(src).catch(() => {}); return; }
 		await this.ev(`window.__yt.hookYaos?.()`).catch(() => {});
 	}
-	async traceEvents() { return this.ev(`JSON.stringify(window.__yt?.events ?? [])`).then(JSON.parse).catch(() => []); }
+	async traceEvents() {
+		if (this.traceFile && existsSync(this.traceFile)) return readFileSync(this.traceFile, "utf8").split("\n").filter(Boolean).map(JSON.parse);
+		return this.ev(`JSON.stringify(window.__yt?.events ?? [])`).then(JSON.parse).catch(() => []);
+	}
 	async shot(file) {
 		try { const s = await this.o.c.send("Page.captureScreenshot", { format: "png" }); writeFileSync(file, Buffer.from(s.data, "base64")); } catch (e) { writeFileSync(`${file}.err`, String(e)); }
 	}
@@ -227,6 +240,13 @@ export class World {
 		this.rng = rng;
 		this.out = out;
 		this.traceSrc = traceSrc;
+		if (traceSrc) {
+			mkdirSync(out, { recursive: true });
+			for (const [k, dev] of Object.entries(devs)) {
+				dev.traceFile = join(out, `trace-live-${k}.ndjson`);
+				writeFileSync(dev.traceFile, `${JSON.stringify({ kind: "trace.session", session: dev.traceSession })}\n`);
+			}
+		}
 		this.label = label;
 		this.model = new Map(); // path -> { text, par: Set, may: [] }
 		this.lineage = new Map(); // path -> [{ base, tokens: Set }] (shared by reference across a rename)

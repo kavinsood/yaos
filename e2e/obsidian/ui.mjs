@@ -6,10 +6,9 @@ const MOD = process.platform === "darwin" ? 4 : 2; // CDP modifier bit: Meta on 
 
 export async function obsidian(title = "", { port } = {}) {
 	const c = await connect({ title, port });
-	// Each device is its own window on one display: the one being driven is in front and focused, as a person's would
-	// be (Xvfb has no window manager to do it).
+	// Each device is its own real window. Linux uses Openbox on the bench display; focus must come from the window
+	// manager, so document.hasFocus() remains an observation rather than CDP focus emulation.
 	await c.send("Page.bringToFront");
-	await c.send("Emulation.setFocusEmulationEnabled", { enabled: true });
 	const ev = (js) => c.evaluate(js);
 
 	/** Centre of the first visible element matching `selector` whose innerText includes `text` (or any). */
