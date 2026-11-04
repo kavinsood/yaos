@@ -1,0 +1,63 @@
+// Sequential confirmation of the editing scenarios on fresh, paired, real Obsidian devices.
+// node e2e/obsidian/edit-matrix.mjs --label edit --build DIR --relay URL --out DIR [--asar 1.14.5] [--secs 60]
+// A has the owner's plugin set; B has core plugins only. Stop before any restore after a failing run.
+import { spawnSync } from "node:child_process";
+import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { homedir, loadavg } from "node:os";
+import { join } from "node:path";
+import { createVault, down, pair, up } from "./bench.mjs";
+import { writeVault } from "./gen-vault.mjs";
+import { sleep } from "./ui.mjs";
+
+const arg = (n, d) => { const i = process.argv.indexOf(n); return i < 0 ? d : process.argv[i + 1]; };
+const label = arg("--label", "combined-edit");
+const build = arg("--build");
+const relay = arg("--relay");
+const out = arg("--out");
+const asar = arg("--asar", "1.14.5");
+const secs = arg("--secs", "60");
+const port = Number(arg("--port", "9421"));
+if (!build || !relay || !out) throw new Error("--build, --relay and --out required");
+const a = `${label}-a`, b = `${label}-b`;
+const root = join(homedir(), "yaos-bench");
+const orig = join(root, "originals", `${label}-owner`);
+const plain = join(root, "originals", `${label}-plain`);
+const empty = join(root, "originals", `${label}-empty`);
+const scenarios = ["concurrent", "solo-other", "solo-idle", "solo-open", "pauses", "switchback", "postsync", "folder", "big", "concurrent-ext", "offline", "offline-closed", "views"];
+const rows = [];
+mkdirSync(out, { recursive: true });
+try {
+	await writeVault(orig, 1);
+	await writeVault(plain, 1, { plugins: false });
+	mkdirSync(empty, { recursive: true });
+	cpSync(join(plain, ".obsidian"), join(empty, ".obsidian"), { recursive: true });
+	await up(a, { port, from: orig, build, asar });
+	await createVault(a, { relay, vaultName: `${label}-${Date.now().toString(36)}` });
+	await up(b, { port: port + 1, from: empty, build, asar });
+	await pair(a, b);
+	matrix: for (const scenario of scenarios) {
+		const seeds = scenario === "big" ? 16 : ["folder", "pauses"].includes(scenario) ? 6 : 2;
+		for (let seed = 1; seed <= seeds; seed++) {
+			while (loadavg()[0] >= 7.5) { console.log("waiting for machine load <7.5"); await sleep(30_000); }
+			const dir = join(out, `${scenario}-s${seed}`);
+			mkdirSync(dir, { recursive: true });
+			const child = spawnSync(process.execPath, [new URL("./exp-edit.mjs", import.meta.url).pathname,
+				"--scenario", scenario, "--seed", String(seed), "--secs", secs, "--orig", orig,
+				"--a", a, "--b", b, "--out", dir,
+			], { encoding: "utf8", timeout: 30 * 60_000, maxBuffer: 64 << 20 });
+			writeFileSync(join(dir, "log.txt"), `${child.stdout ?? ""}\n${child.stderr ?? ""}`);
+			const result = existsSync(join(dir, "result.json")) ? JSON.parse(readFileSync(join(dir, "result.json"), "utf8")) : null;
+			const problems = [...(result?.problems ?? [{ kind: "no-result" }])];
+			if (child.status !== 0 && !problems.length) problems.push({ kind: "child-exit", status: child.status, signal: child.signal });
+			if (["concurrent", "solo-other"].includes(scenario) && (result?.notes.nativeFocusSwitches ?? 0) < 20) problems.push({ kind: "insufficient-native-focus-switches" });
+			const row = { scenario, seed, obsidianVersion: asar, problems, notes: result?.notes ?? null, dir };
+			rows.push(row);
+			writeFileSync(join(out, "summary.json"), JSON.stringify(rows, null, 2));
+			console.log(`${scenario} seed ${seed}: ${problems.length} problems; ${result?.notes.typedChars ?? 0} characters; ${result?.notes.nativeFocusSwitches ?? 0} native focus switches`);
+			if (problems.length) { process.exitCode = 1; break matrix; }
+		}
+	}
+} finally {
+	await down(a);
+	await down(b);
+}

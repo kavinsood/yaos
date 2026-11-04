@@ -14,11 +14,12 @@
 // load gap).
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { homedir } from "node:os";
+import { homedir, loadavg } from "node:os";
 import { join } from "node:path";
 import { createVault, down, drive, pair, up } from "./bench.mjs";
 import { readNotes, restoreFiles, waitSynced } from "./restore.mjs";
 import { writeVault } from "./gen-vault.mjs";
+import { sleep } from "./ui.mjs";
 
 const arg = (n, d) => { const i = process.argv.indexOf(n); return i >= 0 ? process.argv[i + 1] : d; };
 const LABEL = arg("--label");
@@ -62,6 +63,7 @@ const summaryFile = join(OUT, "summary.json");
 const rows = existsSync(summaryFile) ? JSON.parse(readFileSync(summaryFile, "utf8")) : [];
 matrix: for (const seed of SEEDS) {
 	for (const gap of GAPS) {
+		while (loadavg()[0] >= 7.5) { log("waiting for machine load <7.5"); await sleep(30_000); }
 		const dir = join(OUT, `${EXP}-s${seed}-g${gap}`);
 		mkdirSync(dir, { recursive: true });
 		// Back to the originals (plain fs), and synced, before the run.
