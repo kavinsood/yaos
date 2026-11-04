@@ -956,6 +956,10 @@ cold ──load──▶ resident ──bind──▶ bound
   - This is the only whole-editor read on main, and it never runs per keystroke or per workspace event. It happens
     at the first bind and at a re-bind after a resync.
     - At a resync re-bind, main also uploads the resync base: the mirror's last durable text.
+    - When an engine stops while its editors survive, main retains each view's last confirmed replica as an
+      immutable `Text` reference under a weak view key. A replacement manager uses it only for the same doc ID
+      and loaded path, then consumes it. This preserves ancestry across the user's engine restart without
+      replaying a confirmed prefix as fresh typing against an older disk save.
     - At every bind of a dirty view, it also uploads the text Obsidian last saved (`saved`). A new engine (the
       user's restart after the engine died, §g.4) has no disk text for the doc; taking the editor's unsaved text
       for it would turn a sibling view's older disk text into an edit that reverts the unsaved one (sim seed 62,
@@ -963,8 +967,10 @@ cold ──load──▶ resident ──bind──▶ bound
   - `bodyAttach{docId, viewId, editor, base, saved}` names the uploads. The user keeps typing meanwhile. Edits made
     after the upload stay in the view client as `pre`.
 - **Bind-time merge, in the worker** (boundBody.attach). If the upload differs from the replica's text, the worker
-  separates live editor changes from the disk merge. The uploaded resync base, or `saved` for a dirty startup
-  view, identifies the snapshot before those live changes. Without either, the editor upload is the disk side.
+  separates live startup changes from the disk merge. With no uploaded ancestry, `saved` for a dirty startup
+  view identifies the snapshot before those live changes. With uploaded ancestry (resync, engine restart, or
+  retarget), the full editor is the disk side merged against that base. In particular, a carried base from another
+  doc never licenses applying its unsaved changes to the new file. Without either, the editor upload is the disk side.
   - The disk snapshot is merged with the replica using the one merge engine (§f.3). Its base is the snapshot
     itself when already absorbed (last disk text or a save candidate), otherwise the uploaded resync base,
     the doc's last disk text, or the persisted synced base, in that order.

@@ -28,6 +28,10 @@ import type { BindInfo, BodyChanges, BodyEvent, EngineResultValue, MainToEngine 
 import { encodeUtf16, TEXT_CHUNK_UNITS } from "../protocol/utf16";
 import { DocMirror, ViewClient } from "./bodyClient";
 
+/** An engine restart keeps the actual editors. Their last confirmed replica is still their merge ancestry;
+ * forgetting it and using an older disk save can apply already confirmed typing twice. Weak keys die with views. */
+const restartBases = new WeakMap<EditorViewRef, { docId: DocId; path: VaultPath; text: Text }>();
+
 export interface BindingLink {
 	/** Post to the engine (the host handles [T] ownership). */
 	post(message: MainToEngine): void;
@@ -155,6 +159,9 @@ export class BindingManager {
 	stop(): void {
 		this.flushAll();
 		for (const slot of [...this.slots.values()]) {
+			const mirror = slot.doc?.mirror;
+			const path = slot.view.path;
+			if (slot.doc && mirror && path !== null) restartBases.set(slot.view, { docId: slot.doc.docId, path, text: mirror.text });
 			this.unbindSlot(slot);
 			void this.settleHeld(slot);
 		}
@@ -603,7 +610,10 @@ export class BindingManager {
 		doc.slots.add(slot);
 		const editor = binding.doc();
 		slot.attachDoc = editor;
-		const base = this.bases.get(info.docId) ?? slot.held?.carry ?? null;
+		const previous = restartBases.get(view);
+		restartBases.delete(view);
+		const restartBase = previous?.docId === info.docId && this.samePath(previous.path, path) ? previous.text : null;
+		const base = this.bases.get(info.docId) ?? slot.held?.carry ?? restartBase;
 		// Every bind of a dirty view says what is on disk: after an engine restart the engine has no disk text for
 		// the doc, and taking this editor's unsaved text for it would turn a sibling view's (older) disk text into
 		// an edit that reverts this one (sim seed 62).

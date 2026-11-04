@@ -92,7 +92,7 @@ test("a save mark that does not resolve records nothing", () => {
 
 /** Recorded real-app startup ordering: disk saved on quit, replica persisted, but T_synced still has an older base.
  * The next editor loads that saved text and becomes dirty before the worker attaches it. */
-async function attachAfterQuit(storedBase: string | null, replica: string, editor: string, saved: string) {
+async function attachAfterQuit(storedBase: string | null, replica: string, editor: string, saved: string, carriedBase: string | null = null) {
 	const doc = new Y.Doc();
 	const text = doc.getText("text");
 	text.insert(0, replica);
@@ -120,8 +120,9 @@ async function attachAfterQuit(storedBase: string | null, replica: string, edito
 	const upload = (id: number, value: string) => body.textChunk({ t: "textChunk", uploadId: id, bytes: encodeUtf16(value), last: true });
 	upload(1, editor);
 	upload(2, saved);
+	if (carriedBase !== null) upload(3, carriedBase);
 	try {
-		await body.attach({ t: "bodyAttach", docId: DOC, viewId: 1, editor: 1, base: null, saved: 2 });
+		await body.attach({ t: "bodyAttach", docId: DOC, viewId: 1, editor: 1, base: carriedBase === null ? null : 3, saved: 2 });
 		assert.deepEqual(errors, []);
 		assert.ok(bound.get(DOC)?.attached.has(1));
 		return { text: text.toString(), copies };
@@ -169,4 +170,14 @@ test("non-overlapping outside edits merge before startup typing is rebased", asy
 
 test("a dirty editor already equal to the recovered replica is not applied twice", async () => {
 	assert.deepEqual(await attachAfterQuit("note", "note 🙂", "note 🙂", "note"), { text: "note 🙂", copies: [] });
+});
+
+test("a carried base from another note is ancestry, not permission to add its unsaved edits to this note", async () => {
+	const editor = "x body\nunsaved\n";
+	assert.deepEqual(await attachAfterQuit("z body\n", "z body\n", editor, "x body\n", "x body\n"), { text: "z body\n", copies: [editor] });
+});
+
+test("an engine restart uses the confirmed editor replica rather than replaying its already accepted prefix", async () => {
+	const editor = "start one two three";
+	assert.deepEqual(await attachAfterQuit("start", "start one", editor, "start", "start one"), { text: editor, copies: [] });
 });

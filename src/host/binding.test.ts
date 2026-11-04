@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { DocId } from "../core/types";
-import { TEXT_CHUNK_UNITS } from "../protocol/utf16";
+import { decodeUtf16, TEXT_CHUNK_UNITS } from "../protocol/utf16";
 import { BindingManager } from "./binding";
 import { VirtualClock } from "../sim/clock";
 import { SimBodyEngine } from "../sim/bodyEngine";
@@ -64,6 +64,30 @@ test("a fatal stop rejects the quit wait instead of acknowledging uncommitted ed
 	const rejected = assert.rejects(s.bm.settle(), /stopped before the quit checkpoint/);
 	s.bm.stop();
 	await rejected;
+});
+
+test("a replacement manager carries the surviving editor's confirmed replica across an engine restart", async () => {
+	const s = setup();
+	file(s, "a.md", "hello");
+	s.bm.start();
+	const view = s.ws.openFile("a.md")!;
+	await s.clock.advance(5);
+	view.edit(5, 0, " confirmed");
+	await s.clock.advance(50);
+	view.edit(view.getText().length, 0, " pending");
+	s.bm.stop();
+	const engine = new SimBodyEngine(s.clock);
+	engine.add("a.md", "hello confirmed");
+	const replacement = new BindingManager({ workspace: s.ws, vault: s.vault, clock: s.clock, link: engine.link, notice: () => undefined });
+	engine.bm = replacement;
+	replacement.start();
+	await s.clock.advance(5);
+	const attach = engine.posts.find((m) => m.t === "bodyAttach");
+	assert.ok(attach?.t === "bodyAttach" && attach.base !== null);
+	const base = engine.posts.filter((m) => m.t === "textChunk" && m.uploadId === attach.base)
+		.map((m) => m.t === "textChunk" ? decodeUtf16(m.bytes) : "").join("");
+	assert.equal(base, "hello confirmed");
+	replacement.stop();
 });
 
 test("binding: bind uploads the editor once; typing coalesces into one push of the change only; remote entries are not echoed", async () => {

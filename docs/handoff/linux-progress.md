@@ -273,3 +273,18 @@ operation across the two writers, verifies `document.hasFocus()` rather than
 emulating focus, counts handovers, uses actual wheel input for the big-note
 scroll, and includes IndexedDB in failure artifacts. These harness changes still
 await their real-app confirmation.
+
+The second full client run found two functional regressions in the bind-time
+startup rebase: the stray-doc test appended X's unsaved text to Z, and the engine
+crash test duplicated a prefix already accepted by the replica. Both dependent
+app queues were stopped before starting. Captured exact base/editor/replica
+snapshots are in `results/bind-recovery-audit-20261105`.
+
+The correction distinguishes uploaded ancestry from a startup loaded save.
+Uploaded ancestry keeps the full-editor three-way merge, so a carried foreign
+base cannot authorize appending its pending edits to another note. Surviving
+editors also retain their confirmed replica ancestry across a manager/engine
+restart (weak keys, same doc ID and loaded path only), so an older disk save does
+not replay an accepted prefix. Focused checks and new regression cases are being
+run. The earlier 60-restart proof remains evidence for `140f02ae`; the updated
+production build must repeat that confirmation before proceeding.

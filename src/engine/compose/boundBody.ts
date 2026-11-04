@@ -110,7 +110,9 @@ export class BoundBody {
 			// A carried replica base, or Obsidian's loaded save, separates live editor changes from outside edits.
 			// After a quit the loaded save may lag the recovered replica. Line-merging the dirty editor itself
 			// would misclassify its new typing as a competing disk edit, discard it and create a false conflict.
-			const liveBase = uploaded ?? saved;
+			// An uploaded base can belong to a retargeted document. It is merge ancestry, never evidence that
+			// this editor's live changes belong to the new file. Only a first attachment's loaded save is that base.
+			const liveBase = uploaded === null ? saved : null;
 			const disk = liveBase ?? editor;
 			const absorbed = disk === b.diskText || b.candidates.includes(disk);
 			const r = merge({ base: absorbed ? disk : base, disk, crdt: text, limits: DEFAULT_MERGE_LIMITS });
