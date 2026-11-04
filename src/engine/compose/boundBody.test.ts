@@ -9,10 +9,12 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import * as Y from "yjs";
 import type { DocId, VaultPath } from "../../core/types";
 import type { BodyChanges, MainToEngine } from "../../protocol/messages";
 import { BoundBody } from "./boundBody";
 import { BoundDocs, RECENT_TEXTS } from "./boundDocs";
+import { encodeUtf16 } from "../../protocol/utf16";
 
 const DOC = "doc1" as DocId;
 const mark = (version: number, pending: BodyChanges | null): Extract<MainToEngine, { t: "bodySaveMark" }> => ({ t: "bodySaveMark", docId: DOC, viewId: 1, version, pending });
@@ -86,4 +88,85 @@ test("a save mark that does not resolve records nothing", () => {
 	body.saveMark(mark(b.version, [3, [0, "y"]])); // pending changes for another length
 	body.saveMark(mark(b.version + 5, null)); // a version the replica never had
 	assert.deepEqual(b.candidates, []);
+});
+
+/** Recorded real-app startup ordering: disk saved on quit, replica persisted, but T_synced still has an older base.
+ * The next editor loads that saved text and becomes dirty before the worker attaches it. */
+async function attachAfterQuit(storedBase: string | null, replica: string, editor: string, saved: string) {
+	const doc = new Y.Doc();
+	const text = doc.getText("text");
+	text.insert(0, replica);
+	const copies: string[] = [];
+	const errors: string[] = [];
+	const bound = new BoundDocs({ post: () => undefined, window: () => 1e9, durableNow: () => false });
+	bound.add(DOC, "n.md" as VaultPath, 1);
+	const runtime = {
+		rec: { ctx: { synced: () => ({ hasBase: storedBase !== null }), store: { loadBase: () => Promise.resolve(storedBase) } } },
+		log: {
+			boundText: () => text.toString(), boundFrozen: () => false, bodyDurable: () => false,
+			editBound: (_docId: DocId, edit: (t: Y.Text) => void) => {
+				const before = text.toString();
+				edit(text);
+				const after = text.toString();
+				if (before !== after) bound.onText(DOC, changesBetween(before, after), after.length, "merge", () => after);
+				return Promise.resolve();
+			},
+		},
+	};
+	const body = new BoundBody({
+		bound, runtime: () => runtime as never, diag: (s) => errors.push(s),
+		disk: { writeConflictCopy: (_path: VaultPath, _docId: DocId, value: string) => { copies.push(value); return Promise.resolve(true); } } as never,
+	});
+	const upload = (id: number, value: string) => body.textChunk({ t: "textChunk", uploadId: id, bytes: encodeUtf16(value), last: true });
+	upload(1, editor);
+	upload(2, saved);
+	try {
+		await body.attach({ t: "bodyAttach", docId: DOC, viewId: 1, editor: 1, base: null, saved: 2 });
+		assert.deepEqual(errors, []);
+		assert.ok(bound.get(DOC)?.attached.has(1));
+		return { text: text.toString(), copies };
+	} finally { doc.destroy(); }
+}
+
+test("rapid relaunch: a dirty editor loaded the current replica, so an older synced base cannot conflict with its new typing", async () => {
+	const saved = "note\n previous typing";
+	const editor = `${saved} new typing`;
+	assert.deepEqual(await attachAfterQuit("note\n", saved, editor, saved), { text: editor, copies: [] });
+});
+
+test("rapid relaunch: a loaded current replica is a base even when no synced base survived", async () => {
+	const saved = "note\n previous typing";
+	const editor = `${saved} new typing`;
+	assert.deepEqual(await attachAfterQuit(null, saved, editor, saved), { text: editor, copies: [] });
+});
+
+test("rapid relaunch: startup typing rebases over typing recovered from the previous quit", async () => {
+	const base = "note\n";
+	const replica = `${base}remote typing`;
+	const editor = `${base}local typing`;
+	assert.deepEqual(await attachAfterQuit(base, replica, editor, base), { text: `${replica}local typing`, copies: [] });
+});
+
+test("overlapping outside edits still preserve the complete dirty editor in a conflict copy", async () => {
+	const base = "note\noriginal";
+	const saved = "note\noutside edit";
+	const replica = "note\nremote edit";
+	const editor = `${saved} startup typing`;
+	assert.deepEqual(await attachAfterQuit(base, replica, editor, saved), { text: replica, copies: [editor] });
+});
+
+test("startup deletion does not delete an insertion recovered from the previous session", async () => {
+	const base = "note\nold";
+	assert.deepEqual(await attachAfterQuit(base, `${base} recovered`, "note\n", base), { text: "note\n recovered", copies: [] });
+});
+
+test("non-overlapping outside edits merge before startup typing is rebased", async () => {
+	const base = "first\nsecond\nthird\n";
+	const saved = "outside\nsecond\nthird\n";
+	const replica = "first\nsecond\nremote\n";
+	assert.deepEqual(await attachAfterQuit(base, replica, `${saved}🙂 typing`, saved), { text: "outside\nsecond\nremote\n🙂 typing", copies: [] });
+});
+
+test("a dirty editor already equal to the recovered replica is not applied twice", async () => {
+	assert.deepEqual(await attachAfterQuit("note", "note 🙂", "note 🙂", "note"), { text: "note 🙂", copies: [] });
 });

@@ -60,15 +60,26 @@ export class Dev {
 	async connect() {
 		this.o?.close?.();
 		this.o = await obsidian("", { port: this.port });
+		const c = this.o.c;
 		const session = this.traceSession = (this.traceSession ?? 0) + 1;
-		this.o.c.on((message) => {
+		const sources = new Map();
+		c.on((message) => {
 			if (message.method === "Runtime.bindingCalled" && message.params.name === "__yaosTrace" && this.traceFile) {
 				const event = JSON.parse(message.params.payload);
 				appendFileSync(this.traceFile, `${JSON.stringify({ ...event, session })}\n`);
 			}
+			if (message.method === "Target.attachedToTarget") {
+				const { sessionId, targetInfo } = message.params;
+				sources.set(sessionId, `${targetInfo.type}:${targetInfo.url}`);
+				void c.send("Runtime.enable", {}, sessionId).catch(() => {});
+			}
+			if (this.consoleFile && (message.method === "Runtime.consoleAPICalled" || message.method === "Runtime.exceptionThrown")) {
+				appendFileSync(this.consoleFile, `${JSON.stringify({ session, source: sources.get(message.sessionId) ?? "page", method: message.method, ...message.params })}\n`);
+			}
 		});
 		await this.o.c.send("Runtime.enable");
 		await this.o.c.send("Runtime.addBinding", { name: "__yaosTrace" });
+		await this.o.c.send("Target.setAutoAttach", { autoAttach: true, waitForDebuggerOnStart: false, flatten: true });
 		if (this.traceFile) appendFileSync(this.traceFile, `${JSON.stringify({ kind: "trace.session", session: this.traceSession })}\n`);
 		return this;
 	}
@@ -245,6 +256,8 @@ export class World {
 			for (const [k, dev] of Object.entries(devs)) {
 				dev.traceFile = join(out, `trace-live-${k}.ndjson`);
 				writeFileSync(dev.traceFile, `${JSON.stringify({ kind: "trace.session", session: dev.traceSession })}\n`);
+				dev.consoleFile = join(out, `console-live-${k}.ndjson`);
+				writeFileSync(dev.consoleFile, "", { mode: 0o600 });
 			}
 		}
 		this.label = label;

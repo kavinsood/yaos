@@ -106,3 +106,29 @@ Next, in order:
 The binding mutation check is proven on this machine. A real-app release pass
 and a 24-hour clean run have not been achieved. The older archive's results remain
 historical evidence, not proof for this machine or the integrated build.
+
+
+### Rapid relaunch investigation (Linux, continued)
+
+The owner confirmed there is **no insider access**; public versions remain 1.14.5 and 1.15.0.
+
+The no-delay replay now reproduces the bug on both the old file-ops branch and
+integrated build. Worker-side captures show a dirty editor loading a save newer
+than T_synced, then typing before attachment. A second captured case has the
+loaded save older than the recovered replica: merging the whole dirty editor as
+an outside disk edit incorrectly conflicts with typing from the previous quit.
+The worker now separates the loaded snapshot from live editor changes and maps
+those live changes with the same ChangeSet order used by ViewClient. Actual
+overlapping outside edits still preserve the full dirty editor in a conflict copy.
+The pure ChangeSet/Text primitives are bundled for this one worker helper;
+Obsidian's CodeMirror imports on main remain external.
+
+This change is **not yet a complete fix**: the six-relaunch real-app regression
+still stops at the fifth restart with a conflict copy containing all typing, while
+the original file reverts to an earlier prefix. Unit cases pass (11), dependency
+checks pass, and the production worker smoke check passes; these are prefilters.
+The later real-app failure remains the immediate stop-the-world investigation.
+Evidence: `~/yaos-bench/results/rapid-quit-20261105/{capture,combined-before,fix-capture,rebase}`.
+The replay typed within 91–215 ms of readiness on four relaunches in the latest run.
+All bench apps are stopped after saving artifacts. Unrelated workloads raised
+machine load above the bench target; additional heavy checks wait for it to fall.

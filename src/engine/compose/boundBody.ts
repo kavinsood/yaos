@@ -11,6 +11,7 @@ import { applyEditsTo, minimalDiff } from "../../core/merge/minimalDiff";
 import type { ConflictReason, DocId } from "../../core/types";
 import type { BodyChanges, MainToEngine } from "../../protocol/messages";
 import { decodeUtf16 } from "../../protocol/utf16";
+import { rebaseSnapshot } from "../body/rebaseSnapshot";
 import { applyToString, editsToChanges, type TextChanges } from "../body/textChanges";
 import { SAVE_CANDIDATES, type BoundDocs } from "./boundDocs";
 import type { BoundDisk } from "./boundDisk";
@@ -61,7 +62,8 @@ export class BoundBody {
 	}
 
 	/**
-	 * Bind-time merge of view `viewId`: merge(base, disk = editor, crdt = replica) as at any disk merge (§f.3), the
+	 * Bind-time merge of view `viewId`: merge the loaded disk snapshot with the replica (§f.3), then rebase the
+	 * dirty editor's changes over that result, just as changes made during the upload are rebased on main. The
 	 * result into the replica (its entry reaches the doc's other views) and `bound` with the changes that turn the
 	 * editor text into it. A conflict keeps the editor side as a conflict copy.
 	 */
@@ -105,11 +107,16 @@ export class BoundBody {
 		let target = text;
 		let copy: { readonly text: string; readonly reason: ConflictReason } | null = null;
 		if (editor !== text) {
-			// Disk text the replica already holds (a second view loading a save of the first): not an edit.
-			const absorbed = editor === b.diskText || b.candidates.includes(editor);
-			const r = merge({ base: absorbed ? editor : base, disk: editor, crdt: text, limits: DEFAULT_MERGE_LIMITS });
+			// A carried replica base, or Obsidian's loaded save, separates live editor changes from outside edits.
+			// After a quit the loaded save may lag the recovered replica. Line-merging the dirty editor itself
+			// would misclassify its new typing as a competing disk edit, discard it and create a false conflict.
+			const liveBase = uploaded ?? saved;
+			const disk = liveBase ?? editor;
+			const absorbed = disk === b.diskText || b.candidates.includes(disk);
+			const r = merge({ base: absorbed ? disk : base, disk, crdt: text, limits: DEFAULT_MERGE_LIMITS });
 			if (r.kind !== "identical") target = r.text;
-			if (r.kind === "conflict") copy = { text: r.conflictCopy, reason: r.reason };
+			if (r.kind === "conflict") copy = { text: editor, reason: r.reason };
+			else if (liveBase !== null) target = rebaseSnapshot(liveBase, editor, target);
 			if (target !== text) {
 				this.stats.attachMerges++;
 				void rt.log.editBound(m.docId, (y) => applyEditsTo(y, text, minimalDiff(text, target))).catch((e) => this.deps.diag(`attach merge: ${String(e)}`));
