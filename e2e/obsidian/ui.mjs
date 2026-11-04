@@ -52,6 +52,7 @@ export async function obsidian(title = "", { port } = {}) {
 		ArrowDown: { key: "ArrowDown", code: "ArrowDown", keyCode: 40 },
 		ArrowUp: { key: "ArrowUp", code: "ArrowUp", keyCode: 38 },
 		End: { key: "End", code: "End", keyCode: 35 },
+		Home: { key: "Home", code: "Home", keyCode: 36 },
 	};
 	async function press(name, modifiers = 0) {
 		const k = KEYS[name] ?? { key: name, code: `Key${name.toUpperCase()}`, keyCode: name.toUpperCase().charCodeAt(0) };

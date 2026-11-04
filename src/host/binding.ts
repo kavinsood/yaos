@@ -637,15 +637,16 @@ export class BindingManager {
 	}
 
 	/**
-	 * Obsidian is about to write this editor (save): push what is buffered, then tell the engine which replica
-	 * text that is (its version, or its newest push), so a later read of that file text counts as absorbed.
+	 * Obsidian is about to write this editor (save): push what is buffered, then tell the engine which text that is
+	 * (the mirror's version plus the unconfirmed local changes on it), so a later read of that file text counts as absorbed.
 	 */
 	private onSaveRead(slot: ViewSlot): void {
 		const m = slot.doc?.mirror;
 		if (slot.state !== "bound" || !slot.client || !slot.doc || !m) return;
 		this.flushSlot(slot);
 		this.stats.saveMarks++;
-		this.deps.link.post({ t: "bodySaveMark", docId: slot.doc.docId, viewId: slot.viewId, version: m.version, seq: slot.client.lastSeq });
+		const pending = slot.client.unconfirmed();
+		this.deps.link.post({ t: "bodySaveMark", docId: slot.doc.docId, viewId: slot.viewId, version: m.version, pending: pending ? (pending.toJSON() as BodyChanges) : null });
 	}
 
 	/**

@@ -307,10 +307,11 @@ export type MainToEngine =
 	 */
 	| { readonly t: "bodyReload"; readonly docId: DocId; readonly viewId: number; readonly reload: number; readonly text: number }
 	/**
-	 * Obsidian read view `viewId` for a save while its text was the replica at `version` (after its own push
-	 * `seq`, null = no push pending): the engine keeps that text as one the disk may hold (absorbed, §d.3).
+	 * Obsidian read view `viewId` for a save: its editor held the replica's text at `version` with the unconfirmed local
+	 * changes `pending` (composed, in that text's coordinates; null = none) on top. The engine keeps that text as one
+	 * the disk may hold (absorbed, §d.3). The replica may be well past `version` by then.
 	 */
-	| { readonly t: "bodySaveMark"; readonly docId: DocId; readonly viewId: number; readonly version: number; readonly seq: number | null }
+	| { readonly t: "bodySaveMark"; readonly docId: DocId; readonly viewId: number; readonly version: number; readonly pending: BodyChanges | null }
 	/** Body event weight applied on main (returns docCredit window). */
 	| { readonly t: "docCredit"; readonly bytes: number }
 	/** Hash raw bytes the host read (write preconditions, config writes); answered by `hashes`. [T] */

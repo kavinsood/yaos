@@ -13,10 +13,17 @@
 
 import type { DocId, PathKey, VaultPath } from "../../core/types";
 import type { BodyChanges, BodyEvent, DocUpdateOrigin, EngineToMain } from "../../protocol/messages";
-import { changesInsertedLength } from "../body/textChanges";
+import { applyToString, changesInsertedLength } from "../body/textChanges";
 
 /** Save candidates kept per doc (texts a save of some view wrote or may still write). */
 export const SAVE_CANDIDATES = 4;
+/**
+ * Replica texts kept per bound doc by version (newest last, as many as the host mirror keeps, bodyClient.ts
+ * MIRROR_HISTORY): what a save mark refers to when the replica has moved on since the editor's version. A burst of
+ * remote changes (a device back from offline) runs the replica far ahead of an editor that applies the entries as
+ * its main thread gets to them.
+ */
+export const RECENT_TEXTS = 512;
 
 export interface BoundDoc {
 	readonly docId: DocId;
@@ -44,6 +51,8 @@ export interface BoundDoc {
 	lastReported: string | null;
 	/** Texts a save read from a view while it equalled the replica (newest last). */
 	readonly candidates: string[];
+	/** The replica's text after each of its latest versions (newest last, RECENT_TEXTS). */
+	readonly recent: { readonly version: number; readonly text: string }[];
 	/** checkSaved state (boundDisk.ts). */
 	check: { timer: number | null; queued: boolean; chain: Promise<void> };
 	/** bodyAttach / bodyReload run one after another per doc (an attach may await the synced base). */
@@ -106,7 +115,7 @@ export class BoundDocs {
 			b = {
 				docId, path, views: new Set(), attached: new Set(), version: this.lastVersion.get(docId) ?? 0,
 				author: null, lastAuthor: null, durable: null, frameFailed: false, diskText: null, lastReported: null,
-				candidates: [], check: { timer: null, queued: false, chain: Promise.resolve() }, ops: Promise.resolve(),
+				candidates: [], recent: [], check: { timer: null, queued: false, chain: Promise.resolve() }, ops: Promise.resolve(),
 			};
 			this.byId.set(docId, b);
 		}
@@ -148,13 +157,24 @@ export class BoundDocs {
 	}
 
 	/** onBoundText: the replica of a bound doc changed. Runs inside the Yjs transaction (observer phase). */
-	onText(docId: DocId, changes: BodyChanges, length: number, origin: DocUpdateOrigin): void {
+	onText(docId: DocId, changes: BodyChanges, length: number, origin: DocUpdateOrigin, text: () => string | null): void {
 		const b = this.byId.get(docId);
 		if (!b) return;
 		const from = b.version++;
 		const author = origin === "editor" ? b.author : null;
 		b.lastAuthor = author;
 		this.stats.entries++;
+		if (b.attached.size > 0) {
+			// Each text is the previous one with the entry's changes applied: slices and concatenations, so a version
+			// costs O(change), not a copy of the document. The first one (or one that does not fit) is read whole.
+			const last = b.recent[b.recent.length - 1];
+			let t = last?.version === from ? applyToString(last.text, changes) : null;
+			if (t === null || t.length !== length) t = text();
+			if (t !== null) {
+				b.recent.push({ version: b.version, text: t });
+				if (b.recent.length > RECENT_TEXTS) b.recent.shift();
+			}
+		}
 		this.queue(b, { t: "entry", from, to: b.version, changes, length, origin, author });
 		// Remote rows are stored before they are applied: with no own change pending, this version is committed.
 		if ((origin === "remote" || origin === "provisional") && this.deps.durableNow(docId)) this.markDurable(b, b.version);

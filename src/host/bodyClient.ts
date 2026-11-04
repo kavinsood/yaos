@@ -89,6 +89,14 @@ export class ViewClient {
 		return this.inflight[this.inflight.length - 1]?.seq ?? null;
 	}
 
+	/** Every unconfirmed local change (pushes in flight, then the buffer), composed, against the mirror's text; null when none. */
+	unconfirmed(): ChangeSet | null {
+		let all: ChangeSet | null = null;
+		for (const p of this.inflight) all = all ? all.compose(p.changes) : p.changes;
+		if (this.buffer) all = all ? all.compose(this.buffer) : this.buffer;
+		return all;
+	}
+
 	local(changes: ChangeSet): void {
 		if (changes.empty) return;
 		if (!this.attached) this.pre = this.pre ? this.pre.compose(changes) : changes;

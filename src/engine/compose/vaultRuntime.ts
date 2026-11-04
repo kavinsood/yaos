@@ -228,7 +228,7 @@ export class VaultRuntime {
 			lineageSideFiles: (deviceId) => engine.link.sideFilesOf(deviceId),
 			clientVersion: o.clientVersion, vaultEpoch: o.vaultEpoch, sideFiles: engine.link.sideFiles, pathBases: o.pathBases ?? null, docDeletes: o.docDeletes ?? null, pathMoves: o.pathMoves ?? null,
 			provisionalBroadcast: o.settings.provisionalBroadcast, tuning: o.tuning, budgets: o.budgets,
-			onBoundText: (docId, changes, length, origin) => engine.bound.onText(docId, changes, length, origin),
+			onBoundText: (docId, changes, length, origin) => engine.bound.onText(docId, changes, length, origin, () => holder.rt?.log.boundText(docId) ?? null),
 			onFrameTaken: (docId) => engine.bound.frameTaken(docId),
 			onDocFrozen: (docId, reason) => holder.rt?.onFrozen(docId, reason),
 			onNsFold: (frames, reloaded) => holder.rt?.onNsFold(frames, reloaded),

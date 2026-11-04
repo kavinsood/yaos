@@ -11,7 +11,7 @@ import { applyEditsTo, minimalDiff } from "../../core/merge/minimalDiff";
 import type { ConflictReason, DocId } from "../../core/types";
 import type { BodyChanges, MainToEngine } from "../../protocol/messages";
 import { decodeUtf16 } from "../../protocol/utf16";
-import { editsToChanges, type TextChanges } from "../body/textChanges";
+import { applyToString, editsToChanges, type TextChanges } from "../body/textChanges";
 import { SAVE_CANDIDATES, type BoundDocs } from "./boundDocs";
 import type { BoundDisk } from "./boundDisk";
 import type { VaultRuntime } from "./vaultRuntime";
@@ -149,7 +149,7 @@ export class BoundBody {
 			// A push the replica already matched (no Yjs change): still confirmed, with an empty entry.
 			if (b.version === before) {
 				const n = rt.log.boundLength(m.docId);
-				this.deps.bound.onText(m.docId, (n > 0 ? [n] : []) as BodyChanges, n, "editor");
+				this.deps.bound.onText(m.docId, (n > 0 ? [n] : []) as BodyChanges, n, "editor", () => rt.log.boundText(m.docId));
 			}
 		} catch (e) {
 			this.deps.diag(`push ${m.docId}: ${String(e)}`);
@@ -161,17 +161,20 @@ export class BoundBody {
 	}
 
 	/**
-	 * A save of view `viewId` read its editor while it held the replica at `version` (plus its push `seq`, if
-	 * any): when that is still the replica's text, keep it as a text the disk may hold (checkSaved, reload).
+	 * A save of view `viewId` read its editor while it held the replica's text at `version` plus its unconfirmed
+	 * changes: keep that text as one the disk may hold (checkSaved, reload).
 	 */
 	saveMark(m: Msg<"bodySaveMark">): void {
 		const rt = this.deps.runtime();
 		const b = this.deps.bound.get(m.docId);
 		if (!rt || !b || !b.attached.has(m.viewId)) return;
 		this.stats.saveMarks++;
-		const current = m.seq === null ? m.version === b.version : b.lastAuthor?.viewId === m.viewId && b.lastAuthor.seq === m.seq;
-		if (!current) return;
-		const text = rt.log.boundText(m.docId);
+		// The editor held the replica's text at version m.version, with its unconfirmed changes on top. The replica
+		// moves on while entries are on their way to the editor, so that version is the current one or a recent one.
+		const at = m.version === b.version ? rt.log.boundText(m.docId) : b.recent.find((r) => r.version === m.version)?.text;
+		if (at === undefined) return;
+		const text = m.pending === null ? at : applyToString(at, m.pending as TextChanges);
+		if (text === null) return;
 		if (b.candidates.includes(text)) return;
 		this.stats.candidates++;
 		b.candidates.push(text);
