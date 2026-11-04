@@ -29,7 +29,7 @@ const STEPS = Number(arg("--steps", 25));
 const PROFILE = arg("--profile", "mixed");
 const VSEED = Number(arg("--vault-seed", 1));
 const PORT = Number(arg("--port", 9401));
-const OUT = arg("--out", join(homedir(), "bench", "runs", `${LABEL}-${PROFILE}-s${SEED}`));
+const OUT = arg("--out", join(homedir(), "yaos-bench", "results", `${LABEL}-${PROFILE}-s${SEED}`));
 const TRACE = !flag("--no-trace");
 const REPLAY = arg("--replay", null) ? JSON.parse(readFileSync(arg("--replay"), "utf8")) : null;
 const ROOT = join(homedir(), "yaos-bench");
@@ -62,7 +62,7 @@ async function ensureProxy(port) {
 }
 
 async function setupFresh(buildDir, relay) {
-	const origDir = join(homedir(), "bench", "vaults", `fo-g${VSEED}`);
+	const origDir = join(homedir(), "yaos-bench", "originals", `fo-g${VSEED}`);
 	const obDir = `${origDir}-ob`;
 	await writeVault(origDir, VSEED);
 	const appj = join(origDir, ".obsidian", "app.json");
@@ -203,7 +203,7 @@ async function main() {
 		for (let attempt = 1; ; attempt++) {
 			try { origDir = await setupFresh(build, relay); break; } catch (e) { log(`setup attempt ${attempt} failed: ${String(e.message).slice(0, 200)}`); if (attempt >= 3) throw e; }
 		}
-	} else origDir = join(homedir(), "bench", "vaults", `fo-g${VSEED}`);
+	} else origDir = join(homedir(), "yaos-bench", "originals", `fo-g${VSEED}`);
 	const devs = { a: await new Dev(`${LABEL}-a`).connect(), b: await new Dev(`${LABEL}-b`).connect() };
 	const orig = readNotes(origDir);
 	const traceSrc = TRACE ? readFileSync(new URL("./tracer.js", import.meta.url), "utf8") : null;

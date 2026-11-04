@@ -18,6 +18,7 @@ import { homedir } from "node:os";
 import { obsidian, sleep } from "./ui.mjs";
 import { device, kill9, relaunch, down } from "./bench.mjs";
 import { readNotes } from "./restore.mjs";
+import { saveIndexedDB } from "./indexeddb.mjs";
 
 export { sleep };
 export const rngOf = (seed) => { let s = seed >>> 0; return () => ((s = (s * 1103515245 + 12345) % 2 ** 31) / 2 ** 31); };
@@ -406,6 +407,7 @@ export async function saveEvidence(w, result, dir) {
 	writeFileSync(join(dir, "actions.json"), JSON.stringify(w.actions, null, 1));
 	writeFileSync(join(dir, "model.json"), JSON.stringify([...w.model].map(([p, e]) => ({ path: p, len: e.text.length, par: [...e.par], may: e.may })), null, 1));
 	for (const [k, dev] of Object.entries(w.devs)) {
+		if (w.violations.length) await saveIndexedDB(dev.o.c, join(dir, `indexeddb-${k}.json`));
 		writeFileSync(join(dir, `trace-${k}.json`), JSON.stringify(await dev.traceEvents()));
 		await dev.shot(join(dir, `screenshot-${k}.png`));
 		const disk = dev.disk();

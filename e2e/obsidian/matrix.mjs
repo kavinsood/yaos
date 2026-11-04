@@ -33,18 +33,19 @@ const PEER = process.argv.includes("--peer");
 const PORT = Number(arg("--port", 9311));
 const START_ARG = arg("--start", null);
 const STRESS = Number(arg("--stress", 0));
-const OUT = join(arg("--out", join(homedir(), "bench", "results")), `${LABEL}-v${VSEED}${arg("--hub-chars") ? `-h${arg("--hub-chars")}` : ""}`);
+const OUT = join(arg("--out", join(homedir(), "yaos-bench", "results")), `${LABEL}-v${VSEED}${arg("--hub-chars") ? `-h${arg("--hub-chars")}` : ""}`);
 if (!LABEL || !BUILD || !RELAY) { console.error("usage: see header"); process.exit(2); }
 
 const here = new URL(".", import.meta.url).pathname;
 const HUB_CHARS = arg("--hub-chars") ? Number(arg("--hub-chars")) : undefined;
-const origDir = join(homedir(), "bench", "vaults", `g${VSEED}${HUB_CHARS ? `-h${HUB_CHARS}` : ""}`);
+const origDir = join(homedir(), "yaos-bench", "originals", `g${VSEED}${HUB_CHARS ? `-h${HUB_CHARS}` : ""}`);
 const manifest = await writeVault(origDir, VSEED, { hubChars: HUB_CHARS });
 mkdirSync(OUT, { recursive: true });
 const A = `${LABEL}-a`;
 const B = `${LABEL}-b`;
 const log = (s) => { console.log(s); writeFileSync(join(OUT, "matrix.log"), `${new Date().toISOString()} ${s}\n`, { flag: "a" }); };
 
+try {
 log(`setup ${A}${PEER ? ` + ${B}` : ""}: vault g${VSEED} (hub ${manifest.hub}), build ${BUILD}, exp ${EXP}${START_ARG ? `, start ${START_ARG}` : ""}${STRESS ? `, stress ${STRESS}` : ""}`);
 await down(B).catch(() => {});
 log(JSON.stringify(await up(A, { port: PORT, from: origDir, build: BUILD })));
@@ -90,4 +91,8 @@ const md = ["| exp | seed | gap | problems | kinds | loads | load gaps | openDoc
 	...rows.map((r) => `| ${r.exp} | ${r.seed} | ${r.gap} | ${r.problems} | ${r.kinds.join(", ")} | ${r.loads ?? ""} | ${r.loadsWithAnEventInTheGap ?? ""} | ${r.openDocsInTheGap ?? ""} | ${r.attaches ?? ""} |`)];
 writeFileSync(join(OUT, "summary.md"), `${md.join("\n")}\n`);
 log(`done: ${rows.filter((r) => r.problems).length} of ${rows.length} runs with problems; ${OUT}/summary.md`);
-process.exit(0);
+process.exitCode = rows.some((r) => r.problems) ? 1 : 0;
+} finally {
+	await down(A);
+	await down(B);
+}

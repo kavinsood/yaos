@@ -5,6 +5,7 @@ import { copyFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { device } from "./bench.mjs";
 import { readNotes } from "./restore.mjs";
+import { saveIndexedDB } from "./indexeddb.mjs";
 
 /** --device <name>: that bench device's CDP port (set for this process) and vault. Else --vault and --title. */
 export function target(arg) {
@@ -38,6 +39,7 @@ export async function saveRun(out, { o, result, actions, events, expected, orig,
 		if (events) writeFileSync(join(out, "trace.json"), JSON.stringify(events));
 	}
 	if (!result.problems?.length) return;
+	await saveIndexedDB(o.c, join(out, "indexeddb.json"));
 	const diff = diskDiff(expected, vault, orig);
 	writeFileSync(join(out, "disk-diff.json"), JSON.stringify(diff, null, 1));
 	for (const d of diff) {

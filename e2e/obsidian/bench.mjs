@@ -22,7 +22,8 @@ export const ROOT = join(homedir(), "yaos-bench");
 // display.
 const PLATFORMS = {
 	darwin: { app: "/Applications/Obsidian.app/Contents/MacOS/Obsidian", args: [], env: {}, userData: join(homedir(), "Library/Application Support/obsidian") },
-	linux: { app: "/opt/obsidian/obsidian", args: ["--no-sandbox", "--disable-dev-shm-usage"], env: { DISPLAY: process.env.DISPLAY ?? ":99" }, userData: join(process.env.XDG_CONFIG_HOME ?? join(homedir(), ".config"), "obsidian") },
+	// Force X11: on a KDE Wayland host Electron otherwise exits before CDP starts on the private Xvfb display.
+	linux: { app: "/opt/obsidian/obsidian", args: ["--no-sandbox", "--disable-dev-shm-usage", "--ozone-platform=x11"], env: { DISPLAY: process.env.DISPLAY ?? ":99" }, userData: join(process.env.XDG_CONFIG_HOME ?? join(homedir(), ".config"), "obsidian") },
 };
 const PLATFORM = PLATFORMS[process.platform];
 if (!PLATFORM) throw new Error(`bench: no Obsidian layout for ${process.platform}`);
