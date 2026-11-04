@@ -1043,6 +1043,27 @@ cold ──load──▶ resident ──bind──▶ bound
   but never committed is still in the editor: the bind merge brings it back, or keeps the editor side as a conflict
   copy when the replica moved meanwhile (sim/device.test.ts "engine killed mid-typing").
 
+**Desktop quit durability.** `Plugin.onunload` is not awaited. YAOS registers an awaited workspace `quit` task and
+holds the desktop native close event until it finishes: real Obsidian otherwise destroys the renderer after
+three seconds, even with an unfinished quit task. The native listener also identifies a pending close so repeated
+renderer unloads can be held; a reload without native close retains Obsidian's own behavior. Both listeners are
+removed on plugin unload (`host/desktopQuitGuard.ts`).
+
+The task saves views, drains opening/attaching bindings and their buffered client changes, saves any rebased
+startup text, drains again, and flushes host events before requesting `prepareQuit`. The worker stops admitting
+background work, disconnects the relay, drains the running reconcile/config/blob work, and commits pending body
+frames. For each bound doc it reads the actual saved bytes, verifies stat after the read and the synced path
+identity, and records a recovery base only for a text the replica has absorbed (current text, last disk text, or
+a known save candidate). An outside edit is left for recovery merge. An older known save gets no current body
+version. It then flushes mirrors and stops storage before releasing the close guard. Failure leaves the window
+open with a notice; it must not acknowledge a successful checkpoint. These are terminal shutdown operations,
+not a reusable flush while the runtime keeps accepting edits.
+
+The real-app regression closes via the actual titlebar button and waits for every profile process to exit before
+relaunch. `check-relaunch.mjs` requires a completed worker checkpoint for each restart in addition to the disk/editor
+oracle and early-typing coverage. The old-build negative control and both public-version timing matrix are recorded
+in `docs/handoff/linux-progress.md`.
+
 ### d.3 Two-way flow without double apply
 
 ```

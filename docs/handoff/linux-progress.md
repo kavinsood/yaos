@@ -254,3 +254,22 @@ checks are queued sequentially under `yaos-integrated-gate`, with output in
 The owner confirmed no insider access. Both public versions remain in the
 matrix; insider testing is unavailable. The release suite, local safety store,
 broader combined-build checks, and 24-hour gate are still incomplete.
+
+The first full client run caught the older engine hygiene test rejecting
+`@codemirror/state` in `engine/body/rebaseSnapshot.ts`. The dependency guard already
+allowed that single DOM-free helper. The static test now applies the same narrow
+rule; no other engine file may import it, and `@codemirror/view` remains forbidden.
+Focused boundary tests pass. The original run was stopped after this failure;
+the complete checks restarted in `integrated-gate-20261105-v2` under
+`yaos-integrated-gate-v2`. Interruption status handling in the new queue snapshots
+explicitly exits nonzero on TERM/INT so cancellation cannot admit a dependent run.
+
+Dependent queues are `yaos-combined-switch-v2` (120 switch runs and 12 dirty-switch
+runs) and `yaos-combined-edit` (48 editing runs, including big at 16 seeds and
+folder/pauses at six each). They wait for predecessor success and check source
+identity before starting. Both matrices stop on the first failure and check load
+between runs. The editing runner now serializes native focus plus each input
+operation across the two writers, verifies `document.hasFocus()` rather than
+emulating focus, counts handovers, uses actual wheel input for the big-note
+scroll, and includes IndexedDB in failure artifacts. These harness changes still
+await their real-app confirmation.
