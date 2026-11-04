@@ -174,6 +174,7 @@ class Dev {
 		}
 	}
 	async key(name, mods = 0) { await input(this, () => this.o.press(name, mods)); }
+	async palette(name) { await input(this, () => this.o.palette(name)); }
 	/** Types one character for real (a key event) at the document's start or end; the model takes it first. */
 	async typeChar(path, where, ch) {
 		return input(this, async () => {
@@ -383,9 +384,12 @@ const SCENARIOS = {
 		await A.open(x); await B.open(x);
 		await startTyping(A, x, "end");
 		await typeFor(A, x, "end", { ms: SECS * 1000 / 2, pauses: true });
-		await A.o.press("Home", A.o.MOD);
+		await A.key("Home", A.o.MOD);
 		await sleep(500);
-		await A.ev(`(() => { const s = document.querySelector(".workspace-leaf.mod-active .cm-scroller"); s.scrollTop = s.scrollHeight / 2; })()`);
+		await input(A, async () => {
+			const p = await A.ev(`(() => { const s = document.querySelector(".workspace-leaf.mod-active .cm-scroller"); const b = s.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2, deltaY: s.scrollHeight / 2 }; })()`);
+			await A.o.c.send("Input.dispatchMouseEvent", { type: "mouseWheel", ...p, deltaX: 0 });
+		});
 		await sleep(500);
 		const y = pick(plain);
 		await A.open(y); await sleep(1500); await A.open(x);
@@ -404,7 +408,7 @@ const SCENARIOS = {
 	// 5b. B types in the editor; A's note is closed and a program edits its file (a whole line at its top, at once)
 	"concurrent-ext": async () => {
 		const x = NOTE ?? pick(plain);
-		await A.ev(`(() => { for (const l of app.workspace.getLeavesOfType("markdown")) l.detach(); })()`);
+		await input(A, () => A.o.closeNotes());
 		await B.open(x);
 		await startTyping(B, x, "end");
 		const bt = typeFor(B, x, "end", { ms: SECS * 1000 });
@@ -423,21 +427,21 @@ const SCENARIOS = {
 		await A.open(x); await B.open(x);
 		await startTyping(A, x, "end"); await startTyping(B, x, "start");
 		act({ dev: B.name, a: "pause-sync" });
-		await B.o.palette("YAOS: Pause sync");
+		await B.palette("YAOS: Pause sync");
 		await sleep(1500);
 		await B.focusEditor(); await startTyping(B, x, "start");
 		const bt = typeFor(B, x, "start", { ms: SECS * 500 });
 		await typeFor(A, x, "end", { ms: SECS * 500 });
 		await bt;
 		act({ dev: B.name, a: "resume-sync" });
-		await B.o.palette("YAOS: Resume sync");
+		await B.palette("YAOS: Resume sync");
 	},
 	// 5d. B offline with the note closed; a program edits B's file (a line at its top) while A types at its end; B resumes.
 	"offline-closed": async () => {
 		const x = NOTE ?? pick(plain);
 		await A.open(x);
-		await B.ev(`(() => { for (const l of app.workspace.getLeavesOfType("markdown")) l.detach(); })()`);
-		await B.o.palette("YAOS: Pause sync");
+		await input(B, () => B.o.closeNotes());
+		await B.palette("YAOS: Pause sync");
 		await sleep(1500);
 		await startTyping(A, x, "end");
 		const line = `EXTERNAL EDIT ${SEED}\n`;
@@ -448,7 +452,7 @@ const SCENARIOS = {
 		writeFileSync(join(B.vault, x), line + readFileSync(join(B.vault, x), "utf8"));
 		await at;
 		act({ dev: B.name, a: "resume-sync" });
-		await B.o.palette("YAOS: Resume sync");
+		await B.palette("YAOS: Resume sync");
 	},
 	// 6. reading mode, source mode, two panes
 	"views": async () => {
@@ -467,15 +471,15 @@ const SCENARIOS = {
 			} else if (round % 3 === 2) {
 				// Split the pane: the same note in two panes; type in the new one, then close it.
 				act({ dev: A.name, a: "split" });
-				await A.o.palette("Split right"); await sleep(1500);
+				await A.palette("Split right"); await sleep(1500);
 				await startTyping(A, x, "end");
 				await typeFor(A, x, "end", { ms: 3000, chars: 20 });
-				await A.o.press("w", A.o.MOD); await sleep(1000);
+				await A.key("w", A.o.MOD); await sleep(1000);
 			} else {
 				// Source mode (palette: "Toggle Live Preview/Source mode") and back.
 				act({ dev: A.name, a: "toggle-source" });
-				await A.o.palette("Toggle Live Preview/Source mode"); await sleep(1200);
-				await A.o.palette("Toggle Live Preview/Source mode"); await sleep(600);
+				await A.palette("Toggle Live Preview/Source mode"); await sleep(1200);
+				await A.palette("Toggle Live Preview/Source mode"); await sleep(600);
 			}
 			await A.focusEditor();
 			await startTyping(A, x, "end");
