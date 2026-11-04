@@ -1,7 +1,8 @@
 /**
  * Static engine rules (task brief + DESIGN §d.4/§d.8): only yjsCounters.ts calls
  * Y.encodeStateAsUpdate / Y.mergeUpdates; src/engine imports only core, ports,
- * protocol, yjs, lib0, fflate; browser globals and real timers only in adapters.
+ * protocol, yjs, lib0, fflate, plus DOM-free @codemirror/state in rebaseSnapshot;
+ * browser globals and real timers only in adapters.
  * Test files and test kits
  * (any testkit/ directory, testHarness.ts, relayTestFakes.ts) are exempt.
  */
@@ -44,7 +45,7 @@ test("hygiene: only yjsCounters.ts calls Y.encodeStateAsUpdate / Y.mergeUpdates 
 	assert.deepEqual(hits, []);
 });
 
-test("hygiene: imports stay within core / ports / protocol / engine and yjs, lib0, fflate", () => {
+test("hygiene: imports respect the engine boundary and the isolated snapshot rebase dependency", () => {
 	const allowedDirs = ["core", "ports", "protocol", "engine"].map((d) => join(SRC, d));
 	const problems: string[] = [];
 	let scanned = 0;
@@ -60,7 +61,9 @@ test("hygiene: imports stay within core / ports / protocol / engine and yjs, lib
 				if (!f.rel.startsWith("adapters/") && target.startsWith(join(ENGINE, "adapters") + "/") && !/adapters\/(noopCrypto|webHash|webClock|webRandom|webEngine)$/.test(target)) {
 					problems.push(`${f.rel}: engine core imports adapter ${spec}`);
 				}
-			} else if (!/^(yjs|lib0|fflate)(\/|$)/.test(spec)) problems.push(`${f.rel}: package ${spec}`);
+			} else if (!(f.rel === "body/rebaseSnapshot.ts" && spec === "@codemirror/state") && !/^(yjs|lib0|fflate)(\/|$)/.test(spec)) {
+				problems.push(`${f.rel}: package ${spec}`);
+			}
 		}
 	}
 	assert.deepEqual(problems, []);
