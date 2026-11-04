@@ -70,6 +70,13 @@ async function typeText(w, d, a) {
 	await onPath(d, a.path);
 	await focusEditor(d);
 	await d.o.press("End", d.o.MOD);
+	if (d.relaunchReadyAt !== undefined) {
+		const ms = performance.now() - d.relaunchReadyAt;
+		w.cover("type.afterRelaunch");
+		if (ms < 2000) w.cover("type.within2sOfRelaunchReady");
+		if (ms < 700) w.cover("type.within700msOfRelaunchReady");
+		appendFileSync(join(w.out, "startup-typing.ndjson"), `${JSON.stringify({ device: d.name, path: a.path, msSinceReady: ms, chars: a.text.length })}\n`);
+	}
 	await d.o.type(a.text, { delayMs: a.delay ?? 40 });
 	w.typed(a.path, a.text, a.how ?? "must");
 }
@@ -263,7 +270,6 @@ const view = {
 
 async function reconnectReady(d) {
 	await waitFor(async () => { try { await d.connect(); return await d.ev(`!!window.app?.workspace?.layoutReady && !!app.plugins?.plugins?.yaos`); } catch { return false; } }, { timeoutMs: 90_000, pollMs: 500, what: `${d.name} back after reload/restart` });
-	await sleep(1500);
 }
 
 async function reload(w, d, a) {
@@ -275,7 +281,7 @@ async function reload(w, d, a) {
 }
 
 async function restart(w, d, a) {
-	if (a.typed) { await d.front(); await typeText(w, d, { path: a.typed.path, text: a.typed.text, how: "may" }); }
+	if (a.typed) { await d.front(); await typeText(w, d, { path: a.typed.path, text: a.typed.text, how: a.how === "kill9" ? "may" : "must" }); }
 	if (a.how === "kill9") await kill9(d.name);
 	else {
 		await closeBrowser(d.port);
@@ -284,6 +290,7 @@ async function restart(w, d, a) {
 	}
 	await relaunch(d.name);
 	await reconnectReady(d);
+	d.relaunchReadyAt = performance.now();
 }
 
 async function net(w, d, a) {

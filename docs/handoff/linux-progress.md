@@ -36,8 +36,9 @@ Setup completed:
   suite passed: 209 files, exit 0, 712.5 seconds at concurrency 1. Both sim suites
   run sequentially under `yaos-prefilter-20261105.service`.
   Logs and exact source commit are in `~/yaos-bench/results/prefilter-20261105`.
-  `test:sim` has now passed all 62 units (1759.2 seconds); the E2EE suite is running
-  its full 745 runs over one worker.
+  `test:sim` passed all 62 units (1759.2 seconds). The full E2EE suite was deliberately
+  stopped after 50/745 runs (363 seconds) to prioritize the real-app integrity
+  investigation; **the E2EE gate is incomplete**, and must run on the final build.
 - Added a read-only IndexedDB failure artifact, wired into switch/dirty-switch and
   file-ops failures. Verified against real Obsidian: both actual databases captured,
   including 50 file and 50 metadata records. Dumps use mode 0600 and remain local.
@@ -66,13 +67,29 @@ Setup completed:
   closed-port rejection checks passed on both versions with software rendering,
   with no new native crash. Results: `browser-close-<version>.json` in the results dir.
 
-Detached queues are active, sequentially dependent on successful prerequisites:
+Real-app progress:
 
-- `yaos-prefilter-20261105`: current full pre-filter gate.
-- `yaos-mutation-20261105`: waits for that gate, then checks the old binding bug
-  with a 2M-character hub, three seeds, and explicit attach/gap evidence.
-- `yaos-relaunch-20261105`: waits for a reliable mutation result, then builds the
-  original file-ops branch and compares its rp1 replay with the integrated build.
+- Mutation check succeeded: all three old-build runs physically corrupted files,
+  including an emptied note and text copied to other paths. Across 106 loads,
+  25 workspace-event load gaps produced 25 premature openDoc requests. Settings:
+  old 9c4a0b55, 2M-character hub, start small, seeds 1–3, gap 150 ms, 40 clicks each,
+  Obsidian 1.14.5, native focus, X11/software rendering. Artifacts and independent
+  validation are in `~/yaos-bench/results/mutation-20261105`.
+- I edited active Bash queue files in place, breaking their read offsets after
+  the mutation experiments completed. The raw wrapper log records this error.
+  The actual three result sets were independently validated by
+  `e2e/obsidian/check-binding-mutation.mjs`, including their physical disk diffs.
+  Active queues now run immutable copies under `~/yaos-bench/run/queue-snapshots`.
+- Original rp1 replay: 0 violations on both f6028f5c and the integrated build.
+  This does not close the bug: the inherited runner imposed three seconds of
+  post-launch waits plus a settle between groups, missing the reported early-typing window.
+- Those post-launch sleeps are removed; readiness is checked by state. Graceful
+  quit now requires every delivered character, while kill -9 retains its explicit
+  uncertain-prefix rule. Startup typing delays are recorded in `startup-typing.ndjson`.
+- `yaos-rapid-quit-20261105` calibrates the old branch with six quit/relaunches
+  in one group, at delays 0/700/2000/5000 ms. It checks after every step, settles
+  at the end, and stops to inspect the first failure. Results are under
+  `~/yaos-bench/results/rapid-quit-20261105`.
 
 Queue scripts are in `~/yaos-bench/tools`; each writes its log and terminal status
 under `~/yaos-bench/results`. The baseline checkout is
@@ -81,11 +98,11 @@ to this checkout's real directory: **never npm ci/install through that symlink**
 
 Next, in order:
 
-1. Finish the full pre-filter gate (`YAOS_TEST_JOBS=1`, `YAOS_SIM_JOBS=1`).
-2. Prove this machine catches 9c4a0b55's corruption using a 2M-character hub.
-3. Reproduce and root-cause the single-writer quit/relaunch conflict, capturing
+1. Reproduce and root-cause the single-writer quit/relaunch conflict, capturing
    the actual base, disk, and replica texts at the merge. Fix it and retain a
    real-app regression before proceeding through HANDOFF.md sections 4.3–4.7.
+2. Complete the full E2EE pre-filter gate on the final build.
 
-No real-app pass or mutation-check result is claimed yet. The existing archive's
-results remain historical evidence, not evidence for this machine or an integrated build.
+The binding mutation check is proven on this machine. A real-app release pass
+and a 24-hour clean run have not been achieved. The older archive's results remain
+historical evidence, not proof for this machine or the integrated build.

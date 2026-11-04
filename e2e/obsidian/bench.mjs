@@ -165,11 +165,12 @@ export async function relaunch(name) {
 	await waitPage(port);
 	const c = await connect({ port });
 	try {
+		let ready = false;
 		for (let i = 0; i < 100; i++) {
-			if (await c.evaluate(`!!window.app?.workspace?.layoutReady`).catch(() => false)) break;
+			if (await c.evaluate(`!!window.app?.workspace?.layoutReady`).catch(() => false)) { ready = true; break; }
 			await sleep(300);
 		}
-		await sleep(1500);
+		if (!ready) throw new Error(`${name}: workspace did not become ready after relaunch`);
 	} finally { c.close(); }
 }
 
