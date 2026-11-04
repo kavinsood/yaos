@@ -59,3 +59,6 @@ notes/
 # relay-dev cf deploy projects (scripts/relay-dev/deploy.sh)
 server/.cf-deploy
 sim-failures/
+
+# AppleDouble resource-fork files
+._*
