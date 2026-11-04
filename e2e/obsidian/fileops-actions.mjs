@@ -334,15 +334,13 @@ async function engineRestart(w, d) {
 }
 
 async function workerCrash(w, d, a) {
-	const { targetInfos } = await d.o.c.send("Target.getTargets");
-	let worker = null;
-	for (const target of targetInfos.filter((t) => t.type === "worker")) {
-		const { sessionId } = await d.o.c.send("Target.attachToTarget", { targetId: target.targetId, flatten: true });
-		const name = await d.o.c.evaluate("self.name", { sessionId });
-		if (name === "yaos-engine") { worker = sessionId; break; }
-		await d.o.c.send("Target.detachFromTarget", { sessionId });
-	}
-	if (worker === null) throw new HarnessError("YAOS's named native worker target not found");
+	const worker = await waitFor(async () => {
+		for (const sessionId of d.workerSessions.keys()) {
+			const name = await d.o.c.evaluate("self.name", { sessionId }).catch(() => null);
+			if (name === "yaos-engine") return sessionId;
+		}
+		return null;
+	}, { what: "YAOS's named native worker target" });
 	if (a.typed) await typeText(w, d, { ...a.typed, how: "must", delay: 0 });
 	const before = await d.ev(`(() => {
 		const r = app.plugins.plugins.yaos.controller.runtime;

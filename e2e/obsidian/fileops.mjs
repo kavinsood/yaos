@@ -63,6 +63,7 @@ export class Dev {
 		const c = this.o.c;
 		const session = this.traceSession = (this.traceSession ?? 0) + 1;
 		const sources = new Map();
+		this.workerSessions = new Map();
 		c.on((message) => {
 			if (message.method === "Runtime.bindingCalled" && message.params.name === "__yaosTrace" && this.traceFile) {
 				const event = JSON.parse(message.params.payload);
@@ -71,8 +72,10 @@ export class Dev {
 			if (message.method === "Target.attachedToTarget") {
 				const { sessionId, targetInfo } = message.params;
 				sources.set(sessionId, `${targetInfo.type}:${targetInfo.url}`);
+				if (targetInfo.type === "worker") this.workerSessions.set(sessionId, targetInfo);
 				void c.send("Runtime.enable", {}, sessionId).catch(() => {});
 			}
+			if (message.method === "Target.detachedFromTarget") this.workerSessions.delete(message.params.sessionId);
 			if (this.consoleFile && (message.method === "Runtime.consoleAPICalled" || message.method === "Runtime.exceptionThrown")) {
 				appendFileSync(this.consoleFile, `${JSON.stringify({ session, source: sources.get(message.sessionId) ?? "page", method: message.method, ...message.params })}\n`);
 			}
