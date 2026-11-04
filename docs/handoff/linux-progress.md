@@ -288,3 +288,38 @@ restart (weak keys, same doc ID and loaded path only), so an older disk save doe
 not replay an accepted prefix. Focused checks and new regression cases are being
 run. The earlier 60-restart proof remains evidence for `140f02ae`; the updated
 production build must repeat that confirmation before proceeding.
+
+The four affected files' focused tests pass (14.3 s), including the new exact
+stray-base and confirmed-prefix cases. Product source is `f9fd0d5d`, snapshot
+`~/yaos-bench/builds/bind-recovery-verified`. Its light checks/build passed and its
+ten quit cases are running under `yaos-bind-recovery-gate`, results in
+`bind-recovery-gate-20261105`.
+
+Native worker recovery needs its own real proof; whole-app quit alone cannot
+prove that path. `test:obsidian-worker-recovery` injects an uncaught task error
+over raw CDP into the actual named `yaos-engine` worker, observes the production
+fatal stop, types more through real input, and replaces the engine through the
+real command palette. It invokes no YAOS method to cause the fault/restart.
+Snapshots record saved, confirmed, durable, dirty editor, and pending state.
+The validator requires an old-build oracle failure, six detected native failures
+and replacements on the candidate, and at least four faults with a durable
+confirmed prefix strictly between saved and dirty editor text. This new harness
+is not proven until it actually runs.
+
+Current detached sequence (one experiment at a time):
+- `yaos-bind-recovery-gate`: finish ten public-version quit cases.
+- `yaos-worker-recovery-first`: verify their ten validator outputs, record
+  `quit-matrix-status`, stop the just-started client prefilter, then run the
+  worker-fault negative control on `quit-verified` (old product `140f02ae`) and
+  candidates on both public versions. Results: `worker-recovery-20261105`.
+- `yaos-recovered-integrated-gate`: after that proof succeeds, rerun light checks
+  and the complete client, sim, and suite-1 sim checks sequentially. Results:
+  `recovered-integrated-gate-20261105`.
+- `yaos-combined-switch-v4`, then `yaos-combined-edit-v3`: only after predecessor
+  success, use `bind-recovery-verified` for the previously described matrices.
+
+All queue scripts are immutable snapshots under `~/yaos-bench/run/queue-snapshots`.
+The stop between quit and worker proof is deliberate; the interrupted service's
+overall exit must not be mistaken for the quit-only result or a completed full
+prefilter gate. Earlier integrated failures/captures and queue snapshots are
+backed up in the private draft release as `linux-recovery-audit-20261105.tar`.
