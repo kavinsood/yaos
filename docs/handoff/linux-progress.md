@@ -192,3 +192,21 @@ exit before starting the next instance. Response tracing no longer reads an edit
 that may already be destroyed. `yaos-quiesce-phase` waits for load <7.5 before the
 next instrumented real-app run. All these experiments remain stop-the-world work
 on the same data-integrity failure; no release gate is claimed.
+
+
+The quit deadline is now reproduced directly. The real desktop window's native
+close handler schedules `destroy()` after 3,000 ms unless its native close event
+was prevented. A diagnostic five-second quit task was killed after 3,041 ms,
+without its completion marker (`quit-deadline-probe.ndjson`). Preventing the native
+close event let the same task finish, followed by the ordinary second close at
+5,061 ms (`native-quit-guard-probe.ndjson`). These are timing diagnostics, not a
+pass of the data oracle.
+
+The candidate now has DesktopQuitGuard: it prevents the native close deadline
+until YAOS's awaited checkpoint finishes, and holds repeated renderer unloads
+while that close is pending. A reload without native close keeps its original
+behavior. The guard removes both listeners on plugin unload. Unit cases follow
+the recorded close sequence. The integrated host/worker quit prefilter also passes
+with its dirty editor and recovery base persisted. The production build and
+six-relaunch real-app regression are queued under `yaos-native-guard`, with load
+checks before both build and launch. The data-integrity bug is still not closed.

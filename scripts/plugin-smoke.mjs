@@ -118,7 +118,12 @@ async function smokePlugin(mainJs, manifest, carrier) {
 	const logged = [];
 	const origDebug = console.debug;
 	g.document = eventTarget({ visibilityState: "visible", hidden: false });
-	g.window = eventTarget({ setTimeout, clearTimeout, setInterval, clearInterval });
+	const nativeCloseListeners = new Set();
+	const nativeWindow = {
+		on: (_name, listener) => nativeCloseListeners.add(listener),
+		removeListener: (_name, listener) => nativeCloseListeners.delete(listener),
+	};
+	g.window = eventTarget({ setTimeout, clearTimeout, setInterval, clearInterval, electron: { remote: { getCurrentWindow: () => nativeWindow } } });
 	console.debug = (...a) => logged.push(a.join(" "));
 	const scriptsBefore = workerScripts.length;
 	try {
@@ -150,6 +155,7 @@ async function smokePlugin(mainJs, manifest, carrier) {
 		plugin.onunload();
 		await plugin.unloaded;
 		for (const d of plugin.disposers.reverse()) d();
+		if (nativeCloseListeners.size) fail("desktop close listener leaked after unload");
 		if (ctl.runState().phase !== "stopped") fail(`after unload: ${JSON.stringify(ctl.runState())}`);
 		if (logged.join("\n").includes(TOKEN) || saved.notices.join("\n").includes(TOKEN)) fail("grant secret leaked to logs/notices");
 		if (vault.trashed.length !== 0 || vault.text("hello.md") !== "hello from the smoke vault") fail("smoke run modified the vault");

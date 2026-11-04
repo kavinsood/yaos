@@ -29,6 +29,28 @@ function vrt(d: SimDevice): VaultRuntime {
 const connected = (net: SimNet, d: SimDevice): boolean => net.relay.sessions().some((s) => s.deviceId === d.deviceId);
 const phases = (d: SimDevice, from: number): string[] => d.ui.statuses.slice(from).map((s) => s.phase);
 
+test("quit checkpoint commits the dirty editor and its saved recovery base before shutdown", async () => {
+	const { clock, a, b } = await world(false);
+	a.vault.userWrite("quit.md", "old");
+	await clock.advance(5_000);
+	const rt = vrt(a);
+	const id = [...rt.rec.ctx.store.synced.values()].find((s) => s.path === "quit.md")!.docId;
+	const view = a.workspace.openFile("quit.md")!;
+	await clock.advance(1_000);
+	view.edit(3, 0, " new");
+	let done = false;
+	const quitting = a.runtime.prepareQuit().then(() => { done = true; });
+	await clock.advance(2_000);
+	assert.equal(done, true, "the local checkpoint must finish without waiting for relay work");
+	await quitting;
+	assert.equal(a.vault.textOf("quit.md"), "old new");
+	assert.equal(await rt.rec.ctx.store.loadBase(id), "old new");
+	assert.equal(rt.log.bodyDurable(id), true);
+	const stopping = Promise.all([a.runtime.stop(), b.runtime.stop()]);
+	await clock.advance(5_000);
+	await stopping;
+});
+
 test("phone hidden: background work pauses at once, the socket closes (1000) after 30 s without offline or backoff; visible reconnects and catches up", async () => {
 	const { clock, net, a, b } = await world(true);
 	assert.equal(connected(net, a), true);

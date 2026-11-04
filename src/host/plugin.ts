@@ -7,6 +7,7 @@
  */
 
 import { Notice, Platform, Plugin } from "obsidian";
+import { DesktopQuitGuard, type NativeQuitWindow } from "./desktopQuitGuard";
 import { createWorkerHostTransport } from "../protocol/workerTransport";
 import { workerScript } from "./bundleSource";
 import { codeMirrorEditors, collabExtension } from "./collab";
@@ -109,10 +110,21 @@ export default class YaosPlugin extends Plugin {
 			stateDirs: { pluginDir, storeDirs: () => sideFiles.storeDirs() },
 		});
 		this.controller = controller;
+		const desktop = window as unknown as { electron: { remote: { getCurrentWindow(): NativeQuitWindow } } };
+		const quitGuard = Platform.isDesktopApp ? new DesktopQuitGuard(desktop.electron.remote.getCurrentWindow(), window) : null;
+		this.register(() => quitGuard?.dispose());
 		// Obsidian does not await Plugin.onunload, but its quit Tasks explicitly keep the window alive. Complete
 		// the editor saves and worker checkpoint there, before Electron destroys the worker's pending IDB writes.
 		this.registerEvent(app.workspace.on("quit", (tasks) => {
-			tasks.add(() => controller.prepareQuit());
+			tasks.add(async () => {
+				try {
+					await controller.prepareQuit();
+					quitGuard?.allowClose();
+				} catch (error) {
+					new Notice("YAOS couldn't finish saving. The window will stay open.");
+					throw error;
+				}
+			});
 		}));
 		if (hasLegacyLocalFields(raw)) await controller.rewriteStoredData();
 
