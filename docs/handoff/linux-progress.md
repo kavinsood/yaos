@@ -323,3 +323,27 @@ The stop between quit and worker proof is deliberate; the interrupted service's
 overall exit must not be mistaken for the quit-only result or a completed full
 prefilter gate. Earlier integrated failures/captures and queue snapshots are
 backed up in the private draft release as `linux-recovery-audit-20261105.tar`.
+
+The corrected product `f9fd0d5d` has now repeated the complete quit matrix:
+**10 cases, 60 actual restarts, 60 completed checkpoints, zero violations**.
+`bind-recovery-gate-20261105/confirmation.json` aggregates the per-case validators;
+`quit-matrix-status` is `exit 0`. The overall service was deliberately stopped
+at the beginning of the client prefilter to prioritize the new native-worker
+proof; its overall status is consequently `exit 130`, not a complete full gate.
+
+The first native-worker control hit the intended race exactly (durable prefix
+between the old save and dirty editor, pending=true) and the actual production
+fatal-stop handler fired. Its restart observation then failed CDP serialization:
+assigning the observed runtime returned the whole runtime object. The expression
+now returns a boolean. That attempt is a **harness failure**, never accepted as
+the negative control. Its results remain in `worker-recovery-20261105`.
+Systemd's termination of the leftover bench processes also killed their software
+GPU children before their parents, causing two GPU-unusable core dumps. Failed
+app queues now record failure and stay idle for inspection; stop their devices
+with `bench down` before stopping the service.
+
+Replacement sequence: `yaos-worker-recovery-v2` →
+`yaos-recovered-integrated-gate-v2` → `yaos-combined-switch-v5` →
+`yaos-combined-edit-v4`. The first two results use directories suffixed `-v2`;
+the switch/edit result directories retain their earlier names. Only the first
+queue runs apps; all successors wait for success. No release gate is claimed.
