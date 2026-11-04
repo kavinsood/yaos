@@ -17,6 +17,7 @@ import { dirname, join } from "node:path";
 import { device, drive } from "./bench.mjs";
 import { readNotes, restoreFiles } from "./restore.mjs";
 import { diskDiff } from "./evidence.mjs";
+import { saveIndexedDB } from "./indexeddb.mjs";
 import { sleep } from "./ui.mjs";
 
 const arg = (n, d) => { const i = process.argv.indexOf(n); return i >= 0 ? process.argv[i + 1] : d; };
@@ -66,6 +67,28 @@ const act = (a) => actions.push({ t: now(), ...a });
 const samples = []; // status and focus samples, for the timeline
 const tracerSrc = readFileSync(new URL("./tracer.js", import.meta.url), "utf8");
 
+// The two writers share one X11 keyboard focus. Serialize each focus + input operation, while their human
+// think times and the actual sync remain concurrent. A CDP key sent to a background page is not focus proof.
+let inputTail = Promise.resolve();
+async function input(d, fn) {
+	const previous = inputTail;
+	let release;
+	inputTail = new Promise((resolve) => { release = resolve; });
+	await previous;
+	try {
+		const hadFocus = await d.ev("document.hasFocus()");
+		await d.o.c.send("Page.bringToFront");
+		const deadline = Date.now() + 5000;
+		while (!(await d.ev("document.hasFocus()"))) {
+			if (Date.now() >= deadline) throw new Error(`${d.name}: window manager did not focus the input window`);
+			await sleep(20);
+		}
+		notes.nativeInputActions++;
+		if (!hadFocus) notes.nativeFocusSwitches++;
+		return await fn();
+	} finally { release(); }
+}
+
 class Dev {
 	constructor(name, o) { this.name = name; this.o = o; this.vault = device(name).vault; this.tracer = false; this.fn = name === NAME_A; }
 	ev(js) { return this.o.ev(js); }
@@ -112,10 +135,12 @@ class Dev {
 	}
 	/** A click on the note's explorer row. Returns when the editor shows the note's text, or reports did-not-open. */
 	async click(path) {
-		await this.expandAll();
-		await this.reveal(this.rowOf(path));
-		await this.scrollTo(this.rowOf(path));
-		await this.o.clickFile(this.rowOf(path));
+		return input(this, async () => {
+			await this.expandAll();
+			await this.reveal(this.rowOf(path));
+			await this.scrollTo(this.rowOf(path));
+			await this.o.clickFile(this.rowOf(path));
+		});
 	}
 	async open(path) {
 		act({ dev: this.name, a: "click", path });
@@ -139,23 +164,29 @@ class Dev {
 		this.tracer = r !== "no markdown view open: open a note first";
 	}
 	async focusEditor() {
+		return input(this, () => this.focusEditorNow());
+	}
+	async focusEditorNow() {
 		const s = await this.current();
 		if (!s.focused) {
 			// A person clicks into the text.
 			await this.o.click(".workspace-leaf.mod-active .cm-content");
 		}
 	}
-	async key(name, mods = 0) { await this.o.press(name, mods); }
+	async key(name, mods = 0) { await input(this, () => this.o.press(name, mods)); }
 	/** Types one character for real (a key event) at the document's start or end; the model takes it first. */
 	async typeChar(path, where, ch) {
-		typed(path)[where === "start" ? "head" : "tail"] += ch;
-		await this.o.type(ch);
+		return input(this, async () => {
+			await this.focusEditorNow();
+			typed(path)[where === "start" ? "head" : "tail"] += ch;
+			await this.o.type(ch);
+		});
 	}
 	async status() { return this.ev(`JSON.stringify(app.plugins.plugins.yaos?.controller?.status?.() ?? null)`).then((s) => (s ? JSON.parse(s) : null)); }
 	diskNotes() { return readNotes(this.vault); }
 }
 
-const notes = { didNotOpen: 0, typedChars: 0, samples: 0, checks: 0, maxLagMs: {}, pauseCrossings: 0 };
+const notes = { didNotOpen: 0, typedChars: 0, nativeInputActions: 0, nativeFocusSwitches: 0, samples: 0, checks: 0, maxLagMs: {}, pauseCrossings: 0 };
 let failed = false;
 function problem(p) { if (!problems.some((q) => q.kind === p.kind && q.path === p.path && q.dev === p.dev)) { problems.push({ t: now(), ...p }); failed = true; console.log(`  !! ${JSON.stringify(p)}`); } }
 
@@ -282,7 +313,7 @@ const SCENARIOS = {
 	// 1. one writer, the other idle (no note open) / editing another note / only reading the same note
 	"solo-idle": async () => {
 		const x = NOTE ?? pick(plain);
-		await A.open(x); await B.ev(`(() => { for (const l of app.workspace.getLeavesOfType("markdown")) l.detach(); })()`);
+		await A.open(x); await input(B, () => B.o.closeNotes());
 		await startTyping(A, x, "end");
 		await typeFor(A, x, "end", { ms: SECS * 1000 });
 	},
@@ -459,7 +490,7 @@ A = new Dev(NAME_A, await drive(NAME_A));
 B = new Dev(NAME_B, await drive(NAME_B));
 devs = [A, B];
 // Setup: every note closed, vaults at the originals, both synced.
-for (const d of devs) await d.ev(`(() => { for (const l of app.workspace.getLeavesOfType("markdown")) l.detach(); })()`);
+for (const d of devs) await input(d, () => d.o.closeNotes());
 await sleep(2500);
 for (const line of restoreFiles(ORIG, A.vault, join(OUT ?? "/tmp", "restore-backup"))) console.log(line);
 const settled = async () => {
@@ -504,6 +535,7 @@ if (OUT) {
 	writeFileSync(join(OUT, "actions.json"), JSON.stringify({ args: process.argv.slice(2), actions, samples: samples.slice(-400) }, null, 1));
 	if (problems.length) {
 		for (const d of devs) {
+			await saveIndexedDB(d.o.c, join(OUT, `indexeddb-${d.name}.json`));
 			const ev = await d.ev("JSON.stringify(window.__yt?.events ?? [])").catch(() => "[]");
 			writeFileSync(join(OUT, `trace-${d.name}.json`), ev);
 			const diff = diskDiff(new Map([...orig.keys()].map((p) => [p, finalText(p)])), d.vault, orig);
