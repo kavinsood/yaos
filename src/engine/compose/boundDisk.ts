@@ -9,6 +9,7 @@
 
 import { pathKey as defaultPathKey } from "../../core/paths/pathKey";
 import { utf8Decode } from "../../core/codec/lib0";
+import { exactFingerprint, markdownContentHash } from "../../core/hash/markdownLf";
 import { DEFAULT_MERGE_LIMITS, merge } from "../../core/merge/merge";
 import { applyEditsTo, minimalDiff } from "../../core/merge/minimalDiff";
 import { conflictCopyNotice, conflictName } from "../../core/plan/conflictName";
@@ -17,6 +18,7 @@ import { LANE, type EngineToMain } from "../../protocol/messages";
 import type { ClockPort } from "../../ports/clock";
 import type { VaultEvent, VaultStat } from "../../ports/vault";
 import { MAX_TEXT_FILE_BYTES } from "../reconcile/localState";
+import { makeBase } from "../reconcile/store";
 import type { BoundDoc, BoundDocs } from "./boundDocs";
 import type { VaultRuntime } from "./vaultRuntime";
 
@@ -111,6 +113,32 @@ export class BoundDisk {
 			await this.checkSavedNow(b);
 		}).catch(() => undefined);
 		return b.check.chain;
+	}
+
+	/** The runtime is quiescent: commit an actual editor save directly, without restarting projection jobs. */
+	async checkpointSaved(rt: VaultRuntime, b: BoundDoc): Promise<void> {
+		if (b.frameFailed || !rt.log.bodyDurable(b.docId)) throw new Error(`quit: edits not durable for ${b.path}`);
+		const ctx = rt.rec.ctx;
+		const s = ctx.synced(b.docId);
+		if (!s || s.pathKey !== ctx.pk(b.path)) return;
+		const rd = await ctx.read(b.path, MAX_TEXT_FILE_BYTES);
+		if (!rd.ok) throw new Error(`quit: cannot verify save for ${b.path}`);
+		const after = await ctx.read(b.path, 0);
+		if (!after.stat || after.stat.size !== rd.bytes.length || after.stat.mtimeMs !== rd.stat.mtimeMs) throw new Error(`quit: file changed while verifying ${b.path}`);
+		const text = utf8Decode(rd.bytes);
+		const h = await ctx.log.acquireBody(b.docId, "markdown");
+		if (!h) throw new Error(`quit: cannot open saved body ${b.path}`);
+		try {
+			const current = h.doc.getText("text").toString();
+			if (text !== current && text !== b.diskText && !b.candidates.includes(text)) return; // outside edit: no new base
+			const hash = await markdownContentHash(ctx.deps.hash, text);
+			const fingerprint = await exactFingerprint(ctx.deps.hash, rd.bytes);
+			const base = makeBase(b.docId, text, hash);
+			const entry = ctx.record({ ...s, contentHash: hash, fingerprint, size: rd.stat.size, mtimeMs: rd.stat.mtimeMs,
+				bodyVersion: text === current ? h.version() : null, hasBase: base !== null });
+			const local = { ...ctx.localEntry(b.path, rd.stat, "markdown", hash, fingerprint), bound: this.deps.bound.get(b.docId) !== undefined };
+			await ctx.commit({ syncedPut: [entry], basePut: base ? [base] : [], baseDrop: base ? [] : [b.docId] }, [local]);
+		} finally { h.release(); }
 	}
 
 	/**

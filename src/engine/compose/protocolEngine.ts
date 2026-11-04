@@ -194,7 +194,8 @@ export class ComposedEngine {
 		if (this.replaceTimer !== null && this.ports) this.ports.clock.clearTimer(this.replaceTimer);
 		const rt = this.rt;
 		this.rt = null;
-		if (rt) void rt.stop(crash).catch(() => undefined);
+		if (crash) this.link.close();
+		if (rt) void rt.stop().catch(() => undefined);
 		this.reader?.stop();
 		this.reader = null;
 		this.link.close();
@@ -684,11 +685,11 @@ export class ComposedEngine {
 		switch (m.t) {
 			case "prepareQuit": {
 				if (rt) {
-					await rt.log.flush();
 					const docs = [...this.bound.byId.values()];
-					for (const b of docs) await this.boundDisk.checkSaved(b);
-					await rt.sched.flush({ t: "docs", docIds: docs.map((b) => b.docId), pathKeys: docs.map((b) => pathKey(b.path)) });
+					await rt.quiesce();
 					await rt.log.flush();
+					for (const b of docs) await this.boundDisk.checkpointSaved(rt, b);
+					if (docs.length) rt.mirror.markDirty();
 				}
 				this.answer(m.rid, { t: "ok" });
 				return;

@@ -160,6 +160,13 @@ export async function kill9(name) {
 
 /** Starts a killed or quit device again on the same profile and vault, and waits until its workspace is ready. */
 export async function relaunch(name) {
+	// A closed debugger port does not prove Electron finished its quit tasks, profile writes and lock release.
+	// Starting the next instance while the old profile is still shutting down can lose the restored workspace.
+	const deadline = performance.now() + 30_000;
+	while (pidsOf(name).length) {
+		if (performance.now() > deadline) throw new Error(`${name}: processes still alive after quit: ${pidsOf(name).join(",")}`);
+		await sleep(50);
+	}
 	launch(name);
 	const port = device(name).port;
 	await waitPage(port);

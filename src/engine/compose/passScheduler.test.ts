@@ -33,51 +33,6 @@ function harness(reports: PassReport[], fullIdleMaxMs?: number) {
 	return { clock, scopes, s, step };
 }
 
-test("quit flush starts its scoped pass without a timer and waits for the commit", async () => {
-	const clock = new FakeClock();
-	let release!: () => void;
-	const committed = new Promise<void>((resolve) => { release = resolve; });
-	let started = false;
-	const s = new PassScheduler({ clock, ready: () => true, nextBlobDueInMs: () => null, fullIntervalMs: 600_000,
-		run: async () => { started = true; await committed; return report(); },
-	});
-	let done = false;
-	const saving = s.flush({ t: "docs", docIds: [], pathKeys: ["note.md" as never] }).then(() => { done = true; });
-	assert.equal(started, true);
-	assert.equal(done, false);
-	release();
-	await saving;
-	assert.equal(done, true);
-	s.stop();
-});
-
-test("quit flush joins an existing pass and runs its requested scope before answering", async () => {
-	const clock = new FakeClock();
-	let release!: () => void;
-	const firstCommit = new Promise<void>((resolve) => { release = resolve; });
-	const scopes: PlanScope[] = [];
-	let active = 0;
-	const s = new PassScheduler({ clock, ready: () => true, nextBlobDueInMs: () => null, fullIntervalMs: 600_000,
-		run: async (scope) => {
-			assert.equal(active++, 0, "passes must never overlap");
-			scopes.push(scope);
-			if (scopes.length === 1) await firstCommit;
-			active--;
-			return report();
-		},
-	});
-	s.request({ t: "full" }, true);
-	clock.advance(0);
-	assert.equal(scopes.length, 1);
-	const scope: PlanScope = { t: "docs", docIds: [], pathKeys: ["note.md" as never] };
-	const quitting = s.flush(scope);
-	assert.equal(scopes.length, 1, "the running pass still owns the store");
-	release();
-	await quitting;
-	assert.deepEqual(scopes, [{ t: "full" }, scope]);
-	s.stop();
-});
-
 test("passScheduler: an unread file schedules a full retry pass with backoff", async () => {
 	const h = harness([report({ unread: 1 }), report({ unread: 1 }), report()]);
 	h.s.request({ t: "docs", docIds: [], pathKeys: ["k" as never] });

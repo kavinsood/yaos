@@ -32,7 +32,7 @@
 				const leaf = app.workspace.getMostRecentLeaf()?.view;
 				rec(`yaos.${m}`, { id, ...brief(b), view: leaf?.file?.path, editor: head(leaf?.editor?.getValue?.()) });
 				const p = orig(b, ...a);
-				if (m === "request") Promise.resolve(p).then((r) => { const l = app.workspace.getMostRecentLeaf()?.view; rec("yaos.res", { id, req: b?.t, path: b?.path, res: r?.t ?? typeof r, docId: r?.bind?.docId, view: l?.file?.path, editor: head(l?.editor?.getValue?.()) }); }, (e) => rec("yaos.err", { id, req: b?.t, e: String(e) }));
+				if (m === "request") Promise.resolve(p).then((r) => { rec("yaos.res", { id, req: b?.t, path: b?.path, res: r?.t ?? typeof r, docId: r?.bind?.docId }); }, (e) => rec("yaos.err", { id, req: b?.t, e: String(e) }));
 				return p;
 			};
 		}

@@ -150,6 +150,8 @@ export class VaultRuntime {
 	recovered = false;
 	paused: boolean;
 	stopped = false;
+	private quiescing: Promise<void> | null = null;
+	private stopping: Promise<void> | null = null;
 	listingComplete = false;
 	brake: BrakeReport | null = null;
 	settings: EngineSettings;
@@ -913,22 +915,29 @@ export class VaultRuntime {
 	}
 
 	/** crash: the carrier died (sim/tests): the socket goes first so nothing in flight escapes. */
-	async stop(crash = false): Promise<void> {
-		if (this.stopped) return;
-		this.stopped = true;
-		this.clearHiddenTimer();
-		this.creators.stop();
-		if (crash) this.log.disconnect();
-		this.sched.stop();
-		// Transfers end at once (aborted; no pass job awaits one); the pass in flight starts no further job.
-		const blobs = this.blobs?.stop();
-		await this.sched.drain().catch(() => undefined);
-		if (this.cfgRunning) await this.cfgRunning.catch(() => undefined);
-		await blobs?.catch(() => undefined);
-		for (const off of this.offs) off();
-		await this.mirror?.stop();
-		await this.heldMirror?.idle();
-		await this.log.stop();
+	/** Stop admission and network churn before the final local checkpoint; do not destroy its storage yet. */
+	quiesce(): Promise<void> {
+		return this.quiescing ??= (async () => {
+			this.stopped = true;
+			this.clearHiddenTimer();
+			this.creators.stop();
+			this.log.disconnect();
+			this.sched.stop();
+			const blobs = this.blobs?.stop();
+			await this.sched.drain().catch(() => undefined);
+			if (this.cfgRunning) await this.cfgRunning.catch(() => undefined);
+			await blobs?.catch(() => undefined);
+		})();
+	}
+
+	stop(): Promise<void> {
+		return this.stopping ??= (async () => {
+			await this.quiesce();
+			for (const off of this.offs) off();
+			await this.mirror?.stop();
+			await this.heldMirror?.idle();
+			await this.log.stop();
+		})();
 	}
 }
 

@@ -169,3 +169,26 @@ debounce, then stops the controller. A real-app replay is queued under
 `yaos-physical-quit-task`, waiting for load <7.5. It is not yet a proven fix.
 Focused tests and worker smoke checks pass. Full typecheck was interrupted when
 unrelated browser workloads drove load above 17; it must be rerun.
+
+
+Quit-task timing is still under investigation. `physical-quit-task` failed at
+restart 6 under load; `quit-task-capture` and `quit-phase` passed at lower load,
+but their checkpoints did not finish before exit, so neither is accepted as a
+fix. The new `check-relaunch.mjs` validator requires six completed checkpoint
+responses as well as zero oracle violations and early-typing coverage. A settled
+window diagnostic completes its task in ~35 ms; startup quit phase logs reach
+`start` but stall in the worker flush. See `quit-probe*.ndjson` for the actual
+beforeunload events and task completion probe.
+
+The current candidate quiesces background jobs and disconnects network work
+before committing frames, then records only disk-verified saved text directly in
+T_synced (no final projection pass). Controller quit and stop are serialized.
+Checkpoint units cover a complete save, an older save without a newer sync point,
+a failed frame, and an unmerged outside write. Focused lifecycle/controller tests,
+dependency checks, and the previous build smoke pass; full gates remain pending.
+One quiesce replay ended with an empty restored workspace (harness error), not a
+release pass. Relaunch now additionally waits for every process of its profile to
+exit before starting the next instance. Response tracing no longer reads an editor
+that may already be destroyed. `yaos-quiesce-phase` waits for load <7.5 before the
+next instrumented real-app run. All these experiments remain stop-the-world work
+on the same data-integrity failure; no release gate is claimed.

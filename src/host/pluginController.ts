@@ -209,6 +209,13 @@ export class YaosController {
 		return this.serial(() => this.stopNow());
 	}
 
+	prepareQuit(): Promise<void> {
+		return this.serial(async () => {
+			await this.runtime?.prepareQuit();
+			await this.stopNow();
+		});
+	}
+
 	restartEngine(): Promise<void> {
 		return this.serial(async () => {
 			await this.stopNow();
