@@ -149,3 +149,23 @@ Typing delays apply between characters only; there is no synthetic post-typing
 pause. The fast Browser.close failure remains archived with its original checks.
 The next experiment runs the old build through the actual user close path before
 trusting a pass from the new build. These experiments remain first priority.
+
+
+The actual Close window replay fails on the old build too (`physical-old`):
+T_synced is the original 192 UTF-16 units, the persisted replica is 206 (a
+prefix of the previous burst), the loaded save is 211, and the dirty editor is
+216. The trace proves the final five pushes, version-19 save mark, actual
+211-unit disk write, and modify event were delivered before exit. The worker's
+last frame was not committed before its renderer was destroyed.
+
+A per-view asynchronous save wrapper was tried and removed: the real close
+trace showed its worker request starting, but Electron exited before it answered.
+Its patch/build/failure artifacts are retained (`physical-barrier`). Obsidian's
+public `Workspace.on("quit", tasks)` API is the awaited cleanup mechanism;
+`Plugin.onunload` explicitly is not awaited. The current candidate registers a
+quit task, saves the views, flushes host changes, commits worker frames, verifies
+saved disk text through BoundDisk, drains the scoped reconcile pass without its
+debounce, then stops the controller. A real-app replay is queued under
+`yaos-physical-quit-task`, waiting for load <7.5. It is not yet a proven fix.
+Focused tests and worker smoke checks pass. Full typecheck was interrupted when
+unrelated browser workloads drove load above 17; it must be rerun.

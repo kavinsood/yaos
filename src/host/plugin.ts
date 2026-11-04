@@ -109,6 +109,14 @@ export default class YaosPlugin extends Plugin {
 			stateDirs: { pluginDir, storeDirs: () => sideFiles.storeDirs() },
 		});
 		this.controller = controller;
+		// Obsidian does not await Plugin.onunload, but its quit Tasks explicitly keep the window alive. Complete
+		// the editor saves and worker checkpoint there, before Electron destroys the worker's pending IDB writes.
+		this.registerEvent(app.workspace.on("quit", (tasks) => {
+			tasks.add(async () => {
+				await controller.activeRuntime?.prepareQuit();
+				await controller.stop();
+			});
+		}));
 		if (hasLegacyLocalFields(raw)) await controller.rewriteStoredData();
 
 		const host: YaosUiHost = {

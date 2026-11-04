@@ -149,6 +149,14 @@ export class HostRuntime {
 		await this.engine.start();
 	}
 
+	/** Obsidian's quit Tasks await this; onunload itself is not awaited. */
+	async prepareQuit(): Promise<void> {
+		for (const view of this.deps.workspace.listMarkdownViews()) await view.save();
+		this.bindings.flushAll();
+		this.batcher.flush();
+		if (this.engine.isReady) await this.engine.request({ t: "prepareQuit" });
+	}
+
 	async stop(): Promise<void> {
 		if (this.stopped) return;
 		this.stopped = true;

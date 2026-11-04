@@ -273,6 +273,8 @@ export type AttachmentCleanupRefusal =
 export type MainToEngine =
 	| { readonly t: "init"; readonly rid: RequestId; readonly config: EngineInitConfig }
 	| { readonly t: "shutdown"; readonly rid: RequestId }
+	/** Awaited by Obsidian's quit Tasks after saving its views: persist edits and their verified disk bases. */
+	| { readonly t: "prepareQuit"; readonly rid: RequestId }
 	| { readonly t: "lifecycle"; readonly event: LifecycleEvent }
 	| { readonly t: "ping"; readonly rid: RequestId }
 	/** Full listing (complete=true on the last chunk) or incremental re-stats. */

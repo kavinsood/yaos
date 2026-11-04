@@ -682,6 +682,17 @@ export class ComposedEngine {
 	private async dispatch(m: Exclude<MainToEngine, { t: "ping" | "result" | "error" | "init" }>): Promise<void> {
 		const rt = this.rt;
 		switch (m.t) {
+			case "prepareQuit": {
+				if (rt) {
+					await rt.log.flush();
+					const docs = [...this.bound.byId.values()];
+					for (const b of docs) await this.boundDisk.checkSaved(b);
+					await rt.sched.flush({ t: "docs", docIds: docs.map((b) => b.docId), pathKeys: docs.map((b) => pathKey(b.path)) });
+					await rt.log.flush();
+				}
+				this.answer(m.rid, { t: "ok" });
+				return;
+			}
 			case "shutdown": {
 				this.rt = null;
 				this.reader?.stop();

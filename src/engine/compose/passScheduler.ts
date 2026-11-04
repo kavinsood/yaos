@@ -85,6 +85,15 @@ export class PassScheduler {
 		while (this.running) await this.running;
 	}
 
+	/** A quit task cannot leave its recovery bases behind a debounce. Runs through the same serialized loop. */
+	async flush(scope: PlanScope): Promise<void> {
+		this.request(scope, true);
+		if (this.debounce !== null) this.deps.clock.clearTimer(this.debounce);
+		this.debounce = null;
+		this.loop();
+		await this.drain();
+	}
+
 	private kick(delayMs: number): void {
 		if (this.stopped || this.running) return;
 		if (this.debounce !== null) {

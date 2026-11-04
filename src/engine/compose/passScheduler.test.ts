@@ -33,6 +33,24 @@ function harness(reports: PassReport[], fullIdleMaxMs?: number) {
 	return { clock, scopes, s, step };
 }
 
+test("quit flush starts its scoped pass without a timer and waits for the commit", async () => {
+	const clock = new FakeClock();
+	let release!: () => void;
+	const committed = new Promise<void>((resolve) => { release = resolve; });
+	let started = false;
+	const s = new PassScheduler({ clock, ready: () => true, nextBlobDueInMs: () => null, fullIntervalMs: 600_000,
+		run: async () => { started = true; await committed; return report(); },
+	});
+	let done = false;
+	const saving = s.flush({ t: "docs", docIds: [], pathKeys: ["note.md" as never] }).then(() => { done = true; });
+	assert.equal(started, true);
+	assert.equal(done, false);
+	release();
+	await saving;
+	assert.equal(done, true);
+	s.stop();
+});
+
 test("passScheduler: an unread file schedules a full retry pass with backoff", async () => {
 	const h = harness([report({ unread: 1 }), report({ unread: 1 }), report()]);
 	h.s.request({ t: "docs", docIds: [], pathKeys: ["k" as never] });
