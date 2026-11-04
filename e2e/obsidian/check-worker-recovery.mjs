@@ -16,7 +16,7 @@ assert.deepEqual(candidate.violations, []);
 assert.equal(candidate.coverage["workerCrash.detected"], 6, "six actual native worker failures detected");
 assert.equal(candidate.coverage["engineRestart.replaced"], 6, "six replacements through the command palette");
 const riskyIn = (dir) => readFileSync(join(dir, "worker-crash.ndjson"), "utf8").trim().split("\n").filter(Boolean).map(JSON.parse)
-	.filter((s) => s.pending && typeof s.replica === "string" && typeof s.saved === "string" && s.editor.startsWith(s.replica) && s.replica.startsWith(s.saved) && s.saved.length < s.replica.length && s.replica.length < s.editor.length);
+	.filter((s) => s.pending && typeof s.replica === "string" && s.durable === s.replica && typeof s.saved === "string" && s.editor.startsWith(s.replica) && s.replica.startsWith(s.saved) && s.saved.length < s.replica.length && s.replica.length < s.editor.length);
 assert.ok(riskyIn(negativeDir).length >= 1, "the negative control must hit the partially confirmed editor");
 const risky = riskyIn(candidateDir);
 assert.ok(risky.length >= 4, `only ${risky.length} faults caught saved < confirmed replica < dirty editor`);

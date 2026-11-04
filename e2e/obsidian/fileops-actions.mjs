@@ -348,7 +348,7 @@ async function workerCrash(w, d, a) {
 		const r = app.plugins.plugins.yaos.controller.runtime;
 		const v = app.workspace.getMostRecentLeaf().view;
 		const s = [...r.bindings.slots.values()].find(s => s.view.view === v);
-		return { path: v.file.path, editor: v.editor.getValue(), saved: v.lastSavedData, replica: s?.doc?.mirror?.text.toString() ?? null, pending: s?.client?.pending ?? null };
+		return { path: v.file.path, editor: v.editor.getValue(), saved: v.lastSavedData, replica: s?.doc?.mirror?.text.toString() ?? null, durable: s?.doc?.mirror?.durable?.toString() ?? null, pending: s?.client?.pending ?? null };
 	})()`);
 	appendFileSync(join(w.out, "worker-crash.ndjson"), `${JSON.stringify({ device: d.name, ...before })}\n`);
 	// Fault injection into the actual native worker: an uncaught task error exercises Worker.onerror and the
