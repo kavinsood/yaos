@@ -52,7 +52,12 @@ Setup completed:
 - The IndexedDB codec was also verified in real Obsidian with typed bytes, a Date,
   and undefined values. Harness QA results are in `~/yaos-bench/results/harness-qa.json`.
 - Official Obsidian 1.15.0 downloaded and extracted for the later version matrix;
-  SHA256 matches its GitHub release asset digest. It has not been tested yet.
+  SHA256 matches its GitHub release asset digest. Its first Xvfb launch aborted
+  with `GPU process isn't usable`. Linux now explicitly uses `--disable-gpu` as
+  well as X11. The software-rendered launch stayed responsive over CDP with app
+  and installer 1.15.0 and all pinned plugins enabled; this is startup QA only.
+  Both real-app runners accept `--asar` and record the requested, checked version.
+  The mutation check will calibrate against the same software-rendering flags.
 
 Next, in order:
 

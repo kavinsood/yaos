@@ -22,8 +22,9 @@ export const ROOT = join(homedir(), "yaos-bench");
 // display.
 const PLATFORMS = {
 	darwin: { app: "/Applications/Obsidian.app/Contents/MacOS/Obsidian", args: [], env: {} },
-	// Force X11: on a KDE Wayland host Electron otherwise exits before CDP starts on the private Xvfb display.
-	linux: { app: "/opt/obsidian/obsidian", args: ["--no-sandbox", "--disable-dev-shm-usage", "--ozone-platform=x11"], env: { DISPLAY: process.env.DISPLAY ?? ":99" } },
+	// Force X11 and software rendering: the KDE host uses Wayland, and Xvfb has no hardware GPU (1.15's Electron
+	// otherwise aborts with "GPU process isn't usable"). The mutation check calibrates against these same flags.
+	linux: { app: "/opt/obsidian/obsidian", args: ["--no-sandbox", "--disable-dev-shm-usage", "--ozone-platform=x11", "--disable-gpu"], env: { DISPLAY: process.env.DISPLAY ?? ":99" } },
 };
 const PLATFORM = PLATFORMS[process.platform];
 if (!PLATFORM) throw new Error(`bench: no Obsidian layout for ${process.platform}`);

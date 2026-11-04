@@ -4,7 +4,7 @@
 //
 //   node e2e/obsidian/exp-fileops.mjs --label fo --build <plugin dir> --relay <url> [--seed 1] [--steps 25]
 //        [--profile mixed|rename|move|tabs|edit|dirty|disrupt|net|external] [--vault-seed 1] [--port 9401]
-//        [--out <dir>] [--no-trace] [--replay <actions.json>] [--reuse]
+//        [--out <dir>] [--no-trace] [--replay <actions.json>] [--reuse] [--asar 1.14.5]
 //   Fresh by default: both devices are made anew (vault generated from --vault-seed, a new YAOS vault on the relay, the
 //   second device paired). --reuse: the devices <label>-a and <label>-b are up and settled on that vault (replay).
 //   --profile: the mix of actions (PROFILES). --steps: groups of actions (each group ends with a settle).
@@ -29,6 +29,7 @@ const STEPS = Number(arg("--steps", 25));
 const PROFILE = arg("--profile", "mixed");
 const VSEED = Number(arg("--vault-seed", 1));
 const PORT = Number(arg("--port", 9401));
+const ASAR = arg("--asar", "1.14.5");
 const OUT = arg("--out", join(homedir(), "yaos-bench", "results", `${LABEL}-${PROFILE}-s${SEED}`));
 const TRACE = !flag("--no-trace");
 const REPLAY = arg("--replay", null) ? JSON.parse(readFileSync(arg("--replay"), "utf8")) : null;
@@ -73,9 +74,9 @@ async function setupFresh(buildDir, relay) {
 	const [A, B] = [`${LABEL}-a`, `${LABEL}-b`];
 	await down(B).catch(() => {});
 	await ensureProxy(PORT + 9); await ensureProxy(PORT + 19);
-	await up(A, { port: PORT, from: origDir, build: buildDir, proxy: PORT + 9 });
+	await up(A, { port: PORT, from: origDir, build: buildDir, proxy: PORT + 9, asar: ASAR });
 	await createVault(A, { relay, vaultName: `${LABEL}-${Date.now().toString(36)}` });
-	await up(B, { port: PORT + 1, from: obDir, build: buildDir, proxy: PORT + 19 });
+	await up(B, { port: PORT + 1, from: obDir, build: buildDir, proxy: PORT + 19, asar: ASAR });
 	await pair(A, B);
 	return origDir;
 }
@@ -205,6 +206,10 @@ async function main() {
 		}
 	} else origDir = join(homedir(), "yaos-bench", "originals", `fo-g${VSEED}`);
 	const devs = { a: await new Dev(`${LABEL}-a`).connect(), b: await new Dev(`${LABEL}-b`).connect() };
+	for (const [k, d] of Object.entries(devs)) {
+		const running = await d.ev(`document.title.match(/Obsidian v?([0-9.]+)/)?.[1] ?? null`);
+		if (running !== ASAR) throw new HarnessError(`${k}: asked for Obsidian ${ASAR}, running ${running}`);
+	}
 	const orig = readNotes(origDir);
 	const traceSrc = TRACE ? readFileSync(new URL("./tracer.js", import.meta.url), "utf8") : null;
 	const w = new World({ devs, orig, rng: rngOf(SEED), out: OUT, traceSrc, label: LABEL });
@@ -222,7 +227,7 @@ async function main() {
 	// A note open on each device, so the tracer can be installed from the first action (setup, as the other experiments do).
 	const smallest = [...orig].filter(([x]) => !isFolderNote(x)).sort((x, y) => x[1].length - y[1].length)[0][0];
 	for (const d of Object.values(devs)) { if (!(await d.leaves()).some((l) => l.type === "markdown")) await d.clickRow(rowOf(smallest)); await sleep(1500); await d.ensureTracer(traceSrc); }
-	const result = { label: LABEL, seed: SEED, profile: PROFILE, vaultSeed: VSEED, steps: 0, groups: [], violations: w.violations, harnessError: null };
+	const result = { label: LABEL, seed: SEED, profile: PROFILE, obsidianVersion: ASAR, vaultSeed: VSEED, steps: 0, groups: [], violations: w.violations, harnessError: null };
 	const next = planner(w);
 	const groups = [];
 	try {
