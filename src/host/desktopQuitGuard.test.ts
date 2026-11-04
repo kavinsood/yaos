@@ -27,7 +27,7 @@ test("a native close and repeated unloads wait until the checkpoint completes", 
 	assert.equal(h.close().prevented, true);
 	assert.equal(h.unload().prevented, true);
 	assert.equal(h.close().prevented, true, "a second close cannot discard the pending checkpoint");
-	assert.equal(h.unload().returnValue, "Saving...");
+	assert.equal(h.unload().prevented, true);
 	h.guard.allowClose();
 	assert.equal(h.close().prevented, false);
 	assert.equal(h.unload().prevented, false);

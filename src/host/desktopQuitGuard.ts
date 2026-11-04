@@ -22,8 +22,6 @@ export class DesktopQuitGuard {
 		// during a quit must still wait after Obsidian has removed its own beforeunload handler.
 		if (this.closing && !this.ready) {
 			event.preventDefault();
-			// eslint-disable-next-line @typescript-eslint/no-deprecated -- Electron documents explicit returnValue for reliable native close cancellation.
-			event.returnValue = "Saving...";
 		}
 	};
 
