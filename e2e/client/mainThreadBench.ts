@@ -251,7 +251,7 @@ async function after(note: string) {
 	};
 	const view = new BenchView(EditorState.create({ doc: note }));
 	const ws: WorkspacePort = { listMarkdownViews: () => [view], onViewEvent: () => () => undefined };
-	const bm = new BindingManager({ workspace: ws, vault: { caseInsensitive: false }, clock: clockT, link, notice: () => undefined });
+	const bm = new BindingManager({ workspace: ws, vault: { caseInsensitive: false }, clock: clockT, link, notice: () => undefined, fatal: (message) => { throw new Error(message); } });
 	const onBody = bm.onBody.bind(bm);
 	bm.onBody = timed((...a: Parameters<BindingManager["onBody"]>) => onBody(a[0], structuredClone(a[1]), a[2]));
 	engine.bm = bm;

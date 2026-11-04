@@ -225,9 +225,9 @@ export interface EngineOptions {
 	readonly autoReconnect?: boolean;
 	/**
 	 * A bound body's text changed (any origin), as CodeMirror ChangeSet JSON over the text before (textChanges.ts);
-	 * `length` = text length after. Synchronous, inside the Yjs transaction's observer phase (DESIGN §d.3).
+ * `length` = text length after. Synchronous in the transaction's update event, with the actual opaque recovery bytes.
 	 */
-	onBoundText?(docId: DocId, changes: TextChanges, length: number, origin: BoundTextOrigin): void;
+	onBoundText?(docId: DocId, changes: TextChanges, length: number, origin: BoundTextOrigin, recovery: Uint8Array): void;
 	/**
 	 * A bound doc's open frame was taken for T_edit (everything applied so far is in it or in earlier frames).
 	 * The returned callback runs once that T_edit committed (true) or failed (false).

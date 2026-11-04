@@ -12,6 +12,27 @@ const T = (s: string) => Text.of(s.split("\n"));
 const ins = (len: number, at: number, s: string) => ChangeSet.of({ from: at, insert: s }, len);
 const del = (len: number, from: number, to: number) => ChangeSet.of({ from, to }, len);
 
+test("DocMirror retains opaque recovery bytes until their actual durable acknowledgement", () => {
+	const m = new DocMirror(0, T(""));
+	const first = new Uint8Array([1, 2]);
+	const second = new Uint8Array([3]);
+	m.apply(0, 1, ins(0, 0, "a"), 1);
+	m.rememberRecovery(1, first);
+	m.apply(1, 2, ins(1, 1, "b"), 2);
+	m.rememberRecovery(2, second);
+	assert.deepEqual(m.recoveryUpdates(), [first, second]);
+	assert.equal(m.recoveryBytes, 3);
+	m.markDurable(3); // no such version: cannot drop recovery
+	assert.equal(m.recoveryBytes, 3);
+	m.markDurable(1);
+	assert.deepEqual(m.recoveryUpdates(), [second]);
+	assert.equal(m.recoveryBytes, 1);
+	for (let v = 2; v < MIRROR_HISTORY + 10; v++) m.apply(v, v + 1, ins(v, v, "x"), v + 1);
+	m.markDurable(2); // its text rolled out, but its persisted bytes can still be released
+	assert.deepEqual(m.recoveryUpdates(), []);
+	assert.equal(m.recoveryBytes, 0);
+});
+
 /** An editor (text + what the client applies) and the pushes the client posts. */
 function client(initial: string) {
 	const ed = { text: T(initial) };

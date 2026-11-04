@@ -347,3 +347,37 @@ Replacement sequence: `yaos-worker-recovery-v2` →
 `yaos-combined-edit-v4`. The first two results use directories suffixed `-v2`;
 the switch/edit result directories retain their earlier names. Only the first
 queue runs apps; all successors wait for success. No release gate is claimed.
+
+The native-worker correction passed both public versions: six actual worker
+errors and command-palette replacements per version, all twelve faults hitting
+the durable-prefix race, zero oracle violations. The fresh old-build control
+created a false conflict at the first fault. Results:
+`worker-recovery-20261105-v2`, per-version validators included.
+
+An earlier window was then tested (20 ms after typing instead of 250 ms).
+`worker-uncommitted-20261105` reproduces another false conflict on `f9fd0d5d`:
+the confirmed replica has the prefix, but its durable version is still the old
+save. The worker dies before its 100 ms frame commit. All successor queues were
+stopped again. The failed app pair was inspected and stopped with `bench down`
+before stopping its service; its failure artifacts are intact.
+
+The current candidate journals the actual opaque CRDT update bytes alongside
+each confirmed body event on main until a durable acknowledgement. On worker
+replacement it replays and commits those updates before merging the editor,
+retaining original CRDT IDs rather than guessing from text prefixes. A cold
+`bound` state also carries a recovery snapshot if it is not known durable.
+Main still has no CRDT library, text diff, hash, or whole-file decode on this
+path. Protocol version is 5, with transferred recovery fields; copies preserve
+the original journal if the next worker dies during attachment. Total host
+journal bytes have a safety limit, with a terminal stop retaining the last
+applied state. This is a worker-crash journal, **not** the still-required local
+pre-overwrite undo store.
+
+Focused tests pass, including a confirmed/uncommitted native-trace regression,
+CRDT deletions, recovery-byte retention/pruning, transfer ownership, the byte
+limit, and the keystroke counter guard. Full typecheck, lint, dependency and
+clock guards, and production/worker smoke have passed for the candidate. The
+real pre-commit replay remains red until this new build proves otherwise;
+broader matrices and the 24-hour gate remain stopped. The replay is permanent
+as `test:obsidian-worker-uncommitted` and its validator requires actual
+non-durable-prefix hits, not merely a green exit.

@@ -20,7 +20,7 @@ import type { RelaySession } from "../../ports/relay";
 import { HandleManager } from "../body/handles";
 import { applyChanges, changesBaseLength, type TextChanges } from "../body/textChanges";
 import { Sender, sendRank } from "../body/sender";
-import { ORIGIN } from "../body/yjsCounters";
+import { encodeStateAsUpdate, ORIGIN } from "../body/yjsCounters";
 import { defaultPriority, Repo } from "../store/repo";
 import { dbName } from "../store/schema";
 import { recheckStored, releaseQuarantine } from "./quarantineRelease";
@@ -367,6 +367,24 @@ export class LogEngine {
 		h.doc.transact(() => fn(h.doc.getText("text")), ORIGIN.MERGE);
 		h.lastAccessMono = c.mono();
 		return h.builder.empty ? Promise.resolve() : c.docs.closeFrame(h);
+	}
+
+	/** Only at attachment: retain a snapshot if the initial bound state is not yet durable. Never per keystroke. */
+	boundRecovery(docId: DocId, force = false): Uint8Array | null {
+		if (!force && this.bodyDurable(docId)) return null;
+		const stream = this.boundStreams.get(docId);
+		const h = stream ? this.c.handles.peek(stream) : undefined;
+		if (!h) throw new Error(`doc not bound: ${docId}`);
+		return encodeStateAsUpdate(h.doc);
+	}
+
+	/** Main retained these opaque updates until durability. Original CRDT IDs make replay idempotent, including deletes. */
+	recoverBound(docId: DocId, updates: readonly Uint8Array[]): Promise<void> {
+		return this.editBound(docId, (text) => {
+			const doc = text.doc;
+			if (!doc) throw new Error(`doc not bound: ${docId}`);
+			for (const update of updates) Y.applyUpdate(doc, update, ORIGIN.MERGE);
+		});
 	}
 
 	/** The bound replica's text (O(N), worker only: attach, reload, save marks). */

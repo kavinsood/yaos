@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { DocId } from "../core/types";
 import { decodeUtf16, TEXT_CHUNK_UNITS } from "../protocol/utf16";
+import { MAX_RECOVERY_BYTES } from "./bodyClient";
 import { BindingManager } from "./binding";
 import { VirtualClock } from "../sim/clock";
 import { SimBodyEngine } from "../sim/bodyEngine";
@@ -9,7 +10,7 @@ import { simHashOracle } from "../sim/hash";
 import { SimVault } from "../sim/vault";
 import { SimWorkspace } from "../sim/workspace";
 
-function setup() {
+function setup(fatal: (message: string) => void = (message) => { throw new Error(message); }) {
 	const clock = new VirtualClock();
 	clock.onError = (e) => {
 		throw e;
@@ -18,7 +19,7 @@ function setup() {
 	const ws = new SimWorkspace({ clock, vault });
 	const engine = new SimBodyEngine(clock);
 	const notices: string[] = [];
-	const bm = new BindingManager({ workspace: ws, vault, clock, link: engine.link, notice: (_l, code) => notices.push(code) });
+	const bm = new BindingManager({ workspace: ws, vault, clock, link: engine.link, fatal, notice: (_l, code) => notices.push(code) });
 	engine.bm = bm;
 	vault.onEvent((e) => bm.onVaultEvent(e));
 	return { clock, vault, ws, engine, bm, notices };
@@ -66,6 +67,31 @@ test("a fatal stop rejects the quit wait instead of acknowledging uncommitted ed
 	await rejected;
 });
 
+test("the recovery limit stops the engine while retaining the confirmed tail for its replacement", async () => {
+	const failures: string[] = [];
+	const s = setup((message) => { failures.push(message); s.bm.stop(); });
+	const docId = file(s, "limit.md", "base");
+	s.bm.start();
+	const view = s.ws.openFile("limit.md")!;
+	await s.clock.advance(5);
+	const bytes = new Uint8Array(MAX_RECOVERY_BYTES + 1);
+	s.bm.onBody(docId, { t: "entry", from: 0, to: 1, changes: [4], length: 4, origin: "remote", author: null, recovery: bytes }, bytes.length);
+	assert.equal(failures.length, 1);
+	assert.match(failures[0]!, /waiting to be saved/);
+	assert.equal(s.bm.slotState(view.viewId), null);
+	const engine = new SimBodyEngine(s.clock);
+	engine.add("limit.md", "base");
+	const next = new BindingManager({ workspace: s.ws, vault: s.vault, clock: s.clock, link: engine.link, fatal: (message) => assert.fail(message), notice: () => undefined });
+	engine.bm = next;
+	next.start();
+	await s.clock.advance(5);
+	const attach = engine.posts.find((m) => m.t === "bodyAttach");
+	assert.ok(attach?.t === "bodyAttach");
+	assert.equal(attach.recovery[0]?.byteLength, bytes.byteLength);
+	assert.notEqual(attach.recovery[0]?.buffer, bytes.buffer, "the retained original is never transferred away");
+	next.stop();
+});
+
 test("a replacement manager carries the surviving editor's confirmed replica across an engine restart", async () => {
 	const s = setup();
 	file(s, "a.md", "hello");
@@ -78,7 +104,7 @@ test("a replacement manager carries the surviving editor's confirmed replica acr
 	s.bm.stop();
 	const engine = new SimBodyEngine(s.clock);
 	engine.add("a.md", "hello confirmed");
-	const replacement = new BindingManager({ workspace: s.ws, vault: s.vault, clock: s.clock, link: engine.link, notice: () => undefined });
+	const replacement = new BindingManager({ workspace: s.ws, vault: s.vault, clock: s.clock, link: engine.link, fatal: (message) => { throw new Error(message); }, notice: () => undefined });
 	engine.bm = replacement;
 	replacement.start();
 	await s.clock.advance(5);

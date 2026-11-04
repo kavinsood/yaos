@@ -83,6 +83,12 @@ export function transferablesOf(message: MainToEngine | EngineToMain): ArrayBuff
 		case "textChunk":
 			add(out, seen, message.bytes, "textChunk.bytes");
 			break;
+		case "bodyAttach":
+			message.recovery.forEach((bytes, i) => add(out, seen, bytes, `bodyAttach.recovery[${i}]`));
+			break;
+		case "body":
+			if ((message.event.t === "entry" || message.event.t === "bound") && message.event.recovery) add(out, seen, message.event.recovery, "body.event.recovery");
+			break;
 		case "hashRequest":
 			message.items.forEach((it, i) => add(out, seen, it.bytes, `hashRequest.items[${i}].bytes`));
 			break;

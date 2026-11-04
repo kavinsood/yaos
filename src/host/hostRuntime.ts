@@ -90,6 +90,7 @@ export class HostRuntime {
 			conflictLabel: () => deps.identity.deviceLabel,
 			tzOffsetMinutes: () => -new Date().getTimezoneOffset(),
 			notice: (level, code, message) => deps.ui.onNotice(level, code, message),
+			fatal: (message) => this.engine.fail(message),
 			link: {
 				post: (m) => void this.engine.post(m as Parameters<EngineHost["post"]>[0]), // binding posts events only
 				openDoc: (path, viewId) => this.engine.request({ t: "openDoc", path, viewId }),

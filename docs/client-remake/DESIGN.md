@@ -930,11 +930,16 @@ cold ──load──▶ resident ──bind──▶ bound
 
 - **No CRDT on main.** A bound note has exactly one `Y.Doc`, and it lives in the worker. Each open editor is a client
   of that replica in the @codemirror/collab model (split views of one file are two clients). Main holds only
-  CodeMirror values:
+  CodeMirror values and an opaque recovery journal:
   - the editor's own `Text`;
   - a `DocMirror` per bound doc: the replica's text at the last version main applied (immutable `Text`, O(change ·
     log N) per entry) and the text of the last durable version;
   - per view, its unconfirmed `ChangeSet`s (host/bodyClient.ts).
+  - per doc, opaque CRDT update bytes for confirmed versions not yet acknowledged durable. Main never imports
+    a CRDT library or interprets these bytes. Text delta and recovery bytes arrive together in the same `entry`,
+    after Yjs's update event. A durable acknowledgement releases the corresponding prefix even when its text
+    has rolled out of the 512-version text history. Across all docs, a 16 MiB journal limit stops the carrier
+    after retaining the last applied event; editors and recovery bytes survive that stop.
   - check-deps forbids `yjs`, `y-protocols`, `lib0` and `y-codemirror.next` anywhere under `src/host`. That covers
     direct, type-only, test and transitive imports (through core/ports/protocol), and it guards whole-document
     reads on main (§k.2).
@@ -957,14 +962,16 @@ cold ──load──▶ resident ──bind──▶ bound
     at the first bind and at a re-bind after a resync.
     - At a resync re-bind, main also uploads the resync base: the mirror's last durable text.
     - When an engine stops while its editors survive, main retains each view's last confirmed replica as an
-      immutable `Text` reference under a weak view key. A replacement manager uses it only for the same doc ID
-      and loaded path, then consumes it. This preserves ancestry across the user's engine restart without
-      replaying a confirmed prefix as fresh typing against an older disk save.
+      immutable `Text` reference and its uncommitted recovery bytes under a weak view key. A replacement manager
+      uses them only for the same doc ID and loaded path. `bodyAttach.recovery` transfers copies, retaining the
+      originals across another failure during attachment. The worker replays the original CRDT updates and
+      commits them before the text merge; existing IDs make replay idempotent and preserve deletions. An attaching
+      sibling has not applied the shared mirror yet, so it keeps its earlier ancestry until its own `bound` arrives.
     - At every bind of a dirty view, it also uploads the text Obsidian last saved (`saved`). A new engine (the
       user's restart after the engine died, §g.4) has no disk text for the doc; taking the editor's unsaved text
       for it would turn a sibling view's older disk text into an edit that reverts the unsaved one (sim seed 62,
       sim/device.test.ts).
-  - `bodyAttach{docId, viewId, editor, base, saved}` names the uploads. The user keeps typing meanwhile. Edits made
+  - `bodyAttach{docId, viewId, editor, base, saved, recovery}` names the uploads and opaque recovery tail. The user keeps typing meanwhile. Edits made
     after the upload stay in the view client as `pre`.
 - **Bind-time merge, in the worker** (boundBody.attach). If the upload differs from the replica's text, the worker
   separates live startup changes from the disk merge. With no uploaded ancestry, `saved` for a dirty startup
@@ -979,7 +986,10 @@ cold ──load──▶ resident ──bind──▶ bound
     host CodeMirror imports still use Obsidian's classes. A disk conflict preserves the full editor as its copy.
   - The result enters the replica as one MERGE transaction, which reaches the doc's other views as an entry.
   - The view gets `bound{viewId, attach, version, changes, length}`: the ChangeSet that turns its upload into the
-    replica's text at `version`. Main applies it behind `pre` (§d.3).
+    replica's text at `version`. Main applies it behind `pre` (§d.3). When this initial state is not known durable,
+    `bound.recovery` also carries an opaque snapshot, generated only at attachment, to cover a crash before the
+    attach merge commits. Failed frames retain this snapshot conservatively. It replaces the previous recovery
+    cache only after `bound` reaches main. Protocol version 5 marks these ownership-bearing fields `[T]`.
   - On a conflict, the worker writes the conflict copy itself (boundDisk: precondition `absent`, retried on I/O
     errors, notice `conflict-copy`).
   - **A conflict copy not yet written exists only in worker memory and is lost if the worker dies.** The sim device

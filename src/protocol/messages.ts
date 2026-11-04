@@ -23,7 +23,7 @@ import type { VaultEvent, VaultStat, WritePrecondition, WriteOutcome, RenameOutc
 import type { ProtocolError } from "./errors";
 import type { StatusSnapshot, DiagnosticsBundle, DeviceCheckMode, DeviceCheckReport } from "./status";
 
-export const PROTOCOL_VERSION = 4;
+export const PROTOCOL_VERSION = 5;
 
 export type RequestId = number;
 
@@ -138,8 +138,10 @@ export type BodyChanges = readonly (number | readonly [number, ...string[]])[];
  *  - entry: the replica went from version `from` to `to` = from + 1 by `changes`. `author` is the view whose
  *    bodyPush it is (that view confirms instead of applying); null for remote / provisional / merge changes.
  *    `length` = replica length after (UTF-16 units): an O(1) divergence check on main.
+ *    `recovery` [T] is the actual opaque CRDT update, retained on main until a durable acknowledgement.
  *  - bound: the bodyAttach of view `viewId` whose editor upload is `attach` was merged at `version`: `changes`
  *    turn the uploaded editor text into the replica text (length `length`). Events before it are inside for that view.
+ *    `recovery` [T] is an initial snapshot only when that state is not yet durable; null otherwise.
  *  - reject: the bodyPush `seq` of `viewId` did not fit (an older base, or chained after a push that is not the
  *    newest change); every entry it missed is before it.
  *  - durable: every change up to `version` is in committed storage (the restart merge base, §d.3).
@@ -147,8 +149,8 @@ export type BodyChanges = readonly (number | readonly [number, ...string[]])[];
  *    replica differs from the reloaded text, so the view should save.
  */
 export type BodyEvent =
-	| { readonly t: "entry"; readonly from: number; readonly to: number; readonly changes: BodyChanges; readonly length: number; readonly origin: DocUpdateOrigin; readonly author: { readonly viewId: number; readonly seq: number } | null }
-	| { readonly t: "bound"; readonly viewId: number; readonly attach: number; readonly version: number; readonly changes: BodyChanges; readonly length: number }
+	| { readonly t: "entry"; readonly from: number; readonly to: number; readonly changes: BodyChanges; readonly length: number; readonly origin: DocUpdateOrigin; readonly author: { readonly viewId: number; readonly seq: number } | null; readonly recovery: Uint8Array | null }
+	| { readonly t: "bound"; readonly viewId: number; readonly attach: number; readonly version: number; readonly changes: BodyChanges; readonly length: number; readonly recovery: Uint8Array | null }
 	| { readonly t: "reject"; readonly viewId: number; readonly seq: number; readonly version: number }
 	| { readonly t: "durable"; readonly version: number }
 	| { readonly t: "reloaded"; readonly viewId: number; readonly reload: number; readonly save: boolean };
@@ -295,7 +297,7 @@ export type MainToEngine =
 	 * null = the engine's synced base. `saved` = uploaded TextFileView.lastSavedData when the editor had unsaved
 	 * edits, null = the editor text is what Obsidian loaded (the reload merge base).
 	 */
-	| { readonly t: "bodyAttach"; readonly docId: DocId; readonly viewId: number; readonly editor: number; readonly base: number | null; readonly saved: number | null }
+	| { readonly t: "bodyAttach"; readonly docId: DocId; readonly viewId: number; readonly editor: number; readonly base: number | null; readonly saved: number | null; readonly recovery: readonly Uint8Array[] }
 	/**
 	 * Editor changes of view `viewId`, coalesced <= 16 ms; answered by an entry or a reject. `after` = null: against
 	 * replica version `base`; else chained: against the replica right after this view's push `after`, applied only

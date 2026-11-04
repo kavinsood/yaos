@@ -103,7 +103,7 @@ async function attachAfterQuit(storedBase: string | null, replica: string, edito
 	const runtime = {
 		rec: { ctx: { synced: () => ({ hasBase: storedBase !== null }), store: { loadBase: () => Promise.resolve(storedBase) } } },
 		log: {
-			boundText: () => text.toString(), boundFrozen: () => false, bodyDurable: () => false,
+			boundText: () => text.toString(), boundFrozen: () => false, bodyDurable: () => false, boundRecovery: () => null,
 			editBound: (_docId: DocId, edit: (t: Y.Text) => void) => {
 				const before = text.toString();
 				edit(text);
@@ -122,7 +122,7 @@ async function attachAfterQuit(storedBase: string | null, replica: string, edito
 	upload(2, saved);
 	if (carriedBase !== null) upload(3, carriedBase);
 	try {
-		await body.attach({ t: "bodyAttach", docId: DOC, viewId: 1, editor: 1, base: carriedBase === null ? null : 3, saved: 2 });
+		await body.attach({ t: "bodyAttach", docId: DOC, viewId: 1, editor: 1, base: carriedBase === null ? null : 3, saved: 2, recovery: [] });
 		assert.deepEqual(errors, []);
 		assert.ok(bound.get(DOC)?.attached.has(1));
 		return { text: text.toString(), copies };

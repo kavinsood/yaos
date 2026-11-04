@@ -111,7 +111,7 @@ export class SimBodyEngine {
 		const from = d.version++;
 		d.text = c.apply(d.text);
 		d.lastAuthor = author;
-		this.emit(d, { t: "entry", from, to: d.version, changes: c.toJSON() as BodyChanges, length: d.text.length, origin, author });
+		this.emit(d, { t: "entry", from, to: d.version, changes: c.toJSON() as BodyChanges, length: d.text.length, origin, author, recovery: null });
 	}
 
 	private take(id: number | null): string | null {
@@ -166,7 +166,7 @@ export class SimBodyEngine {
 		}
 		d.attached.add(m.viewId);
 		const changes = editor === target ? (editor.length > 0 ? [editor.length] : []) : editsToChanges(minimalDiff(editor, target), editor.length);
-		this.emit(d, { t: "bound", viewId: m.viewId, attach: m.editor, version: d.version, changes, length: target.length });
+		this.emit(d, { t: "bound", viewId: m.viewId, attach: m.editor, version: d.version, changes, length: target.length, recovery: null });
 		if (d.diskText === null) d.diskText = saved ?? editor;
 	}
 

@@ -26,6 +26,7 @@
 		"test:client": "node scripts/client-test.mjs",
 		"test:obsidian-oracle": "node --test e2e/obsidian/oracle.test.mjs",
 		"test:obsidian-worker-recovery": "node e2e/obsidian/exp-fileops.mjs --profile disrupt --seed 91 --vault-seed 1 --replay e2e/obsidian/replays/worker-recovery.json",
+		"test:obsidian-worker-uncommitted": "node e2e/obsidian/exp-fileops.mjs --profile disrupt --seed 91 --vault-seed 1 --replay e2e/obsidian/replays/worker-uncommitted.json",
 		"test:obsidian-relaunch": "node e2e/obsidian/exp-fileops.mjs --profile disrupt --seed 90 --vault-seed 1 --replay e2e/obsidian/replays/rapid-quit.json",
 		"test:obsidian-relaunch-fast": "node e2e/obsidian/exp-fileops.mjs --profile disrupt --seed 90 --vault-seed 1 --replay e2e/obsidian/replays/rapid-quit-fast.json",
 		"test:sim": "node scripts/sim-test.mjs",

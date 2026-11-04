@@ -98,16 +98,22 @@ export class DocRuntime {
 	}
 
 	private attach(h: Handle): void {
+		let changed: { changes: ReturnType<typeof deltaToChanges>; length: number; origin: BoundTextOrigin } | null = null;
 		if (h.cls === "body") {
 			const ytext = h.doc.getText("text");
 			ytext.observe((ev, tr) => {
 				const opts = this.c.opts;
 				if (h.bound === 0 || !opts.onBoundText) return;
 				// ev.delta walks the text's items (yjs 13.6.29 src/types/YText.js:655-839): worker-side cost, main gets O(change) JSON.
-				opts.onBoundText(h.docId, deltaToChanges(ev.delta, ytext.length), ytext.length, boundOrigin(tr.origin));
+				changed = { changes: deltaToChanges(ev.delta, ytext.length), length: ytext.length, origin: boundOrigin(tr.origin) };
 			});
 		}
 		h.doc.on("update", (u: Uint8Array, origin: unknown) => {
+			// Yjs emits the update after text observers. Send the text delta and its actual CRDT update together,
+			// so a main-thread confirmation can never arrive without the bytes needed after a worker crash.
+			const text = changed;
+			changed = null;
+			if (text) this.c.opts.onBoundText?.(h.docId, text.changes, text.length, text.origin, u);
 			if (origin === ORIGIN.MERGE) {
 				if (h.builder.push(u, this.c.mono())) void this.closeFrame(h);
 				else this.armBuilder(h);

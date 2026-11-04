@@ -345,6 +345,9 @@ export class EngineHost {
 		this.fatal(protocolError("internal", message, false));
 	}
 
+	/** A host-side safety bound failed; stop the carrier through the same terminal path as a worker failure. */
+	fail(message: string): void { this.fatal(protocolError("internal", message, false)); }
+
 	private fatal(error: ProtocolError): void {
 		if (this.stopped) return;
 		this.stopped = true;

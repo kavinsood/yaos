@@ -78,7 +78,7 @@ export interface BoundDocsDeps {
 }
 
 export function eventWeight(e: BodyEvent): number {
-	if (e.t === "entry" || e.t === "bound") return 48 + 2 * changesInsertedLength(e.changes);
+	if (e.t === "entry" || e.t === "bound") return 48 + 2 * changesInsertedLength(e.changes) + (e.recovery?.byteLength ?? 0);
 	return 24;
 }
 
@@ -157,7 +157,7 @@ export class BoundDocs {
 	}
 
 	/** onBoundText: the replica of a bound doc changed. Runs inside the Yjs transaction (observer phase). */
-	onText(docId: DocId, changes: BodyChanges, length: number, origin: DocUpdateOrigin, text: () => string | null): void {
+	onText(docId: DocId, changes: BodyChanges, length: number, origin: DocUpdateOrigin, text: () => string | null, recovery: Uint8Array | null = null): void {
 		const b = this.byId.get(docId);
 		if (!b) return;
 		const from = b.version++;
@@ -175,7 +175,7 @@ export class BoundDocs {
 				if (b.recent.length > RECENT_TEXTS) b.recent.shift();
 			}
 		}
-		this.queue(b, { t: "entry", from, to: b.version, changes, length, origin, author });
+		this.queue(b, { t: "entry", from, to: b.version, changes, length, origin, author, recovery: recovery?.slice() ?? null });
 		// Remote rows are stored before they are applied: with no own change pending, this version is committed.
 		if ((origin === "remote" || origin === "provisional") && this.deps.durableNow(docId)) this.markDurable(b, b.version);
 	}
@@ -212,7 +212,8 @@ export class BoundDocs {
 			q.weight += weight;
 		}
 		if (event.t === "reject") this.stats.rejects++;
-		if (q.weight > 4 * this.deps.window()) {
+		// A bind cannot be split. As in pump(), permit one large initial state with nothing queued behind it.
+		if (q.weight > 4 * this.deps.window() && !(q.events.length === 1 && event.t === "bound")) {
 			this.resync(b);
 			return;
 		}

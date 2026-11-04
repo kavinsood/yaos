@@ -4,8 +4,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-const [negativeDir, candidateDir] = process.argv.slice(2);
+const [negativeDir, candidateDir, mode = "durable"] = process.argv.slice(2);
 if (!negativeDir || !candidateDir) throw new Error("negative and candidate result directories required");
+assert.ok(["durable", "uncommitted"].includes(mode));
 const read = (dir) => JSON.parse(readFileSync(join(dir, "result.json"), "utf8"));
 const negative = read(negativeDir), candidate = read(candidateDir);
 assert.equal(negative.harnessError, null, "negative control must reach the oracle");
@@ -16,8 +17,9 @@ assert.deepEqual(candidate.violations, []);
 assert.equal(candidate.coverage["workerCrash.detected"], 6, "six actual native worker failures detected");
 assert.equal(candidate.coverage["engineRestart.replaced"], 6, "six replacements through the command palette");
 const riskyIn = (dir) => readFileSync(join(dir, "worker-crash.ndjson"), "utf8").trim().split("\n").filter(Boolean).map(JSON.parse)
-	.filter((s) => s.pending && typeof s.replica === "string" && s.durable === s.replica && typeof s.saved === "string" && s.editor.startsWith(s.replica) && s.replica.startsWith(s.saved) && s.saved.length < s.replica.length && s.replica.length < s.editor.length);
+	.filter((s) => s.pending && typeof s.replica === "string" && typeof s.saved === "string" && s.editor.startsWith(s.replica) && s.replica.startsWith(s.saved) && s.saved.length < s.replica.length && s.replica.length < s.editor.length
+		&& (mode === "durable" ? s.durable === s.replica : typeof s.durable === "string" && s.replica.startsWith(s.durable) && s.durable.length < s.replica.length));
 assert.ok(riskyIn(negativeDir).length >= 1, "the negative control must hit the partially confirmed editor");
 const risky = riskyIn(candidateDir);
 assert.ok(risky.length >= 4, `only ${risky.length} faults caught saved < confirmed replica < dirty editor`);
-console.log(JSON.stringify({ negativeControlCaught: true, nativeWorkerFailures: 6, replacements: 6, riskyFaults: risky.length, violations: 0 }, null, 2));
+console.log(JSON.stringify({ negativeControlCaught: true, mode, nativeWorkerFailures: 6, replacements: 6, riskyFaults: risky.length, violations: 0 }, null, 2));

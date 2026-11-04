@@ -92,6 +92,10 @@ export class BoundBody {
 		const rt = this.deps.runtime();
 		const b = this.deps.bound.get(m.docId);
 		if (!rt || !b || !b.views.has(m.viewId) || editor === null) return; // the view went away or re-opens
+		if (m.recovery.length) {
+			await rt.log.recoverBound(m.docId, m.recovery);
+			if (this.deps.runtime() !== rt || this.deps.bound.get(m.docId) !== b || !b.views.has(m.viewId)) return;
+		}
 		let base = uploaded ?? b.diskText;
 		if (base === null && rt.rec.ctx.synced(m.docId)?.hasBase) {
 			base = await rt.rec.ctx.store.loadBase(m.docId).catch(() => null);
@@ -126,7 +130,7 @@ export class BoundBody {
 		}
 		b.attached.add(m.viewId);
 		const changes = editor === target ? (editor.length > 0 ? [editor.length] : []) : editsToChanges(minimalDiff(editor, target), editor.length);
-		this.deps.bound.queue(b, { t: "bound", viewId: m.viewId, attach: m.editor, version: b.version, changes, length: target.length });
+		this.deps.bound.queue(b, { t: "bound", viewId: m.viewId, attach: m.editor, version: b.version, changes, length: target.length, recovery: rt.log.boundRecovery(m.docId, b.frameFailed) });
 		if (b.diskText === null) b.diskText = saved ?? editor;
 		// The view's restart merge base starts here when nothing is pending.
 		if (rt.log.bodyDurable(m.docId) && !b.frameFailed) {

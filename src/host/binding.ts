@@ -26,11 +26,11 @@ import type { EditorBinding, EditorViewRef, ViewEvent, WorkspacePort } from "../
 import type { VaultPort } from "../ports/vault";
 import type { BindInfo, BodyChanges, BodyEvent, EngineResultValue, MainToEngine } from "../protocol/messages";
 import { encodeUtf16, TEXT_CHUNK_UNITS } from "../protocol/utf16";
-import { DocMirror, ViewClient } from "./bodyClient";
+import { DocMirror, MAX_RECOVERY_BYTES, ViewClient } from "./bodyClient";
 
 /** An engine restart keeps the actual editors. Their last confirmed replica is still their merge ancestry;
  * forgetting it and using an older disk save can apply already confirmed typing twice. Weak keys die with views. */
-const restartBases = new WeakMap<EditorViewRef, { docId: DocId; path: VaultPath; text: Text }>();
+const restartBases = new WeakMap<EditorViewRef, { docId: DocId; path: VaultPath; text: Text; recovery: readonly Uint8Array[] }>();
 
 export interface BindingLink {
 	/** Post to the engine (the host handles [T] ownership). */
@@ -53,6 +53,7 @@ export interface BindingDeps {
 	readonly clock: ClockPort;
 	readonly link: BindingLink;
 	readonly notice: (level: "info" | "warn" | "error", code: string, message: string) => void;
+	readonly fatal: (message: string) => void;
 }
 
 type SlotState = "idle" | "opening" | "attaching" | "bound" | "waiting";
@@ -60,6 +61,7 @@ type SlotState = "idle" | "opening" | "attaching" | "bound" | "waiting";
 interface BoundDoc {
 	readonly docId: DocId;
 	mirror: DocMirror | null;
+	accountedRecovery: number;
 	readonly slots: Set<ViewSlot>;
 }
 
@@ -130,6 +132,7 @@ export class BindingManager {
 	private readonly settleWaiters = new Set<() => void>();
 	private readonly slots = new Map<number, ViewSlot>();
 	private readonly docs = new Map<DocId, BoundDoc>();
+	private recoveryBytes = 0;
 	/** Merge base for the next binds of a doc after a resync (until every view of it is bound). */
 	private readonly bases = new Map<DocId, Text>();
 	private running = false;
@@ -161,7 +164,8 @@ export class BindingManager {
 		for (const slot of [...this.slots.values()]) {
 			const mirror = slot.doc?.mirror;
 			const path = slot.view.path;
-			if (slot.doc && mirror && path !== null) restartBases.set(slot.view, { docId: slot.doc.docId, path, text: mirror.text });
+			// An attaching sibling has not applied this shared mirror yet: retain its previous ancestry instead.
+			if (slot.state === "bound" && slot.doc && mirror && path !== null) restartBases.set(slot.view, { docId: slot.doc.docId, path, text: mirror.text, recovery: mirror.recoveryUpdates() });
 			this.unbindSlot(slot);
 			void this.settleHeld(slot);
 		}
@@ -239,6 +243,12 @@ export class BindingManager {
 		if (!doc) return;
 		try {
 			this.applyBody(doc, event);
+			if (this.docs.get(docId) === doc) {
+				const bytes = doc.mirror?.recoveryBytes ?? 0;
+				this.recoveryBytes += bytes - doc.accountedRecovery;
+				doc.accountedRecovery = bytes;
+				if (this.recoveryBytes > MAX_RECOVERY_BYTES) this.deps.fatal("too many edits are waiting to be saved. Your edits remain in the editor.");
+			}
 		} catch {
 			// A change set that does not fit (RangeError from ChangeSet.fromJSON / map / apply): out of sync.
 			this.resync(doc, doc.mirror?.durable ?? null);
@@ -254,6 +264,7 @@ export class BindingManager {
 				if (!m) return;
 				const f = ChangeSet.fromJSON(event.changes);
 				if (!m.apply(event.from, event.to, f, event.length)) return this.resync(doc, m.durable);
+				m.rememberRecovery(event.to, event.recovery);
 				this.stats.entries++;
 				for (const s of [...doc.slots]) {
 					if (s.state !== "bound" || !s.client) continue;
@@ -297,8 +308,10 @@ export class BindingManager {
 		if (!m || m.version !== event.version || m.text.length !== event.length) {
 			// The mirror missed entries (no view was attached): this view's result is the replica now.
 			doc.mirror = new DocMirror(event.version, target);
+			doc.mirror.rememberRecovery(event.version, event.recovery);
 			for (const o of [...doc.slots]) if (o !== s && o.state === "bound") this.rebind(o, null);
 		}
+		restartBases.delete(s.view); // the new mirror now has either durable state or its own recovery bytes
 		s.attachDoc = null;
 		s.state = "bound";
 		this.stats.bounds++;
@@ -588,7 +601,7 @@ export class BindingManager {
 	private async attach(slot: ViewSlot, info: BindInfo, seq: number, path: VaultPath): Promise<void> {
 		const view = slot.view;
 		let doc = this.docs.get(info.docId);
-		if (!doc) this.docs.set(info.docId, (doc = { docId: info.docId, mirror: null, slots: new Set() }));
+		if (!doc) this.docs.set(info.docId, (doc = { docId: info.docId, mirror: null, accountedRecovery: 0, slots: new Set() }));
 		const client = new ViewClient({
 			push: (pushSeq, base, after, changes) => {
 				this.stats.pushes++;
@@ -601,7 +614,7 @@ export class BindingManager {
 			binding = view.bind({ onLocal: (c) => this.onLocal(slot, c), onReset: () => this.onReset(slot), onSaveRead: () => this.onSaveRead(slot) }, path);
 		} catch {
 			this.deps.link.post({ t: "closeDoc", docId: info.docId, viewId: slot.viewId });
-			if (doc.slots.size === 0) this.docs.delete(info.docId);
+			if (doc.slots.size === 0) this.dropDoc(doc);
 			this.idle(slot, "idle");
 			return;
 		}
@@ -611,7 +624,6 @@ export class BindingManager {
 		const editor = binding.doc();
 		slot.attachDoc = editor;
 		const previous = restartBases.get(view);
-		restartBases.delete(view);
 		const restartBase = previous?.docId === info.docId && this.samePath(previous.path, path) ? previous.text : null;
 		const base = this.bases.get(info.docId) ?? slot.held?.carry ?? restartBase;
 		// Every bind of a dirty view says what is on disk: after an engine restart the engine has no disk text for
@@ -625,7 +637,9 @@ export class BindingManager {
 		if (!alive() || editorId === null || (base !== null && baseId === null) || (saved !== null && savedId === null)) return;
 		slot.attachId = editorId;
 		slot.attachPosted = true;
-		this.deps.link.post({ t: "bodyAttach", docId: info.docId, viewId: slot.viewId, editor: editorId, base: baseId, saved: savedId });
+		// Transfer copies: the original journal survives another worker failure during attachment.
+		const recovery = restartBase !== null ? previous!.recovery.map((bytes) => bytes.slice()) : [];
+		this.deps.link.post({ t: "bodyAttach", docId: info.docId, viewId: slot.viewId, editor: editorId, base: baseId, saved: savedId, recovery });
 		if (slot.reloadText !== null) this.sendReload(slot, slot.reloadText);
 	}
 
@@ -762,7 +776,12 @@ export class BindingManager {
 		if (!doc) return;
 		doc.slots.delete(slot);
 		if (this.running) this.deps.link.post({ t: "closeDoc", docId: doc.docId, viewId: slot.viewId });
-		if (doc.slots.size === 0) this.docs.delete(doc.docId);
+		if (doc.slots.size === 0) this.dropDoc(doc);
+	}
+
+	private dropDoc(doc: BoundDoc): void {
+		this.recoveryBytes -= doc.accountedRecovery;
+		this.docs.delete(doc.docId);
 	}
 
 	/** Re-open one view (its binding is void or out of sync); `base` = merge base for its bind. */

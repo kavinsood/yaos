@@ -33,7 +33,7 @@ function world(seed: number) {
 	const ws = new SimWorkspace({ clock, vault });
 	const engine = new SimBodyEngine(clock);
 	engine.delay = () => (rng.int(5) === 0 ? rng.int(300) : rng.int(25));
-	const bm = new BindingManager({ workspace: ws, vault, clock, link: engine.link, notice: () => undefined });
+	const bm = new BindingManager({ workspace: ws, vault, clock, link: engine.link, fatal: (message) => { throw new Error(message); }, notice: () => undefined });
 	engine.bm = bm;
 	vault.onEvent((e) => bm.onVaultEvent(e));
 	vault.userWrite(PATH, INITIAL);

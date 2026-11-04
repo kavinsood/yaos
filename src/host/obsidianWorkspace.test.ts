@@ -468,7 +468,7 @@ function boundWorld(files: Record<string, string>, open: string) {
 	const engine = new SimBodyEngine(clock);
 	for (const [p, t] of Object.entries(files)) engine.add(p, t);
 	const vault = { caseInsensitive: false };
-	const bm = new BindingManager({ workspace: new ObsidianWorkspace(ws, fakeEditors([]), (fn) => void clock.setTimer(50, fn)), vault, clock, link: engine.link, notice: () => undefined });
+	const bm = new BindingManager({ workspace: new ObsidianWorkspace(ws, fakeEditors([]), (fn) => void clock.setTimer(50, fn)), vault, clock, link: engine.link, fatal: (message) => { throw new Error(message); }, notice: () => undefined });
 	engine.bm = bm;
 	bm.start();
 	v.writeDelay = () => clock.advance(50);
@@ -571,7 +571,7 @@ test("binding over this adapter: a stray view closed (or switched) while its sav
 				return { ok: true as const } as never;
 			},
 		};
-		const bm = new BindingManager({ workspace: new ObsidianWorkspace(ws, fakeEditors([]), (fn) => void clock.setTimer(50, fn)), vault, clock, link: engine.link, notice: () => undefined });
+		const bm = new BindingManager({ workspace: new ObsidianWorkspace(ws, fakeEditors([]), (fn) => void clock.setTimer(50, fn)), vault, clock, link: engine.link, fatal: (message) => { throw new Error(message); }, notice: () => undefined });
 		engine.bm = bm;
 		bm.start();
 		await clock.advance(50);

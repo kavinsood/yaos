@@ -329,6 +329,12 @@ async function engineRestart(w, d) {
 	await d.front();
 	await d.o.palette("YAOS: Restart sync engine");
 	await waitFor(() => d.ev(`(() => { const r = app.plugins.plugins.yaos?.controller?.runtime; return !!r && r !== window.__yaosObservedRuntime && r.engine.isReady; })()`), { timeoutMs: 90_000, what: "replacement sync engine ready" });
+	await waitFor(() => d.ev(`(() => {
+		const r = app.plugins.plugins.yaos.controller.runtime;
+		const v = app.workspace.getMostRecentLeaf()?.view;
+		const s = [...r.bindings.slots.values()].find(s => s.view.view === v);
+		return s?.state === "bound" && !s.client.pending;
+	})()`), { timeoutMs: 30_000, what: "replacement engine has acknowledged the surviving editor" });
 	await d.ev('delete window.__yaosObservedRuntime; window.__yt?.rec("trace.session", { reason: "engine-restart" })');
 	w.cover("engineRestart.replaced");
 }

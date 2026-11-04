@@ -130,6 +130,29 @@ test("engine killed mid-typing: the runtime stops, the editor keeps every keystr
 	assert.ok([...a.vault.snapshot().values()].includes(want), "every keystroke is on A's disk");
 });
 
+test("confirmed but uncommitted typing survives worker death without a false conflict (real native-worker trace)", async () => {
+	const { clock, devs } = world();
+	const a = dev(devs, 0), b = dev(devs, 1);
+	a.vault.userWrite("a.md", "start");
+	await boot(clock, devs);
+	await clock.advance(2_000);
+	const view = a.workspace.openFile("a.md")!;
+	await clock.advance(500);
+	view.edit(5, 0, " one");
+	await clock.advance(20); // confirmed on main, before the 100 ms frame commit
+	assert.equal(a.runtime.bindings.mirrorText([...a.vrt!.engine.bound.byId.keys()][0]!)?.toString(), "start one");
+	assert.equal(a.vault.textOf("a.md"), "start");
+	view.edit(9, 0, " two");
+	a.crashEngine();
+	view.edit(13, 0, " three");
+	await clock.advance(10_000);
+	const want = "start one two three";
+	assert.equal(view.getText(), want);
+	assert.equal(a.vault.textOf("a.md"), want);
+	assert.equal(b.vault.textOf("a.md"), want);
+	for (const d of [a, b]) assert.deepEqual([...d.vault.snapshot().keys()], ["a.md"], "no false conflict copy");
+});
+
 test("engine dies with a dirty view, then a second view loads the older disk text during the restart: the edit survives (sim seed 62)", async () => {
 	const { clock, devs } = world();
 	const a = dev(devs, 0);
@@ -158,6 +181,28 @@ test("engine dies with a dirty view, then a second view loads the older disk tex
 	assert.equal(va.getText(), want);
 	assert.equal(vb.getText(), want);
 	assert.equal(b.vault.textOf("a.md"), want);
+});
+
+test("uncommitted CRDT deletions survive worker death without resurrecting the deleted text", async () => {
+	const { clock, devs } = world();
+	const a = dev(devs, 0), b = dev(devs, 1);
+	a.vault.userWrite("a.md", "start [Z]\n");
+	await boot(clock, devs);
+	await clock.advance(2_000);
+	const view = a.workspace.openFile("a.md")!;
+	await clock.advance(500);
+	view.edit(6, 0, "[A] ");
+	await clock.advance(20);
+	view.edit(10, 3, "");
+	await clock.advance(20);
+	assert.equal(a.vault.textOf("a.md"), "start [Z]\n");
+	a.crashEngine();
+	await clock.advance(10_000);
+	for (const d of [a, b]) {
+		assert.equal(d.vault.textOf("a.md"), "start [A] \n");
+		assert.deepEqual([...d.vault.snapshot().keys()], ["a.md"]);
+	}
+	assert.equal(view.getText(), "start [A] \n");
 });
 
 test("worker storage failure stops the runtime: storage-lost fatal, one engine, no fallback (OR-1)", async () => {

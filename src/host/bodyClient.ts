@@ -22,9 +22,13 @@ import type { ChangeSet, Text } from "@codemirror/state";
 
 /** Non-durable versions kept for the resync base (beyond it the base is an older durable text: safe, coarser). */
 export const MIRROR_HISTORY = 512;
+/** A stalled storage backend must not make the main-thread recovery tail grow indefinitely. */
+export const MAX_RECOVERY_BYTES = 16 * 1024 * 1024;
 
 export class DocMirror {
 	private readonly history: { version: number; text: Text }[] = [];
+	private readonly recovery = new Map<number, Uint8Array>();
+	recoveryBytes = 0;
 	/** Replica text at the last version reported durable (null until the first durable event). */
 	durable: Text | null = null;
 
@@ -48,10 +52,25 @@ export class DocMirror {
 	}
 
 	markDurable(version: number): void {
+		if (!Number.isSafeInteger(version) || version < 0 || version > this.version) return;
 		while (this.history.length > 1 && (this.history[0]?.version ?? version) < version) this.history.shift();
 		const h = this.history[0];
-		if (h && h.version === version) this.durable = h.text;
+		if (h && h.version === version) {
+			this.durable = h.text;
+		}
+		// The text history may have rolled past this version; the committed opaque prefix is still safe to drop.
+		for (const [v, bytes] of this.recovery) if (v <= version) { this.recovery.delete(v); this.recoveryBytes -= bytes.byteLength; }
 	}
+
+	/** Bytes remain opaque on main. No CRDT, hashing, decoding, or full-text inference. */
+	rememberRecovery(version: number, bytes: Uint8Array | null): void {
+		if (bytes === null) return;
+		this.recoveryBytes -= this.recovery.get(version)?.byteLength ?? 0;
+		this.recovery.set(version, bytes);
+		this.recoveryBytes += bytes.byteLength;
+	}
+
+	recoveryUpdates(): readonly Uint8Array[] { return [...this.recovery.values()]; }
 }
 
 export interface ClientSink {
