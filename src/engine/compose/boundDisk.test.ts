@@ -19,7 +19,7 @@ async function savedOnQuit(diskText = "old new") {
 	b.diskText = "old";
 	const rt = { rec: w.r, log: { bodyDurable: () => true } };
 	const disk = new BoundDisk({ bound, runtime: () => rt as never, post: () => undefined, clock: () => w.clock, disposed: () => false });
-	return { w, id, b, rt, disk };
+	return { w, id, b, rt, disk, bound };
 }
 
 test("quit checkpoint records the verified save as the recovery base", async () => {
@@ -34,6 +34,14 @@ test("a failed frame cannot advance the recovery base past durable text", async 
 	b.frameFailed = true;
 	await assert.rejects(disk.checkpointSaved(rt as never, b), /not durable/);
 	assert.equal(await w.r.ctx.store.loadBase(id), "old");
+});
+
+test("a view detached during closing still checkpoints its verified save", async () => {
+	const { w, id, b, rt, disk, bound } = await savedOnQuit();
+	bound.remove(id, 1);
+	await disk.checkpointSaved(rt as never, b);
+	assert.equal(await w.r.ctx.store.loadBase(id), "old new");
+	assert.equal(w.r.ctx.local.get(w.r.ctx.pk("n.md"))?.bound, false);
 });
 
 test("a verified older save records its disk base without claiming the newer replica was saved", async () => {
