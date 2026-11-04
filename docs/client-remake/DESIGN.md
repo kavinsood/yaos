@@ -963,9 +963,14 @@ cold ──load──▶ resident ──bind──▶ bound
   - `bodyAttach{docId, viewId, editor, base, saved}` names the uploads. The user keeps typing meanwhile. Edits made
     after the upload stay in the view client as `pre`.
 - **Bind-time merge, in the worker** (boundBody.attach). If the upload differs from the replica's text, the worker
-  runs `merge(base, disk = upload, crdt = replica)` with the one merge engine (§f.3).
-  - `base` is the upload itself when the replica has already absorbed it (its last disk text or a save candidate).
-    Otherwise it is the uploaded resync base, the doc's last disk text, or the persisted synced base, in that order.
+  separates live editor changes from the disk merge. The uploaded resync base, or `saved` for a dirty startup
+  view, identifies the snapshot before those live changes. Without either, the editor upload is the disk side.
+  - The disk snapshot is merged with the replica using the one merge engine (§f.3). Its base is the snapshot
+    itself when already absorbed (last disk text or a save candidate), otherwise the uploaded resync base,
+    the doc's last disk text, or the persisted synced base, in that order.
+  - After a successful disk merge, changes from that snapshot to the dirty editor are mapped over the result
+    with the same ChangeSet ordering as ViewClient. The pure ChangeSet/Text primitives are bundled in the worker;
+    host CodeMirror imports still use Obsidian's classes. A disk conflict preserves the full editor as its copy.
   - The result enters the replica as one MERGE transaction, which reaches the doc's other views as an entry.
   - The view gets `bound{viewId, attach, version, changes, length}`: the ChangeSet that turns its upload into the
     replica's text at `version`. Main applies it behind `pre` (§d.3).

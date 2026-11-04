@@ -1,0 +1,95 @@
+[
+ {
+  "op": "rapidQuit",
+  "steps": [
+   [
+    {
+     "dev": "a",
+     "op": "open",
+     "path": "buffer/relay/training version.md",
+     "via": "explorer"
+    }
+   ],
+   [
+    {
+     "dev": "a",
+     "op": "type",
+     "path": "buffer/relay/training version.md",
+     "text": " zq-start"
+    }
+   ],
+   [
+    {
+     "dev": "a",
+     "op": "restart",
+     "how": "quit",
+     "typed": {
+      "path": "buffer/relay/training version.md",
+      "text": " zq0xburst"
+     },
+     "gap": 0
+    }
+   ],
+   [
+    {
+     "dev": "a",
+     "op": "restart",
+     "how": "quit",
+     "typed": {
+      "path": "buffer/relay/training version.md",
+      "text": " zq1xburst"
+     },
+     "gap": 0
+    }
+   ],
+   [
+    {
+     "dev": "a",
+     "op": "restart",
+     "how": "quit",
+     "typed": {
+      "path": "buffer/relay/training version.md",
+      "text": " zq2xburst"
+     },
+     "gap": 0
+    }
+   ],
+   [
+    {
+     "dev": "a",
+     "op": "restart",
+     "how": "quit",
+     "typed": {
+      "path": "buffer/relay/training version.md",
+      "text": " zq3xburst"
+     },
+     "gap": 0
+    }
+   ],
+   [
+    {
+     "dev": "a",
+     "op": "restart",
+     "how": "quit",
+     "typed": {
+      "path": "buffer/relay/training version.md",
+      "text": " zq4xburst"
+     },
+     "gap": 0
+    }
+   ],
+   [
+    {
+     "dev": "a",
+     "op": "restart",
+     "how": "quit",
+     "typed": {
+      "path": "buffer/relay/training version.md",
+      "text": " zq5xburst"
+     },
+     "gap": 0
+    }
+   ]
+  ]
+ }
+]
