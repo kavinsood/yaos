@@ -36,6 +36,8 @@ Setup completed:
   suite passed: 209 files, exit 0, 712.5 seconds at concurrency 1. Both sim suites
   run sequentially under `yaos-prefilter-20261105.service`.
   Logs and exact source commit are in `~/yaos-bench/results/prefilter-20261105`.
+  `test:sim` has now passed all 62 units (1759.2 seconds); the E2EE suite is running
+  its full 745 runs over one worker.
 - Added a read-only IndexedDB failure artifact, wired into switch/dirty-switch and
   file-ops failures. Verified against real Obsidian: both actual databases captured,
   including 50 file and 50 metadata records. Dumps use mode 0600 and remain local.
@@ -58,6 +60,24 @@ Setup completed:
   and installer 1.15.0 and all pinned plugins enabled; this is startup QA only.
   Both real-app runners accept `--asar` and record the requested, checked version.
   The mutation check will calibrate against the same software-rendering flags.
+- Browser.close can end the CDP WebSocket without a close frame; its transport
+  error after sending is expected. The quit helper now bounds connection failures
+  before sending, and the caller still verifies the app exits. Actual quit and
+  closed-port rejection checks passed on both versions with software rendering,
+  with no new native crash. Results: `browser-close-<version>.json` in the results dir.
+
+Detached queues are active, sequentially dependent on successful prerequisites:
+
+- `yaos-prefilter-20261105`: current full pre-filter gate.
+- `yaos-mutation-20261105`: waits for that gate, then checks the old binding bug
+  with a 2M-character hub, three seeds, and explicit attach/gap evidence.
+- `yaos-relaunch-20261105`: waits for a reliable mutation result, then builds the
+  original file-ops branch and compares its rp1 replay with the integrated build.
+
+Queue scripts are in `~/yaos-bench/tools`; each writes its log and terminal status
+under `~/yaos-bench/results`. The baseline checkout is
+`~/yaos-bench/worktrees/fileops-relaunch` at f6028f5c. Its node_modules is a symlink
+to this checkout's real directory: **never npm ci/install through that symlink**.
 
 Next, in order:
 

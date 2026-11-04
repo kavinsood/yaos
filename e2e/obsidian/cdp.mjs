@@ -12,6 +12,28 @@ export async function listTargets(port = envPort()) {
 	return res.json();
 }
 
+/** Browser.close ends its own transport, often without a WebSocket close frame. Resolve once the command is sent;
+ * the caller verifies the app actually exits. Only errors BEFORE sending are connection failures. */
+export async function closeBrowser(port = envPort(), timeoutMs = 30_000) {
+	const version = await (await fetch(`http://127.0.0.1:${port}/json/version`, { signal: AbortSignal.timeout(timeoutMs) })).json();
+	const ws = new WebSocket(version.webSocketDebuggerUrl);
+	await new Promise((resolve, reject) => {
+		let sent = false;
+		const fail = (message) => { clearTimeout(timer); reject(new Error(message)); };
+		const timer = setTimeout(() => { ws.close(); fail(`CDP Browser.close: socket did not open on ${port}`); }, timeoutMs);
+		ws.onerror = () => { if (!sent) fail(`CDP Browser.close: connection failed on ${port}`); };
+		ws.onclose = () => { if (!sent) fail(`CDP Browser.close: socket closed before sending on ${port}`); };
+		ws.onopen = () => {
+			try {
+				ws.send(JSON.stringify({ id: 1, method: "Browser.close" }));
+				sent = true;
+				clearTimeout(timer);
+				resolve();
+			} catch (e) { clearTimeout(timer); ws.close(); reject(e); }
+		};
+	});
+}
+
 /** Connects to the first page target whose title contains `title` (default: any Obsidian window). */
 export async function connect({ title = "", port = envPort() } = {}) {
 	const targets = await listTargets(port);

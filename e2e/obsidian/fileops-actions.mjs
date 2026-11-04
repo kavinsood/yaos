@@ -4,6 +4,7 @@ import { existsSync, appendFileSync, writeFileSync, rmSync, renameSync, mkdirSyn
 import { join, relative } from "node:path";
 import { acceptable, dirOf, isFolderNote, rowOf, sleep, waitFor } from "./fileops.mjs";
 import { kill9, relaunch, device } from "./bench.mjs";
+import { closeBrowser } from "./cdp.mjs";
 
 export class HarnessError extends Error {}
 const base = (p) => p.split("/").pop().replace(/\.md$/, "");
@@ -277,10 +278,7 @@ async function restart(w, d, a) {
 	if (a.typed) { await d.front(); await typeText(w, d, { path: a.typed.path, text: a.typed.text, how: "may" }); }
 	if (a.how === "kill9") await kill9(d.name);
 	else {
-		const v = await (await fetch(`http://127.0.0.1:${d.port}/json/version`)).json();
-		const ws = new WebSocket(v.webSocketDebuggerUrl);
-		await new Promise((r) => { ws.onopen = r; });
-		ws.send(JSON.stringify({ id: 1, method: "Browser.close" }));
+		await closeBrowser(d.port);
 		await waitFor(async () => { try { await fetch(`http://127.0.0.1:${d.port}/json/version`); return false; } catch { return true; } }, { timeoutMs: 30_000, what: `${d.name} quit` });
 		await sleep(500);
 	}
