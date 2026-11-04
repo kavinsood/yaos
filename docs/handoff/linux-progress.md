@@ -230,3 +230,27 @@ Its pending-attachment and fatal-stop unit cases pass. The new production replay
 checkpoints, and zero violations. The fast replay is retained in the repo and has
 its own npm target. Public-version/timing matrix and full final gates follow;
 the release suite and 24-hour gate are still incomplete.
+
+### Final quit/relaunch confirmation
+
+The final production source `140f02ae` passed ten replay cases on the deployed
+bench relay: Obsidian 1.14.5 and 1.15.0 each at immediate human typing, immediate
+zero-delay typing, and startup delays of 700, 2,000, and 5,000 ms. Each case ran
+six actual titlebar closes and relaunches, waited for the entire profile process
+tree to exit, and checked disk/editor contents with the independent oracle.
+Total: **60 restarts, 60 completed worker checkpoints, zero oracle violations**.
+Each immediate case exercised five typing bursts within 700 ms of readiness;
+the delayed cases used their declared delay plus a 700 ms readiness window.
+The fresh old-build negative control still fails at restart 2.
+
+Results and per-case validator output are in
+`~/yaos-bench/results/quit-version-matrix-20261105`; the exact plugin snapshot is
+`~/yaos-bench/builds/quit-verified`, with its hash in the results. Full client
+typechecking, lint, dependency checks, clock guard, production build, and worker
+smoke passed before these runs. The complete client, engine sim, and suite-1 sim
+checks are queued sequentially under `yaos-integrated-gate`, with output in
+`~/yaos-bench/results/integrated-gate-20261105`.
+
+The owner confirmed no insider access. Both public versions remain in the
+matrix; insider testing is unavailable. The release suite, local safety store,
+broader combined-build checks, and 24-hour gate are still incomplete.

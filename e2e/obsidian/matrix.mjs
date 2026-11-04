@@ -60,7 +60,7 @@ const vaultA = JSON.parse(readFileSync(join(homedir(), "yaos-bench", "devices", 
 
 const summaryFile = join(OUT, "summary.json");
 const rows = existsSync(summaryFile) ? JSON.parse(readFileSync(summaryFile, "utf8")) : [];
-for (const seed of SEEDS) {
+matrix: for (const seed of SEEDS) {
 	for (const gap of GAPS) {
 		const dir = join(OUT, `${EXP}-s${seed}-g${gap}`);
 		mkdirSync(dir, { recursive: true });
@@ -90,6 +90,8 @@ for (const seed of SEEDS) {
 		rows.push(row);
 		writeFileSync(summaryFile, JSON.stringify(rows, null, 1));
 		log(`${EXP} seed ${seed} gap ${gap}: ${row.problems} problems ${row.kinds.join(",")} | loads ${row.loads ?? "-"} gaps ${row.loadsWithAnEventInTheGap ?? "-"} gapOpens ${row.openDocsInTheGap ?? "-"} attaches ${row.attaches ?? "-"} (${row.secs}s)`);
+		// Preserve this run and stop: a later restore must not erase evidence of a failure.
+		if (row.problems) break matrix;
 	}
 }
 const md = ["| exp | seed | gap | problems | kinds | loads | load gaps | openDoc in gaps | attaches |", "|---|---|---|---|---|---|---|---|---|",
