@@ -40,8 +40,10 @@ test("recorded 1.14.5: continuous typing does not reset the first-change save de
 	const record = JSON.parse(readFileSync(new URL("./fixtures/native-save-timing-1.14.5.json", import.meta.url), "utf8")) as {
 		firstInputAtMs: number; continuousWritesAtMs: number[];
 	};
-	assert.ok(record.continuousWritesAtMs[0] - record.firstInputAtMs >= 2_000);
-	assert.ok(record.continuousWritesAtMs[0] - record.firstInputAtMs < 2_100);
+	const firstWrite = record.continuousWritesAtMs[0];
+	assert.ok(typeof firstWrite === "number");
+	assert.ok(firstWrite - record.firstInputAtMs >= 2_000);
+	assert.ok(firstWrite - record.firstInputAtMs < 2_100);
 	const { clock, vault, ws } = world();
 	vault.userWrite("a.md", "base");
 	const v = open(ws, "a.md");
