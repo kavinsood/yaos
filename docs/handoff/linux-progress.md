@@ -1734,3 +1734,17 @@ with jobs=1; the remaining broad coverage is 264 switch rows, 96 edit rows and
 60 file-operation sessions. The failed/blocked v3 services were killed without
 rewriting their historical result statuses. The verified heartbeat watches v4.
 No 24-hour clock or owner week has started.
+
+
+The investigation and v4 queue snapshots are privately backed up in
+`linux-prefilter-contract-repair-20261106.tar` (1,187,840 bytes), verified against
+GitHub SHA256 `f21cf76838e3ec6ad705734b158081dfdc8a81a24d38b23766b63d30d1c47e33`.
+4ce30c77 closes the same failure-preservation gap in the older switch and edit
+matrix wrappers: diagnostics finish before failed apps are frozen, and successful
+runs still shut down normally. A synthetic process control verified the helper
+stopped exactly the selected bench-shaped root plus its child and observed both
+in Linux stopped state; both were killed after verification. This tests process
+selection and freezing, not a new real-app scenario. The existing negative
+scoping controls remain valid. Full prefilters currently passed five tasks and
+are running the full client suite; engine sweeps and all broad matrices remain
+pending. There has been no candidate bundle change.
