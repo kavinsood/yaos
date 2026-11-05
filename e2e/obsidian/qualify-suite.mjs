@@ -7,6 +7,7 @@ import {dirname,join,resolve} from 'node:path';
 import {ROOT} from './bench.mjs';
 import {checkBuildSource} from './check-build-source.mjs';
 import {checkStoppedDevices} from './stopped-oracle.mjs';
+import {assertNoSuspend} from './linux-awake.mjs';
 const arg=(key,fallback)=>{const i=process.argv.indexOf(key);return i<0?fallback:process.argv[i+1]};
 const build=resolve(arg('--build','')),out=resolve(arg('--out',''));
 const campaignFile=arg('--campaign'),campaign=campaignFile?JSON.parse(readFileSync(campaignFile,'utf8')):null;
@@ -36,6 +37,17 @@ if(campaignFile)proofs.push({path:resolve(campaignFile),sha256:hash(campaignFile
 if(sourceProof)proofs.push({path:resolve(sourceProof),sha256:hash(sourceProof)});
 const json=file=>{const value=JSON.parse(readFileSync(file,'utf8'));proofs.push({path:file,sha256:hash(file)});return value};
 const versions=['1.14.5','1.15.0'];
+const uninterrupted=(a,b)=>{assert.ok(a&&b&&Number.isSafeInteger(a.suspendCount)&&a.suspendCount>=0&&Number.isSafeInteger(b.suspendCount)&&b.suspendCount>=0,'valid kernel suspend counters required');return assertNoSuspend(a,b)};
+if(campaign?.awakeClockProof){
+ const dir=resultDir(campaign.awakeClockProof),q=json(join(dir,'clock-proof.json'));
+ assert.equal(readFileSync(join(dir,'status'),'utf8').trim(),'exit 0');assert.equal(q.schema,1);assert.equal(q.awakeClockGreen,true);assert.equal(q.buildSha256,buildHash);
+ assert.equal(q.clockModuleSha256,hash('e2e/obsidian/linux-awake.mjs'));assert.equal(q.experimentSha256,hash('e2e/obsidian/exp-fileops.mjs'));assert.equal(q.supervisorSha256,hash('e2e/obsidian/soak.mjs'));assert.equal(q.testsSha256,hash('e2e/obsidian/linux-awake.test.mjs'));
+ git('merge-base','--is-ancestor',q.source,'HEAD');const unit=join(resultDir(q.unitDir),'unit.log');assert.equal(hash(unit),q.unitLogSha256);assert.match(readFileSync(unit,'utf8'),/ℹ pass 3\b/);assert.match(readFileSync(unit,'utf8'),/ℹ fail 0\b/);proofs.push({path:unit,sha256:hash(unit)});
+ const r=json(join(dir,'soak/summary.json'));assert.equal(r.status,'passed');assert.equal(r.validation,true);assert.equal(r.qualifies24h,false);assert.equal(r.clockBasis,'monotonic');assert.equal(r.buildSha256,buildHash);uninterrupted(r.awakeBaseline,r.awakeCurrent);
+ assert.equal(r.cases.length,1);assert.ok(r.actualRandomMs>0);const c=r.cases[0];assert.ok(c.backup.sha256&&c.backup.bytes>0);assert.ok(resolve(c.dir).startsWith(ROOT+'/results/'));
+ const result=json(join(c.dir,'result.json'));assert.equal(result.clockBasis,'monotonic');assert.equal(result.steps,40);assert.equal(result.harnessError,null);assert.deepEqual(result.violations,[]);assert.equal(result.groups.reduce((n,g)=>n+g.ms,0),r.actualRandomMs);
+ const stop=json(join(c.dir,'post-stop-oracle.json'));assert.equal(Object.keys(stop).length,2);assert.ok(Object.values(stop).every(d=>d.matchesModel===true));
+}
 if(campaign?.nativeLoadingProof){
  const dir=resultDir(campaign.nativeLoadingProof),q=json(join(dir,'confirmation.json'));
  assert.equal(readFileSync(join(dir,'status'),'utf8').trim(),'exit 0');
@@ -64,6 +76,9 @@ function phase(name){
  assert.equal(readFileSync(join(dir,'status'),'utf8').trim(),'exit 0','incomplete phase: '+name);
  assert.equal(readFileSync(join(dir,'product-source'),'utf8').trim(),source,'different candidate in '+name);
  assert.equal(readFileSync(join(dir,'build.sha256'),'utf8').trim().split(/\s+/)[0],buildHash);
+ if(campaign?.awakeClockProof&&['switch-matrix','edit-matrix','fileops-matrix'].includes(name)){
+  const before=json(join(dir,'awake-start.json')),after=json(join(dir,'awake-end.json'));uninterrupted(before,after);assert.ok(before.inhibitorPid>0&&after.inhibitorPid>0);
+ }
  return dir;
 }
 function label(name,key,fallback){const value=campaign?.phases[name]?.labels?.[key]??fallback;assert.match(value,/^[a-z][a-z0-9]*$/);return value}

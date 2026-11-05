@@ -2037,3 +2037,33 @@ Verified private frozen capture:
 `linux-native-switch-suspend-interruption-20261106.tar`, 38,420,480 bytes, SHA256
 `0e39f4aaae93391e3fa78ff9382b8b9c9ff90a30475b8a79d39ddbcdf9d84b0f`.
 No 24-hour clock or owner trial has started.
+
+
+## 2026-11-06 04:19 IST — awake/monotonic path validated in actual Obsidian
+
+The short real-app mixed validation completed all forty groups with zero
+violations and 293,784 ms of floored monotonic active-session time. Kernel
+suspend count stayed 1 and the bench block inhibitor remained held. Both stopped
+vaults matched all 56 independently modeled files. Full case backup was verified
+before deleting this exact synthetic relay namespace and pruning the passing
+profiles/vaults/XDG. The summary is validation=true, qualifies24h=false. This
+exercise is not credited to the future 24-hour requirement.
+
+GitHub stored digests were checked independently:
+- `awake-clock-validation-v1-bootstrap.tar`, 1,075,200 bytes,
+  `c5cd99ce50bfba0c126eb2b3c1c006f4f5cc875ebc9c32920965337e6bb936f2`.
+- `awake-clock-validation-v1-s1.tar`, 33,955,840 bytes,
+  `aa5b816598c421f708c71650e6fd82a8a47aafd10e87a50ad9d01b51d3b189b2`.
+- `awake-clock-validation-v1-completed.tar`, 92,160 bytes,
+  `810cd3050278e64495e2174a1310741c4337f4f3dffe5da34b5cce8f8cf8ec64`.
+- `linux-awake-clock-and-resume-guards-20261106.tar`, 92,160 bytes,
+  `f710a8f3949477681d47d86341dd36abc99e6fee44f41e84e21666d4e7e2ff3c`.
+
+The new `20261106-awake-v7.json` campaign retains green same-bundle prefilters and
+targeted proofs, including native-loading/mutation controls, and requires this
+actual clock validation. The three fresh broad phases record kernel/inhibitor
+snapshots at start and end; qualification rejects any changed suspend counter.
+The soak also checks the counter before/after cases and requires monotonic group
+durations. All 264/96/60 broad cases will run under fresh pdsm7/pdem7/pdfm7 labels.
+The interrupted v6 result remains failed. No application source or bundle has
+changed. No 24-hour clock or owner trial has started.
