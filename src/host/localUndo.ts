@@ -35,6 +35,7 @@ export class LocalUndo {
 		private readonly pluginDir: string,
 		private readonly now: () => number,
 		private readonly limits = { bytes: 256 * 1024 * 1024, entries: 200 },
+		private readonly windowsDirectorySync = false,
 	) {
 		if (!safePath(pluginDir)) throw new Error("Invalid local recovery directory");
 		if (limits.bytes < 1 || limits.entries < 1) throw new Error("Invalid local recovery capacity");
@@ -61,7 +62,7 @@ export class LocalUndo {
 	private async syncDir(path = this.dir): Promise<void> {
 		try { await this.sync(path); } catch (e) {
 			// Windows does not permit opening/fsyncing directories. Files themselves are always fsynced.
-			if (!["EPERM", "EISDIR", "EINVAL", "ENOTSUP"].includes(String(code(e)))) throw e;
+			if (!this.windowsDirectorySync || !["EPERM", "EISDIR", "EINVAL", "ENOTSUP"].includes(String(code(e)))) throw e;
 		}
 	}
 	private async readEntries(): Promise<UndoEntry[]> {

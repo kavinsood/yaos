@@ -78,7 +78,7 @@ export default class YaosPlugin extends Plugin {
 			for (const method of ["stat", "mkdir", "copyFile", "open", "rename", "unlink", "readdir", "readFile", "writeFile"] as const) {
 				if (typeof desktopAdapter.fsPromises?.[method] !== "function") throw new Error("YAOS: desktop local recovery is unavailable; sync was not started");
 			}
-			const undo = new LocalUndo(desktopAdapter.fsPromises, desktopAdapter.getBasePath(), pluginDir, () => clock.now());
+			const undo = new LocalUndo(desktopAdapter.fsPromises, desktopAdapter.getBasePath(), pluginDir, () => clock.now(), undefined, Platform.isWin);
 			const hook = installLocalUndo(desktopAdapter, undo, (error) => {
 				new Notice(`YAOS blocked a save because its recovery copy failed: ${errorMessage(error)}`, 15_000);
 				void this.controller?.stop();

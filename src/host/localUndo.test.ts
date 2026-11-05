@@ -123,3 +123,22 @@ test("recovery names fit the native byte limit for long Unicode note names", () 
 	assert.ok(Buffer.byteLength(recovered) <= 255);
 	assert.equal(await fs.readFile(join(root, recovered), "utf8"), "before");
 }));
+
+test("a Linux directory commit error blocks the overwrite even after metadata rename", () => bench(async (root, native) => {
+	const path = join(root, "note.md"), dir = join(root, ".obsidian/plugins/yaos/undo");
+	await fs.writeFile(path, "before");
+	const failed = new Proxy(native, { get(target, key) {
+		if (key === "open") return async (p: string, flags: string) => {
+			if (p === dir) throw Object.assign(new Error("directory commit denied"), { code: "EPERM" });
+			return target.open(p, flags);
+		};
+		const value: unknown = Reflect.get(target, key);
+		return value;
+	} });
+	const adapter = { fsPromises: native };
+	const store = new LocalUndo(failed, root, ".obsidian/plugins/yaos", () => 1000);
+	installLocalUndo(adapter, store, () => undefined);
+	await assert.rejects(adapter.fsPromises.writeFile(path, "after"), /directory commit denied/);
+	assert.equal(await fs.readFile(path, "utf8"), "before");
+	assert.equal((await store.list()).length, 1);
+}));
