@@ -31,11 +31,34 @@ const git=(...args)=>execFileSync('git',args,{encoding:'utf8'}).trim();
 const sourceCheck=checkBuildSource(build,sourceProof);
 git('diff','--exit-code','HEAD','--','src','e2e/obsidian','scripts','package.json','package-lock.json');
 git('merge-base','--is-ancestor','HEAD','@{upstream}');
-const proofs=[];let stoppedDeviceChecks=0;
+const proofs=[];let stoppedDeviceChecks=0,nativeLoadingDeviceChecks=0;
 if(campaignFile)proofs.push({path:resolve(campaignFile),sha256:hash(campaignFile)});
 if(sourceProof)proofs.push({path:resolve(sourceProof),sha256:hash(sourceProof)});
 const json=file=>{const value=JSON.parse(readFileSync(file,'utf8'));proofs.push({path:file,sha256:hash(file)});return value};
 const versions=['1.14.5','1.15.0'];
+if(campaign?.nativeLoadingProof){
+ const dir=resultDir(campaign.nativeLoadingProof),q=json(join(dir,'confirmation.json'));
+ assert.equal(readFileSync(join(dir,'status'),'utf8').trim(),'exit 0');
+ assert.equal(q.schema,1);assert.equal(q.nativeLoadingGreen,true);assert.equal(q.buildSha256,buildHash);assert.equal(q.candidateSource,source);
+ assert.equal(q.oracleModuleSha256,hash('e2e/obsidian/switch-sample.mjs'));assert.equal(q.experimentSha256,hash('e2e/obsidian/exp-switch.mjs'));assert.equal(q.oracleTestsSha256,hash('e2e/obsidian/oracle.test.mjs'));
+ git('merge-base','--is-ancestor',q.oracleSource,'HEAD');
+ const unit=join(resultDir(q.oracleDir),'oracle.log');assert.equal(hash(unit),q.oracleLogSha256);assert.equal(q.oracleTestsPassed,13);
+ assert.match(readFileSync(unit,'utf8'),/ℹ pass 13\b/);assert.match(readFileSync(unit,'utf8'),/ℹ fail 0\b/);proofs.push({path:unit,sha256:hash(unit)});
+ const vanilla=json(join(resultDir(q.vanillaDir),'native/result.json'));assert.equal(vanilla.vanillaControl,true);assert.equal(vanilla.hook,'no yaos runtime');assert.deepEqual(vanilla.problems,[]);
+ assert.ok(vanilla.nativePendingSamples.length>0);assert.equal(vanilla.nativePendingSamples.length,q.vanillaPendingSamples);assert.equal(vanilla.trace.nativePendingSamples,q.vanillaPendingSamples);
+ const vanillaStopped=json(join(resultDir(q.vanillaDir),'post-stop-confirmation.json'));assert.ok(Object.values(vanillaStopped.devices).every(d=>d.matchesModel===true));
+ const mutation=resultDir(q.mutationDir),negative=json(join(mutation,'confirmation.json'));assert.equal(negative.mutationCaught,true);assert.ok(negative.prematureOpens>0);assert.notEqual(q.mutationBuildSha256,buildHash);
+ assert.match(q.mutationCase,/^[a-z0-9-]+$/);const bad=json(join(mutation,q.mutationCase,'summary.json'));assert.equal(bad.length,1);assert.ok(bad[0].openDocsInTheGap>0&&bad[0].kinds.includes('attach-wrong-text'));
+ assert.ok(resolve(bad[0].dir).startsWith(ROOT+'/results/'));const diff=json(join(bad[0].dir,'disk-diff.json'));assert.ok(diff.some(d=>d.kind==='emptied'||(d.diskIsOrigOf&&d.diskIsOrigOf!==d.path&&!d.diskIsOrigOf.startsWith('<'))),'amended oracle must still catch physical corruption');
+ assert.deepEqual(q.cases.map(c=>c.version).sort(),[...versions].sort());
+ for(const c of q.cases){
+  const expectedLabel='lgguard-candidate-'+c.version.replaceAll('.','')+'-v1';assert.equal(c.label,expectedLabel);assert.equal(c.path,c.version+'/'+c.label+'-v1-h2000000');const at=join(dir,c.path),rows=json(join(at,'summary.json'));
+  assert.equal(rows.length,1);assert.equal(rows[0].problems,0);assert.equal(rows[0].openDocsInTheGap,0);assert.ok(rows[0].loadsWithAnEventInTheGap>0);
+  const cold=json(join(at,'cold-confirmation.json'));assert.equal(cold.buildSha256,buildHash);assert.equal(Object.keys(cold.devices).length,2);assert.ok(Object.values(cold.devices).every(d=>d.matchesModel===true&&d.installedBundleSha256===buildHash));
+  const stop=join(at,'qualification-post-stop.json');nativeLoadingDeviceChecks+=Object.keys(checkStoppedDevices([c.label+'-a',c.label+'-b'],join(rows[0].dir,'expected-files.json'),stop)).length;json(stop);
+ }
+ assert.equal(nativeLoadingDeviceChecks,4);assert.equal(q.postStopDeviceChecks,4);assert.equal(q.violations,0);
+}
 function phase(name){
  const dir=campaign?resultDir(campaign.phases[name].dir):join(ROOT,'results','post-drawing-'+name+'-'+date+'-v'+iteration);
  assert.equal(readFileSync(join(dir,'status'),'utf8').trim(),'exit 0','incomplete phase: '+name);
@@ -151,6 +174,6 @@ for(const version of versions)for(const family of ['mixed','rename','move','tabs
  fileops(join(dir,'result.json'),30);stoppedDeviceChecks+=Object.keys(checkStoppedDevices([runLabel+'-a',runLabel+'-b'],join(dir,'model.json'),proof)).length;json(proof);
 }
 assert.equal(stoppedDeviceChecks,148);
-const result={realSuiteGreen:true,buildSha256:buildHash,productSource:source,sourceCheck,harnessSource:git('rev-parse','HEAD'),harnessTree:git('rev-parse','HEAD:e2e/obsidian'),qualifiedAt:new Date().toISOString(),versions,iteration,date,campaign:campaign?.name??null,proofs,counts:{stoppedDeviceChecks,reloadCases:12,drawingCases:6,permanentCases:22,tabCloses:72,keySurvivalCases:12,pluginCompatibilityCases:12,switchCases:264,editCases:96,fileOperationSessions:60},violations:0};
+const result={realSuiteGreen:true,buildSha256:buildHash,productSource:source,sourceCheck,harnessSource:git('rev-parse','HEAD'),harnessTree:git('rev-parse','HEAD:e2e/obsidian'),qualifiedAt:new Date().toISOString(),versions,iteration,date,campaign:campaign?.name??null,proofs,counts:{nativeLoadingDeviceChecks,stoppedDeviceChecks,reloadCases:12,drawingCases:6,permanentCases:22,tabCloses:72,keySurvivalCases:12,pluginCompatibilityCases:12,switchCases:264,editCases:96,fileOperationSessions:60},violations:0};
 mkdirSync(dirname(out),{recursive:true});writeFileSync(out,JSON.stringify(result,null,2));
 console.log(JSON.stringify({realSuiteGreen:true,buildSha256:buildHash,proofs:proofs.length,out}));

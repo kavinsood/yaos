@@ -1948,3 +1948,37 @@ Verified private captures:
   `b38ac57559eabb67803e4e3e352fed711241bcb47aeb2aeb7b743b64da399ed6`.
 - `linux-vanilla-native-loading-controls-20261106.tar`, 91,596,800 bytes, SHA256
   `99592114c242f37de3e878e3949e7e55af5feab30b6d01f7bb8a254dfd7d242a`.
+
+
+## 2026-11-06 03:18 IST — amended sampler still detects real corruption
+
+The fresh original-build negative control on 9c4a0b55 failed with 526 problems,
+including actual file swaps, wrong editor text, peer divergence and wrong-file
+attachments. It measured 51 loads, 22 loads with workspace events in the gap and
+22 premature opens. The existing mutation validator independently required both
+wrong-file attachment evidence and a physical empty/swap; it passed. Both apps
+were frozen, backed up, then killed without resuming. This proves the native
+loading classification does not authorize the original corruption.
+
+The unchanged candidate then passed the seed-13, gap-150, 2M-hub, stress-2 replay
+on both public versions. They observed 5/8 load-gap hits, zero premature opens
+and zero problems. All four stopped vaults match fifty modeled files each, and
+all installed bundles match the native-tested 968395e4…57ebfae8 SHA256.
+`native-loadgap-candidate-proof-20261106-v1/confirmation.json` binds these cases,
+the vanilla before/after control, mutation evidence, module/experiment/test
+hashes and thirteen passing oracle tests. Qualification explicitly checks these
+controls and rechecks the four stopped candidate vaults before admitting the
+new campaign. Full lint also passed.
+
+Campaign `20261106-native-loading-v6.json` retains the already-green full
+prefilters and targeted same-bundle native phases. Fresh switch/edit/file-op
+phases will rerun the complete 264/96/60 matrices under pdsm6/pdem6/pdfm6 labels;
+the failed v5 phase is not accepted retroactively. Final qualification still
+requires all 148 broad stopped-vault checks. No product source or bundle changed,
+and no 24-hour clock or owner trial has started.
+
+Additional verified private archives:
+- `linux-native-loading-classification-proof-20261106.tar`, 60,037,120 bytes,
+  SHA256 `bcf8390a86ab6b9d97d1a9d917a13d7d725da964d87d32a2f3b801a64436e1ad`.
+- `linux-native-loading-oracle-mutation-20261106.tar`, 169,472,000 bytes,
+  SHA256 `50474e41eb37ce2e2e9c2c128affd273f83c20eae724edc2865ba48e32ca25e6`.
