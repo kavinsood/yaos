@@ -1390,3 +1390,24 @@ actions with zero violations. Both apps stopped; admission is waiting before
 1.15.0 because unrelated load is about 17. The heartbeat confirms zero bench
 apps. `owner-week.md` is a draft prepared during this wait, explicitly gated
 on completed qualification and the 24-hour run; it is not an install approval.
+
+### 2026-11-05 14:04 IST — open-peer proof and first mixed lifecycle validated
+
+The new candidate passed both public versions of the open-peer/folder/large-note
+replay: eighteen groups/thirty actual actions in total, zero violations. All
+four stopped vaults independently match their final models. Results:
+`post-drawing-native-gate-20261105-v1/pdn1-open-{1145,1150}`.
+
+The first actual mixed validation completed forty groups/79 input actions on
+two devices: 304067 ms of random action time, four overlapping outside-edit
+windows with four expected copies, and zero violations. Both stopped vaults
+matched all 56 modeled files. The supervisor uploaded the complete stopped
+profiles/vaults/recovery key, verified GitHub's stored byte count and SHA256,
+deleted only this exact synthetic relay vault, then pruned the passing device
+state. This is actual proof of the backup/cleanup/pruning path, not only code
+review. Asset `post-drawing-validation-s1.tar`, 33054720 bytes, SHA256
+`b3c5aab3f0a1ad9863b6029839c175f53e399ee06182a34158815148e7068653`.
+The mixed-validation summary explicitly remains `qualifies24h: false`.
+
+The three-device validation is waiting for load below 7.5. No bench apps are
+needed while waiting. The full phase and later suite remain incomplete.
