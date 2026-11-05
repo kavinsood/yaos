@@ -27,7 +27,7 @@ async function check(){
   for(const l of await d.leaves())if(l.type==='markdown'&&l.path&&l.text!==null&&!l.working)assert.ok(expected.get(l.path)?.equals(Buffer.from(l.text)),'editor changed another note');
  }
 }
-async function settle(){await waitFor(async()=>{await check();for(const d of Object.values(devs)){const disk=raw(d.vault);if(disk.size!==expected.size||[...expected].some(([p,b])=>!disk.get(p)?.equals(b))||!/YAOS: synced/.test(await d.status()))return false}return true},{timeoutMs:120000,pollMs:200,what:'all independent raw bytes and peers converge'})}
+async function settle(){let since=0;await waitFor(async()=>{await check();for(const d of Object.values(devs)){const disk=raw(d.vault);if(disk.size!==expected.size||[...expected].some(([p,b])=>!disk.get(p)?.equals(b))||!/YAOS: synced/.test(await d.status())){since=0;return false}}since ||= Date.now();return Date.now()-since>=2500},{timeoutMs:120000,pollMs:200,what:'all independent raw bytes and peers converge'})}
 try{
  assert.equal(child.status,0,'real setup failed');
  expected=raw(join(ROOT,'originals','fo-g1'));
@@ -42,7 +42,7 @@ try{
  await b.front();await b.o.palette('YAOS: Browse local recovery copies');
  const point=await waitFor(()=>b.ev(`(()=>{for(const row of document.querySelectorAll('.modal .setting-item')){if(row.querySelector('.setting-item-name')?.textContent!==${JSON.stringify(file)})continue;const el=row.querySelector('button');el.scrollIntoView({block:'center'});const r=el.getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height/2}}return null})()`),{what:'native binary recovery button'});
  await b.o.clickAt(point.x,point.y);
- const recovered=await waitFor(()=>[...raw(b.vault)].find(([p,bytes])=>!expected.has(p)&&p.startsWith('assets/recovery-raw (recovered ')&&p.endsWith('.png')&&bytes.equals(versions[2]))?.[0],{what:'exact predetermined raw bytes in a recovered sibling'});
+ const recovered=await waitFor(()=>[...raw(b.vault)].find(([p,bytes])=>!expected.has(p)&&p.startsWith('assets/recovery-raw (YAOS recovery ')&&p.endsWith('.png')&&bytes.equals(versions[2]))?.[0],{what:'exact predetermined raw bytes in a recovered sibling'});
  assert.ok(readFileSync(join(b.vault,file)).equals(versions[3]));expected.set(recovered,versions[2]);result.recoveredCopies++;await b.o.press('Escape');await settle();result.status='passed';
 }catch(e){result.status='failed';result.violations.push({kind:'binary-recovery',message:String(e.message??e),stack:e.stack});process.exitCode=1}
 finally{
