@@ -818,3 +818,59 @@ uses the basic backend on :99. Earlier tab/resume successors were stopped before
 starting. Broad matrices still wait on the full prefilters; no release clock
 has started. Removing the general setup warm quit requires the new first-session
 proof, rather than assuming the old key-persistence workaround is harmless.
+
+The corrected-basic native gate completed **12 cases, 48 native worker failures,
+24 worker replacements, 36 native quit/relaunches, 46 measured risky worker
+windows, 16 outside overlap windows, 16 exact copies, zero violations** on
+product `aca22dfc`. Its confirmation and full stopped evidence are uploaded as
+`linux-isolated-native-gate-20261105.tar` plus checksum. The following 1.14.5
+open-peer/folder/big replay also passed nine groups, fifteen actions, zero
+violations. That product is NOT release-ready: a subsequent plugin test found
+another actual integrity failure.
+
+The first plugin attempt stopped because a single Escape focused native
+Settings' search instead of closing it; no off-plugin typing occurred. Actual
+input on the preserved pair confirmed the second Escape closes Settings.
+`7d8cbac3` corrects that input sequence. The fresh `remaining-native-coverage-
+20261105/rncp-1145` then **did reproduce an integrity failure**: disable plugin,
+type while disabled, re-enable -> false conflict copy (229 units) on both peers,
+root note reverted to the confirmed prefix (211 units). There was no concurrent
+writer. The input and `plugin-cycle.ndjson` show the original save, confirmed
+prefix and new off-plugin typing. Native Settings saved E before re-enable;
+requiring E still be dirty at re-enable would miss this real failure.
+
+Root: BindingManager's module-scoped WeakMap was keyed by the old JS
+EditorViewRef. Plugin unload discards both module and wrapper even though the
+actual MarkdownView/editor lives on. Rebind lost its confirmed ancestry and
+compared the full new E with recovered R against an older base.
+Candidate `7eb20a28`, `builds/plugin-ancestry`, retains that ancestry on the
+actual native view via a namespaced Symbol. The port provides O(1) retain/read
+methods; state includes the existing immutable CM Text and opaque recovery
+journal, never a decoded CRDT on main. The native TFile identity guards reads,
+a new file load clears state, and an acknowledged bind consumes it. Two new
+recorded-flow checks exercise wrapper disposal/recreation and same-path TFile
+replacement. All four focused host files and current type/lint/deps/clock/
+production build/worker smoke pass. A prior `Function.bind` unsafe-return lint
+error at the native reload proxy was missed by the earlier semicolon-chained
+check command; the earlier lint-green statement was premature. The explicit
+unknown cast fixes it without runtime behavior change, and the strict set-e
+current checks passed. Full current prefilters still must run.
+
+Current actual proof: `yaos-plugin-ancestry-proof`, immutable
+`plugin-ancestry-proof-20261105.sh`, results with that basename. A fresh old
+`aca22dfc` control reproduced the false copy with an actually durable prefix,
+and candidate 1.14.5 is running six unload/type/re-enable cycles. Each positive
+version must hit at least four confirmed-prefix windows and preserve all exact
+model text, no copies; native dirty-through-reenable hits remain separately
+recorded, not required when native Settings itself saves E. The permanent gate
+now has FOURTEEN cases and requires `--negative-plugin`. No candidate-module
+unload fix is claimed proven yet. All old successors were killed before work.
+
+The old encrypted sweep was intentionally terminated while frozen, with no
+pass claim (`suite1-interrupted.json`, systemd MainPID 0 / SIGKILL). The new
+workspace port/model contract invalidates using that old incomplete run as the
+current full prefilter pass. Native proof comes first, then full current
+client/sim/encrypted checks again. The prior old-source 211-file and 62-unit
+passes remain evidence only for their recorded revision. The actual unload
+failure, stopped traces, build and queue are privately archived as
+`linux-plugin-unload-failure-20261105.tar` plus checksum. No release clock.
