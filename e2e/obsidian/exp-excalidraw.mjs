@@ -82,7 +82,7 @@ try{
  }
  for(const d of Object.values(devs)){
   await d.clickRow(path);
-  await waitFor(()=>d.ev(`app.workspace.getMostRecentLeaf()?.view.file?.path===${JSON.stringify(path)}&&!!app.workspace.getMostRecentLeaf().view.excalidrawAPI`),{timeoutMs:60000,what:'actual native drawing view loads'});
+  await waitFor(()=>d.ev(`(()=>{const v=app.workspace.getMostRecentLeaf()?.view;return v?.file?.path===${JSON.stringify(path)}&&!!v.excalidrawAPI&&v.containerEl.querySelector('canvas.interactive')?.getBoundingClientRect().width>0})()`),{timeoutMs:60000,what:'actual native drawing view and interactive canvas load'});
   assert.deepEqual(await d.ev('app.workspace.getMostRecentLeaf().view.excalidrawAPI.getSceneElements()'),[]);
   await check();
  }
