@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { finalOk, World } from "./fileops.mjs";
+import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { finalOk, transientCheck, World } from "./fileops.mjs";
 
 const model = () => new World({ devs: {}, orig: new Map([["note.md", "original\n"]]), rng: () => 0, out: "", traceSrc: null, label: "oracle" });
 
@@ -55,4 +58,24 @@ test("expected outside conflicts never authorize another note's copy or an ordin
 		assert.equal(w.model.has(p), false);
 	}
 	assert.equal(w.expectedCopies[0].copyPath, null, "a missing required copy cannot be silently accepted");
+});
+
+for (const [name, expected, actual, violations] of [
+	["a partial first sample followed by the exact expected copy", true, "outside", 0],
+	["a persistently truncated expected copy", true, "outsid", 1],
+	["an unsolicited full copy", false, "outside", 1],
+]) test(`transient confirmation checks ${name}`, async (t) => {
+	t.mock.timers.enable({ apis: ["setTimeout"] });
+	const vault = mkdtempSync(join(tmpdir(), "yaos-oracle-"));
+	t.after(() => rmSync(vault, { recursive: true, force: true }));
+	const w = model();
+	w.devs.a = { vault };
+	if (expected) w.expectExternalOverlap("note.md", "outside");
+	const copy = "note (conflict bench 2026-11-05 1200).md";
+	writeFileSync(join(vault, copy), actual);
+	const check = transientCheck(w, "a", { disk: new Map([[copy, ""]]), leaves: [] });
+	t.mock.timers.tick(150);
+	await check;
+	assert.equal(w.violations.length, violations);
+	assert.equal(w.model.has(copy), violations === 0);
 });
