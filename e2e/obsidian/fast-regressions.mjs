@@ -1,6 +1,6 @@
 // Permanent native regression gate for reproduced quit, worker and native outside-reload failures.
 // npm run test:obsidian-regressions -- --build DIR --relay URL --out DIR
-//   --negative-quit DIR --negative-worker DIR --negative-uncommitted DIR --negative-worker-quit DIR --negative-external DIR [--versions 1.14.5,1.15.0]
+//   --negative-quit DIR --negative-worker DIR --negative-uncommitted DIR --negative-worker-quit DIR --negative-external DIR --negative-plugin DIR [--versions 1.14.5,1.15.0]
 // Negative directories must be real failing captures accepted by each validator. Re-prove controls when the bench changes.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -16,7 +16,8 @@ const label = arg("--label", `regress-${Date.now().toString(36)}`);
 const port = arg("--port", "9451"), rows = [];
 assert.ok(build && relay && out, "--build, --relay, --out are required");
 const cases = [
- { name: "external", replay: "external-contract.json", negative: arg("--negative-external"), validator: "check-external.mjs", outside: true },
+ { name: "plugin", replay: "plugin-dirty.json", negative: arg("--negative-plugin"), validator: "check-plugin-cycle.mjs", candidateFirst: true },
+ { name: "external", replay: "external-contract.json", negative: arg("--negative-external"), validator: "check-external.mjs", candidateFirst: true },
  { name: "quit", replay: "rapid-quit-fast.json", negative: arg("--negative-quit"), validator: "check-relaunch.mjs", mode: "700" },
  { name: "worker", replay: "worker-recovery.json", negative: arg("--negative-worker"), validator: "check-worker-recovery.mjs", mode: "durable" },
  { name: "uncommitted", replay: "worker-uncommitted.json", negative: arg("--negative-uncommitted"), validator: "check-worker-recovery.mjs", mode: "uncommitted" },
@@ -43,7 +44,7 @@ for (const version of versions) for (const test of cases) {
   run("exp-fileops.mjs", ["--label", name, "--build", build, "--relay", relay, "--out", dir,
    "--asar", version, "--port", port, "--profile", "disrupt", "--seed", "91", "--vault-seed", "1",
    "--replay", new URL(`./replays/${test.replay}`, import.meta.url).pathname], join(dir, "gate.log"), env);
-  const validationArgs = test.outside ? [dir, test.negative] : test.quitAfterFault ? [dir, test.mode, test.negative] : [test.negative, dir, test.mode];
+  const validationArgs = test.candidateFirst ? [dir, test.negative] : test.quitAfterFault ? [dir, test.mode, test.negative] : [test.negative, dir, test.mode];
   const proof = JSON.parse(run(test.validator, validationArgs, join(dir, "validation.log"), env));
   rows.push({ version, case: test.name, proof, status: "passed" });
   await down(`${name}-a`); await down(`${name}-b`);
