@@ -2067,3 +2067,21 @@ The soak also checks the counter before/after cases and requires monotonic group
 durations. All 264/96/60 broad cases will run under fresh pdsm7/pdem7/pdfm7 labels.
 The interrupted v6 result remains failed. No application source or bundle has
 changed. No 24-hour clock or owner trial has started.
+
+
+At 04:27 IST, ordered services
+`yaos-post-drawing-{switch-matrix,edit-matrix,fileops-matrix,release-soak}-v7` are
+active. Their immutable scripts require a held bench inhibitor and check each
+phase's kernel suspend counter. The first switch phase also waits for the green
+awake-clock validation and retained full prefilters v5. Its first four native
+rows passed with 116 observed load-gap hits, zero premature opens and zero
+problems. The heartbeat reports suspendCount=1 and inhibitor PID 2066768.
+
+Qualification controls rejected changed clock source, an advanced suspend
+counter and wall-clock timing. The valid completed prefix still stops at the
+incomplete native switch matrix, without creating a preflight. Validation
+metadata, actual timing proof, focused guard logs, negative controls and the
+four immutable queue scripts are privately backed up and verified as
+`linux-awake-validation-and-campaign-20261106.tar`, 215,040 bytes, SHA256
+`a10f50e30e42c4f6a83e9ac4d05e0651fc96a45c1ed475ce055cc201c15ff28a`.
+No 24-hour clock or owner trial has started.
