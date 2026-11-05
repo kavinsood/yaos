@@ -1208,3 +1208,38 @@ files across crash/restart; typechecking passed. **Native confirmation is still
 required.** Continue this integrity investigation through both versions and
 ordinary `.md` drawing names before unblocking any broader gate. A product
 change invalidates the previous `9bad...` bundle as proof of the new candidate.
+
+### Paused at the owner's request, 2026-11-05
+
+`excalidraw-integrity-20261105-v3` built `drawing-atomic-v3` and passed
+production smoke, lint and four targeted test files. Both real concurrent
+`.excalidraw.md` cases passed (1.14.5 and 1.15.0): each had two actual drawing
+writers, one offline window, all three intended texts retained, one exact whole
+branch conflict copy, native view convergence and zero oracle violations.
+
+Its ordinary-name `qa drawing.md` case then reproduced the same compressed
+scene corruption. The cached native plugin identifies drawings by frontmatter,
+so the filename-only repair is insufficient. This remains the active integrity
+investigation; no broader gate is unblocked. The frozen full three-case evidence
+and exact keys are uploaded privately as
+`linux-excalidraw-atomic-and-ordinary-control-20261105.tar` (119173120 bytes),
+with GitHub stored SHA256 verified:
+`0c260d6c05e72a1f0987733534105974fa55201159826ca836aaaba7b150765b`.
+After verification the frozen failed apps were killed without native saves.
+
+An **unvalidated, incomplete draft** for content-based classification is saved
+on private branch `drawing-content-integrity`, checkout
+`~/yaos-bench/worktrees/drawing-content`. It adds YAML frontmatter detection,
+opaque Markdown namespace allowance, worker hash/scan and snapshot classification,
+and starts a fold-rules bump. It has NOT been built, typechecked or run in real
+Obsidian. In particular, live Markdown-to-drawing conversion, namespace-version
+handling, snapshot cases, and related tests still require implementation/review.
+Its node_modules is a symlink: never run npm ci/install through it. The two npm
+commands there used `--package-lock-only --ignore-scripts` and did not install
+the draft dependency changes into shared node_modules.
+
+All experiment/matrix/prefilter supervisors were killed and the heartbeat timer
+stopped at the owner's explicit pause. No bench Obsidian processes remain.
+Only the two idle isolated display/keyring infrastructure services remain up.
+Do not restart work until the owner resumes it. The release suite, full current
+prefilters, 24-hour gate and owner-week handoff remain incomplete.
