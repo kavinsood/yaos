@@ -16,7 +16,7 @@ const label = arg("--label", `regress-${Date.now().toString(36)}`);
 const port = arg("--port", "9451"), rows = [];
 assert.ok(build && relay && out, "--build, --relay, --out are required");
 const cases = [
- { name: "first-session", replay: "first-session-crash.json", negative: arg("--negative-key"), validator: "check-first-session.mjs", candidateFirst: true, firstSession: true },
+ { name: "first-session", replay: "first-session-crash.json", negative: arg("--negative-key"), validator: "check-first-session.mjs", candidateFirst: true },
  { name: "plugin", replay: "plugin-dirty.json", negative: arg("--negative-plugin"), validator: "check-plugin-cycle.mjs", candidateFirst: true },
  { name: "external", replay: "external-contract.json", negative: arg("--negative-external"), validator: "check-external.mjs", candidateFirst: true },
  { name: "quit", replay: "rapid-quit-fast.json", negative: arg("--negative-quit"), validator: "check-relaunch.mjs", mode: "700" },
@@ -44,7 +44,7 @@ for (const version of versions) for (const test of cases) {
  try {
   run("exp-fileops.mjs", ["--label", name, "--build", build, "--relay", relay, "--out", dir,
    "--asar", version, "--port", port, "--profile", "disrupt", "--seed", "91", "--vault-seed", "1",
-   ...(test.firstSession ? ["--first-session"] : []), "--replay", new URL(`./replays/${test.replay}`, import.meta.url).pathname], join(dir, "gate.log"), env);
+   "--replay", new URL(`./replays/${test.replay}`, import.meta.url).pathname], join(dir, "gate.log"), env);
   const validationArgs = test.candidateFirst ? [dir, test.negative] : test.quitAfterFault ? [dir, test.mode, test.negative] : [test.negative, dir, test.mode];
   const proof = JSON.parse(run(test.validator, validationArgs, join(dir, "validation.log"), env));
   rows.push({ version, case: test.name, proof, status: "passed" });
