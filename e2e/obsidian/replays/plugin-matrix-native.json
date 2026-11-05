@@ -1,0 +1,80 @@
+[
+  {
+    "op": "plugin-matrix-native-edit-a",
+    "steps": [
+      [
+        {
+          "dev": "a",
+          "op": "open",
+          "path": "buffer/relay/training version.md",
+          "via": "explorer"
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "type",
+          "path": "buffer/relay/training version.md",
+          "text": " zq-extra-plugin-a",
+          "delay": 0,
+          "awaitBound": true
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "open",
+          "path": "merge note.md",
+          "via": "explorer"
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "open",
+          "path": "buffer/relay/training version.md",
+          "via": "explorer"
+        }
+      ]
+    ]
+  },
+  {
+    "op": "plugin-matrix-native-edit-b",
+    "steps": [
+      [
+        {
+          "dev": "b",
+          "op": "open",
+          "path": "buffer/relay/training version.md",
+          "via": "explorer"
+        }
+      ],
+      [
+        {
+          "dev": "b",
+          "op": "type",
+          "path": "buffer/relay/training version.md",
+          "text": " zq-extra-plugin-b",
+          "delay": 0,
+          "awaitBound": true
+        }
+      ],
+      [
+        {
+          "dev": "b",
+          "op": "open",
+          "path": "merge note.md",
+          "via": "explorer"
+        }
+      ],
+      [
+        {
+          "dev": "b",
+          "op": "open",
+          "path": "buffer/relay/training version.md",
+          "via": "explorer"
+        }
+      ]
+    ]
+  }
+]
