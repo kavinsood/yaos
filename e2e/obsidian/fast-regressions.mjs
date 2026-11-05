@@ -1,6 +1,6 @@
 // Permanent native regression gate for the three reproduced quit/worker integrity failures.
 // npm run test:obsidian-regressions -- --build DIR --relay URL --out DIR
-//   --negative-quit DIR --negative-worker DIR --negative-uncommitted DIR [--versions 1.14.5,1.15.0]
+//   --negative-quit DIR --negative-worker DIR --negative-uncommitted DIR --negative-worker-quit DIR [--versions 1.14.5,1.15.0]
 // Negative directories must be real failing captures accepted by each validator. Re-prove controls when the bench changes.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -19,6 +19,8 @@ const cases = [
  { name: "quit", replay: "rapid-quit-fast.json", negative: arg("--negative-quit"), validator: "check-relaunch.mjs", mode: "700" },
  { name: "worker", replay: "worker-recovery.json", negative: arg("--negative-worker"), validator: "check-worker-recovery.mjs", mode: "durable" },
  { name: "uncommitted", replay: "worker-uncommitted.json", negative: arg("--negative-uncommitted"), validator: "check-worker-recovery.mjs", mode: "uncommitted" },
+ { name: "worker-quit-durable", replay: "worker-quit-durable.json", negative: arg("--negative-worker-quit"), validator: "check-worker-quit.mjs", mode: "durable", quitAfterFault: true },
+ { name: "worker-quit-uncommitted", replay: "worker-quit-uncommitted.json", negative: arg("--negative-worker-quit"), validator: "check-worker-quit.mjs", mode: "uncommitted", quitAfterFault: true },
 ];
 for (const test of cases) assert.ok(test.negative, `--negative-${test.name} is required`);
 mkdirSync(out, { recursive: true });
@@ -40,7 +42,7 @@ for (const version of versions) for (const test of cases) {
   run("exp-fileops.mjs", ["--label", name, "--build", build, "--relay", relay, "--out", dir,
    "--asar", version, "--port", port, "--profile", "disrupt", "--seed", "91", "--vault-seed", "1",
    "--replay", new URL(`./replays/${test.replay}`, import.meta.url).pathname], join(dir, "gate.log"), env);
-  const proof = JSON.parse(run(test.validator, [test.negative, dir, test.mode], join(dir, "validation.log"), env));
+  const proof = JSON.parse(run(test.validator, test.quitAfterFault ? [dir, test.mode, test.negative] : [test.negative, dir, test.mode], join(dir, "validation.log"), env));
   rows.push({ version, case: test.name, proof, status: "passed" });
   await down(`${name}-a`); await down(`${name}-b`);
  } catch (e) {

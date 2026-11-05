@@ -3,8 +3,14 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-const [root, mode] = process.argv.slice(2);
+const [root, mode, negative] = process.argv.slice(2);
 assert.ok(root && ["durable", "uncommitted"].includes(mode), "RESULT_DIR durable|uncommitted required");
+if (negative) {
+	const old = JSON.parse(readFileSync(join(negative, "result.json"), "utf8"));
+	assert.equal(old.harnessError, null);
+	assert.ok(old.violations.some((v) => /wrong-text|conflict-copy/.test(v.kind)));
+	assert.ok(old.coverage["workerCrash.leftStopped"] >= 1);
+}
 const result = JSON.parse(readFileSync(join(root, "result.json"), "utf8"));
 assert.equal(result.harnessError, null);
 assert.equal(result.violations.length, 0);
