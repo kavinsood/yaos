@@ -11,8 +11,9 @@ const statuses=Object.fromEntries(config.results.map(name=>{
 const apps=[];
 for(const pid of readdirSync('/proc').filter(p=>/^\d+$/.test(p))){
  try{
-  const args=readFileSync('/proc/'+pid+'/cmdline','utf8').split('\0');
-  if(args.some(a=>a.startsWith('--user-data-dir='+root+'/profiles/'))&&!args.some(a=>a.startsWith('--type=')))apps.push(Number(pid));
+  // Electron rewrites argv into a single process-title argument on Linux.
+  const command=readFileSync('/proc/'+pid+'/cmdline','utf8').replaceAll('\0',' ');
+  if(command.includes(' --user-data-dir='+root+'/profiles/')&&!/ --type=/.test(command)&&command.startsWith(root+'/apps/'))apps.push(Number(pid));
  }catch{/* process exited */}
 }
 appendFileSync(join(root,'run/heartbeat.ndjson'),JSON.stringify({at:new Date().toISOString(),load:loadavg(),freeMiB:Math.round(freemem()/1048576),apps,statuses})+'\n');
