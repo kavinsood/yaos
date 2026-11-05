@@ -44,7 +44,7 @@ try {
  if(!vanilla)assert.ok(await settle(w));
  const d=devs.a;
  const opened=async(path)=>{const l=await d.recent();return l?.path===path&&!l.working&&l.text===expected.get(path)};
- const open=async(path)=>{await d.clickRow(path);await waitFor(()=>opened(path),{what:'native open '+path});await check({op:'open',path})};
+ const open=async(path)=>{await d.clickRow(path);await waitFor(()=>opened(path),{what:'native open '+path});await d.ensureTracer(trace);await check({op:'open',path})};
  for(const mode of ['mod-w','x','palette'])for(let cycle=0;cycle<6;cycle++){
   await open(paths[1]);await open(paths[0]);
   const before=await d.recent();await d.front();
