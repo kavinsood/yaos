@@ -436,3 +436,13 @@ its debug patch, the clean readiness build, and queue snapshots are backed up
 in the private draft release as `linux-worker-recovery-20261105.tar` with SHA256.
 No owner profile or vault was used. The owner confirmed no insider access;
 public versions 1.14.5 and 1.15.0 remain the available version matrix.
+
+Readiness proof completed successfully: `worker-ready-20261105/status` is
+`exit 0`. All four cases passed their independent validator: **24 native worker
+failures, 24 replacements, 24 intended risky-window hits, zero violations**.
+Both fresh older-build negative controls produced real false conflict copies.
+`confirmation.json` aggregates these results. The complete proof and immutable
+queues (including the file-operation successor) are uploaded to the private
+draft release as `linux-worker-readiness-proof-20261105.tar` plus SHA256.
+The quit/relaunch successor is now running on this same candidate. This proves
+the two worker-recovery windows only; the full release gate remains incomplete.
