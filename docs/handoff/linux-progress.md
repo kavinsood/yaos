@@ -1336,3 +1336,18 @@ version, absence of violations, candidate/source hash and proof-file SHA256
 before writing a release preflight. It must refuse partial or different-build
 evidence; adding the qualifier itself is not evidence that qualification passed.
 No 24-hour clock has started and the owner-week build is not ready.
+
+The release qualifier's guards were exercised against actual evidence in
+`results/qualification-guard-20261105`: it rejected the six completed drawing
+cases as an incomplete suite and rejected a separate one-byte-mutated bundle.
+Both commands exited 1 and created no qualification JSON; the tested candidate
+was untouched. `yaos-post-drawing-release-soak-v1` waits behind the complete
+file-operations matrix, invokes this qualifier, then starts at least 24 actual
+random-session hours only if every proof passes. The heartbeat additionally
+reads nested validation/soak summary status, so an inner runner's preserved
+failure is visible even while its outer service remains alive.
+
+At 13:20 the new gate had four passing 1.14.5 cases (drawing, conversion, first
+session, plugin cycle). It was waiting for unrelated machine load to fall below
+7.5; observed load was about 16 with zero bench apps open. Other workloads were
+not touched. All queues continue automatically when admission permits.
