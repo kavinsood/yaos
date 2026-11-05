@@ -15,9 +15,11 @@ export function parentOf(path: string): string {
 
 /**
  * Splits a leaf into stem and extension for conflict suffixes (DESIGN §c.4):
- * ext is the last ".xxx" when the dot is not at position 0.
+ * Preserve the Excalidraw compound extension; otherwise use the last dot.
  */
 export function splitExt(leaf: string): { stem: string; ext: string } {
+	const drawingExt = ".excalidraw.md";
+	if (asciiLower(leaf).endsWith(drawingExt)) return { stem: leaf.slice(0, -drawingExt.length), ext: leaf.slice(-drawingExt.length) };
 	const i = leaf.lastIndexOf(".");
 	if (i <= 0) return { stem: leaf, ext: "" };
 	return { stem: leaf.slice(0, i), ext: leaf.slice(i) };
