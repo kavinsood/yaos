@@ -1,0 +1,78 @@
+# Real Obsidian bench
+
+Read [the charter](../../docs/REAL-APP-TESTING.md) and
+[the Linux progress record](../../docs/handoff/linux-progress.md) first.
+Use synthetic vaults and isolated profiles under `~/yaos-bench`. Never point
+these commands at the owner's vault or profile. Run one experiment at a time,
+at most three app instances, with Node 24 and `YAOS_TEST_JOBS=1 YAOS_SIM_JOBS=1`.
+Check machine load before starting; queues wait for load below 7.5.
+
+On this Linux bench, `yaos-display.service` supplies an isolated Xvfb/Openbox
+session. Source `~/yaos-bench/run/display.env` before running an app experiment.
+The installed versioned binaries are under `~/yaos-bench/apps/<version>/obsidian`.
+`Page.bringToFront` uses native window-manager focus; do not enable CDP focus
+emulation. Inputs go through raw CDP mouse/key events. The oracle reads Node fs.
+
+## Quit and worker regressions
+
+The permanent combined command runs each public version against three recorded
+failure families: rapid native quit/relaunch, a worker error after a durable
+prefix, and a worker error before that prefix's frame commits. Each validator
+requires actual risky-window hits and an accepted failing control capture.
+A successful experiment without those hits fails the gate.
+
+```sh
+source ~/yaos-bench/run/display.env
+npm run test:obsidian-regressions -- \
+  --build ~/yaos-bench/builds/BUILD \
+  --relay https://yaos-relay2-obsidian-bench.kavinsood.workers.dev \
+  --out ~/yaos-bench/results/REGRESSION-RUN \
+  --negative-quit ~/yaos-bench/results/rapid-quit-20261105/native-old-current \
+  --negative-worker ~/yaos-bench/results/worker-ready-20261105/negative-durable \
+  --negative-uncommitted ~/yaos-bench/results/worker-ready-20261105/negative-uncommitted
+```
+
+Default versions are 1.14.5 and 1.15.0. `--versions` can select a subset. The
+full quit timing matrix separately covers immediate human typing, immediate
+zero-delay typing, 700 ms, 2 s and 5 s startup gaps. Re-prove the old-build
+controls when changing the bench, oracle, input method or relevant traces.
+Do not infer that a newly added runner or replay has passed: the progress record
+names the product revision and the actual completed experiments.
+
+## Additional plugin matrix
+
+The original generator pins the owner's three plugins and Minimal theme.
+`--extra-plugins` adds comma-separated IDs to generated vaults, file-operation
+experiments, switch matrices, or editing matrices:
+
+```sh
+node e2e/obsidian/gen-vault.mjs --seed 1 \
+  --out ~/yaos-bench/originals/extra-plugin-check \
+  --extra-plugins templater-obsidian,dataview,obsidian-excalidraw-plugin,obsidian-linter,omnisearch
+```
+
+Assets are checked against `plugin-matrix.lock.json` before installation. The
+lock records release tags and actual manifest versions separately. Loading
+plugins is setup only; their real input scenarios and oracle checks still have
+to run. A generator check does not prove app behavior.
+
+## Results and unattended runs
+
+Experiments save replay inputs, traces, independent disk results, screenshots,
+and IndexedDB on failure. The first failure stops a matrix before a restoration
+can erase evidence. Failing file-operation pairs remain available for inspection.
+Stop both devices with `node e2e/obsidian/bench.mjs down DEVICE` before stopping
+their supervising service. Systemd killing GPU children before their parents
+has caused misleading native GPU-unusable crashes on this bench.
+
+Run long queues through `systemd-run --user` with an absolute immutable Bash
+snapshot, an explicit working directory, and persistent log/status files.
+Never edit a running Bash script. Successors must require the predecessor's
+`exit 0`, then verify product source identity before starting. A queued or
+intentionally interrupted run is not a pass. Back up completed evidence and
+build/checksums to the private GitHub release; never leave the only copy in tmp.
+
+The release gate remains the entire real-app suite plus 24 hours of mixed
+random sessions across the plugin/version matrix with zero violations, followed
+by the owner's week on a copy. Any actual integrity failure stops gate work
+until root cause, correction, and a real-app regression prove it resolved.

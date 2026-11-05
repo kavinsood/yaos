@@ -127,7 +127,16 @@ export async function up(name, { port, from, empty, build, asar = "1.14.5", prox
 		for (const type of ["keyDown", "keyUp"]) await c.send("Input.dispatchKeyEvent", { type, key: "Escape", code: "Escape", windowsVirtualKeyCode: 27, nativeVirtualKeyCode: 27 });
 	}
 	const info = await c.evaluate(`(async () => { await new Promise(r => setTimeout(r, 1500)); return { modals: [...document.querySelectorAll(".modal-container")].map(m => m.innerText.slice(0, 80)), installer: window.require("electron").ipcRenderer.sendSync("version"), app: document.title.match(/Obsidian v?([0-9.]+)/)?.[1] ?? null, plugins: Object.keys(app.plugins.plugins), status: document.querySelector(".status-bar")?.innerText ?? "" }; })()`);
+	const enabledPath = join(vault, ".obsidian", "community-plugins.json");
+	const expectedPlugins = existsSync(enabledPath) ? JSON.parse(readFileSync(enabledPath, "utf8")) : [];
+	for (let i = 0; i < 150 && expectedPlugins.some((id) => !info.plugins.includes(id)); i++) {
+		await sleep(200);
+		info.plugins = await c.evaluate("Object.keys(app.plugins.plugins)");
+	}
+	const missingPlugins = expectedPlugins.filter((id) => !info.plugins.includes(id));
+	info.pluginVersions = await c.evaluate("Object.fromEntries(Object.entries(app.plugins.plugins).map(([id, plugin]) => [id, plugin.manifest.version]))");
 	c.close();
+	if (missingPlugins.length) throw new Error(`${name}: requested plugins did not load: ${missingPlugins.join(", ")}`);
 	// The matrix needs the version it asked for, not whatever the installer ships.
 	if (asar && info.app !== asar) throw new Error(`${name}: asked for Obsidian ${asar}, running ${info.app} (no obsidian-${asar}.asar found)`);
 	info.trustDialog = trusted;
