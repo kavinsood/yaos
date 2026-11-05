@@ -8,6 +8,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { VirtualClock } from "./clock";
 import { SimDevice } from "./device";
 import { simHashOracle } from "./hash";
@@ -34,6 +35,44 @@ function open(ws: SimWorkspace, path: string): SimEditorView {
 }
 
 // --- SimWorkspace alone: the Obsidian behaviour --------------------------------
+
+test("recorded 1.14.5: continuous typing does not reset the first-change save deadline", async () => {
+	const record = JSON.parse(readFileSync(new URL("./fixtures/native-save-timing-1.14.5.json", import.meta.url), "utf8")) as {
+		firstInputAtMs: number; continuousWritesAtMs: number[];
+	};
+	assert.ok(record.continuousWritesAtMs[0] - record.firstInputAtMs >= 2_000);
+	assert.ok(record.continuousWritesAtMs[0] - record.firstInputAtMs < 2_100);
+	const { clock, vault, ws } = world();
+	vault.userWrite("a.md", "base");
+	const v = open(ws, "a.md");
+	v.edit(4, 0, "1");
+	await clock.advance(1_000);
+	v.edit(5, 0, "2");
+	await clock.advance(999);
+	assert.equal(vault.textOf("a.md"), "base");
+	await clock.advance(1);
+	assert.equal(vault.textOf("a.md"), "base12");
+});
+
+test("recorded 1.14.5: unload save leaves its pending timer alive for the newly loaded file", async () => {
+	const record = JSON.parse(readFileSync(new URL("./fixtures/native-save-timing-1.14.5.json", import.meta.url), "utf8")) as {
+		switchInputAtMs: number; inheritedWriteAtMs: number;
+	};
+	assert.ok(record.inheritedWriteAtMs - record.switchInputAtMs < 1_000);
+	const { clock, vault, ws } = world();
+	vault.userWrite("a.md", "A"); vault.userWrite("b.md", "B");
+	const v = open(ws, "a.md");
+	v.edit(1, 0, "1");
+	await clock.advance(1_100);
+	assert.ok(await ws.switchFile(v.viewId, "b.md"));
+	await clock.advance(OBSIDIAN_READ_MS);
+	v.edit(1, 0, "2");
+	await clock.advance(2_000 - 1_100 - OBSIDIAN_READ_MS - 1);
+	assert.equal(vault.textOf("b.md"), "B");
+	await clock.advance(1);
+	assert.equal(vault.textOf("a.md"), "A1");
+	assert.equal(vault.textOf("b.md"), "B2");
+});
 
 test("sim fidelity A: vault.modify reloads through loadFileInternal/setData; data and lastSavedData are the incoming text inside setViewData", async () => {
 	const { clock, vault, ws } = world();

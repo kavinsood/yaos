@@ -1,0 +1,14 @@
+{
+  "obsidianVersion": "1.14.5",
+  "productSource": "93f7ea75b2930fe3833020ff0d4525e2177a8800",
+  "harnessSource": "f96cf1f26e947fec97959b192805207597734b93",
+  "artifact": "extended-native-coverage-20261105-v3/plugin-matrix/extra3-native-1145-templater-obsidian",
+  "firstInputAtMs": 13734,
+  "continuousWritesAtMs": [
+    15737,
+    17785,
+    19835
+  ],
+  "switchInputAtMs": 27018,
+  "inheritedWriteAtMs": 27635
+}

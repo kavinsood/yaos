@@ -4,8 +4,9 @@
  * onInternalDataChange / saveFrontmatter), and the adapter host/obsidianWorkspace.ts + host/collab.ts:
  *  - the editor document is an immutable CodeMirror Text; every edit is a ChangeSet. A bound editor reports each
  *    local change (onLocal) and takes the replica's changes (applyRemote) outside its undo history, as collab.ts;
- *  - TextFileView fields: `data` (view.data), `lastSavedData`, `dirty`. Any editor change sets dirty and restarts
- *    the 2 s save debounce (requestSave) and, in source mode, the 10 ms onInternalDataChange debounce;
+ *  - TextFileView fields: `data` (view.data), `lastSavedData`, `dirty`. Any editor change sets dirty and starts
+ *    the 2 s save timer if none is pending. Later keys do not reset it; a manual/unload save does not cancel it.
+ *    In source mode, changes restart the 10 ms onInternalDataChange debounce;
  *  - save(): dirty = false; o = getViewData(); skipped when lastSavedData === o (or null); else
  *    data = lastSavedData = o, then the write (writer "save");
  *  - loadFileInternal (after every modify/create of an open file, SimVault.onReload): n = disk text;
@@ -181,7 +182,6 @@ export class SimEditorView implements EditorViewRef {
 	async save(clear = false): Promise<void> {
 		// The process is being killed (faults.ts suspendKill, save "lost"): this save never runs.
 		if (this.ws.savesBlocked) return;
-		this.clearTimer("save");
 		this.dirty = false;
 		const file = this.file;
 		if (this.closed || file === null) return;
@@ -216,7 +216,6 @@ export class SimEditorView implements EditorViewRef {
 	}
 
 	loadFileText(text: string): void {
-		this.clearTimer("save");
 		this.dirty = false;
 		this.loadFile(text);
 	}
@@ -387,7 +386,7 @@ export class SimEditorView implements EditorViewRef {
 
 	private markDirty(): void {
 		this.dirty = true;
-		this.clearTimer("save");
+		if (this.saveTimer !== null) return;
 		this.saveTimer = this.ws.clock.setTimer(this.ws.saveDebounceMs, () => {
 			this.saveTimer = null;
 			void this.save();
