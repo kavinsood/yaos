@@ -53,6 +53,11 @@ async function loaded(w, d, path, what) {
 }
 
 async function focusEditor(d) {
+	if ((await d.recent())?.mode === "preview") {
+		await d.o.press("e", d.o.MOD);
+		await waitFor(async () => (await d.recent())?.mode === "source", { what: "editing mode before typing" });
+		d.editModeSwitches = (d.editModeSwitches ?? 0) + 1;
+	}
 	const p = await d.ev(`(() => { const v = app.workspace.getMostRecentLeaf()?.view; const s = v?.contentEl?.querySelector?.(".cm-scroller"); if (!s) return null; const b = s.getBoundingClientRect(); return { x: b.left + Math.min(b.width / 2, 300), y: b.top + b.height / 2 }; })()`);
 	if (!p) throw new HarnessError("no editor to focus (reading mode?)");
 	await d.o.clickAt(p.x, p.y);

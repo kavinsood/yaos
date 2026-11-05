@@ -260,7 +260,7 @@ export class World {
 		this.rng = rng;
 		this.out = out;
 		this.traceSrc = traceSrc;
-		for (const dev of Object.values(devs)) Object.assign(dev, { nativeFocusChecks: 0, nativeFocusSwitches: 0 });
+		for (const dev of Object.values(devs)) Object.assign(dev, { nativeFocusChecks: 0, nativeFocusSwitches: 0, editModeSwitches: 0 });
 		if (traceSrc) {
 			mkdirSync(out, { recursive: true });
 			for (const [k, dev] of Object.entries(devs)) {

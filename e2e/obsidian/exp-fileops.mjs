@@ -286,7 +286,7 @@ async function main() {
 	const traceStats = {};
 	for (const [k, d] of Object.entries(devs)) { const ev = await d.traceEvents(); const t = checkTrace(ev, () => undefined); traceStats[k] = { events: ev.length, loads: t.loads, loadGaps: t.gaps, openDocInGap: t.gapOpens, attaches: t.attaches, wsLayoutChange: ev.filter((e) => e.kind === "ws.layout-change").length, wsFileOpen: ev.filter((e) => e.kind === "ws.file-open").length, adapterRename: ev.filter((e) => e.kind === "adapter.rename" || e.kind === "vault.rename").length }; }
 	result.coverage = w.cov;
-	result.nativeFocus = Object.fromEntries(Object.entries(devs).map(([key, d]) => [key, { checks: d.nativeFocusChecks ?? 0, switches: d.nativeFocusSwitches ?? 0 }]));
+	result.nativeFocus = Object.fromEntries(Object.entries(devs).map(([key, d]) => [key, { checks: d.nativeFocusChecks ?? 0, switches: d.nativeFocusSwitches ?? 0, editModeSwitches: d.editModeSwitches ?? 0 }]));
 	result.misclicks = { a: devs.a.misclicks ?? 0, b: devs.b.misclicks ?? 0 };
 	result.trace = traceStats;
 	result.violations = w.violations;
