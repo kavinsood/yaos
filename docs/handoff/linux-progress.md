@@ -1176,3 +1176,35 @@ regression gate on the final harness) before writing that gate's result. Then
 complete the full current client + slow/745 encrypted sim prefilters and both-
 version combined matrices, and only afterward qualify a 24-hour mixed run.
 No 24-hour clock has started, and no owner-week build is ready.
+
+### 2026-11-05, concurrent drawing integrity failure: investigation active
+
+The first prerequisite drawing case (`drawing-offline-1145`) reproduced actual
+corruption. A saved a valid base + ALPHA scene while offline; B saved a valid
+base + BRAVO scene online. After rejoin both disks held an undecodable 4435-char
+compressed scene, while each native view still displayed its own valid branch.
+This stops every broad gate and the soak. The prerequisite failed; v9 successors
+failed their dependency checks. No new green result or 24-hour clock exists.
+
+The frozen failure's full profiles/vaults/XDG/IndexedDB/traces/exact recovery key
+are backed up in the private draft release asset
+`linux-excalidraw-concurrent-corruption-20261105.tar` (46551040 bytes), with
+GitHub's stored SHA256 verified against local:
+`58d6ff72317cca0c4efa92947f7c6e1fede67e213914f50af4e0b14c4c4cbb03`.
+Only after verification were the frozen processes killed, without a native quit
+that might rewrite evidence. Original bench files remain on disk.
+
+Root cause: extension-only classification treated `.excalidraw.md` as editable
+Markdown and published concurrent whole encoded scene replacements into a
+character Y.Text. Replaying those captured valid branches with minimalDiff /
+Yjs reproduces a 4435-char undecodable result. The byte ordering is not asserted
+equal to the native failure (fresh Yjs client IDs determine concurrent ordering).
+The native trace independently shows YAOS's merge write producing the bad file.
+
+The first repair routes `.excalidraw.md` through the existing exact-byte blob
+CAS / keep-both path, preserving the compound extension for every suffixed name.
+An engine prefilter using the captured native branches preserves both exact
+files across crash/restart; typechecking passed. **Native confirmation is still
+required.** Continue this integrity investigation through both versions and
+ordinary `.md` drawing names before unblocking any broader gate. A product
+change invalidates the previous `9bad...` bundle as proof of the new candidate.

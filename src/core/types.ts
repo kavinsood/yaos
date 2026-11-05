@@ -99,6 +99,9 @@ export type PathKeyFn = (path: VaultPath) => PathKey;
 /** Kind is a pure function of the extension, ASCII case-insensitive (DESIGN §c.2). */
 export function kindOfPath(path: VaultPath): DocKind {
 	const leaf = path.slice(path.lastIndexOf("/") + 1).replace(/[A-Z]/g, (c) => String.fromCharCode(c.charCodeAt(0) + 32));
+	// Excalidraw's Markdown container holds an opaque (usually compressed)
+	// scene. Character CRDT merges splice its encoding into invalid data.
+	if (leaf.endsWith(".excalidraw.md")) return "blob";
 	if (leaf.endsWith(".md")) return "markdown";
 	if (leaf.endsWith(".canvas")) return "canvas";
 	return "blob";

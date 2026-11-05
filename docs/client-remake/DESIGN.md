@@ -362,8 +362,11 @@ filesystems, so a vault stays portable.
 - Alternative: per-device case sensitivity. Rejected: the fold must be identical everywhere.
 - Alternative: `String.prototype.toLowerCase`. Rejected: its results vary with the engine's Unicode version.
 
-`kindOfPath(p)`: `.md` → markdown, `.canvas` → canvas, anything else → blob, matching the extension
+`kindOfPath(p)`: `.excalidraw.md` → blob, other `.md` → markdown, `.canvas` → canvas, anything else → blob, matching the extension
 ASCII-case-insensitively. Changing a file's extension in a way that changes its kind is planned as delete + create.
+The Excalidraw compound extension is preserved when suffixing names (including conflict copies).
+Its Markdown container holds an encoded scene, so saves sync as exact whole-file versions through blob CAS / keep-both,
+never as character CRDT updates. Concurrent saves keep both complete native files.
 
 ### c.3 Frame-level rules
 

@@ -29,7 +29,8 @@ export async function concurrentDrawing({devs,expected,path,baseToken,out}){
  };
  const originalId=readDrawingScene(devs.a.disk().get(path)).elements[0].id;
  let concurrent=false;
- const isCopy=p=>p.startsWith(path.slice(0,-3)+' (conflict ')&&p.endsWith(').md')&&!p.includes('/');
+ const ext='.excalidraw.md',stem=path.slice(0,-ext.length);
+ const isCopy=p=>p.startsWith(stem+' (conflict ')&&p.endsWith(')'+ext)&&!p.includes('/');
  function sceneTexts(text,final=false){
   const scene=readDrawingScene(text),seen=new Set();
   assert.ok(scene.elements.some(e=>e.id===originalId&&e.text===baseToken&&!e.isDeleted),'original drawing element survives');
