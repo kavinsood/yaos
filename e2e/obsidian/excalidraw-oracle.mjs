@@ -9,8 +9,11 @@ export function readDrawingScene(text){
  const decoded=format==='json'?body:LZString.decompressFromBase64(body.replace(/\s+/g,''));
  assert.ok(typeof decoded==='string'&&decoded.length>0,'compressed drawing decodes independently');
  const scene=JSON.parse(decoded);assert.equal(scene.type,'excalidraw');assert.equal(scene.version,2);
- assert.deepEqual(scene.files,{},'no unexplained attachment was introduced');
- assert.ok(Array.isArray(scene.elements));return scene;
+ assert.ok(Array.isArray(scene.elements));
+ assert.ok(!scene.elements.some(e=>e.type==='image'),'no unexplained image element was introduced');
+ // Native "Convert markdown note" omits the file map when no attachments exist.
+ if(scene.files!==undefined)assert.deepEqual(scene.files,{},'no unexplained attachment was introduced');
+ return scene;
 }
 export function checkDrawingText(text,{initial,token,final=false}){
  if(text===initial&&!final)return null;
