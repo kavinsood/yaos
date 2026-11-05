@@ -1858,3 +1858,20 @@ existing native evidence; the 148 broad comparisons have NOT run yet. Guard
 results are under `results/stopped-oracle-guards-20261106`.
 The candidate bundle is unchanged. The 745-run encrypted prefilter is still
 running; broad native matrices and the 24-hour clock have not started.
+
+
+## 2026-11-06 02:15 IST — all full prefilters green; native switch matrix starting
+
+All eight v5 full-prefilter tasks passed. The encrypted sweep completed all 745
+seeds across nine matrices with clean invariants, token-work, RealWork, targeted
+fault-hit and checkpoint coverage checks, wall 3,198.3 seconds. The complete
+62-unit engine sweep and 214-file client suite were already green. These remain
+prefilters; they do not replace actual Obsidian proof.
+
+`yaos-post-drawing-switch-matrix-v5` is now admitted to its 264-row native matrix.
+The 96 editing rows, 60 file-operation sessions, independent qualification
+(including 148 stopped-vault comparisons) and actual 24-hour mixed-session gate
+remain in strict order. No 24-hour clock or owner trial has started.
+The new stopped-oracle guard backup is verified privately as
+`linux-stopped-oracle-guards-20261106.tar`, 81,920 bytes, SHA256
+`d0074d500ee23db1be9be3fec9232004c33924b7fff97215c08c75ae61f7ee8f`.
