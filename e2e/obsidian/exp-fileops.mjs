@@ -49,6 +49,11 @@ const PROFILES = {
 	// An external edit at the same spot as the editor's typing (both at the end): the contract's overlapping case, a conflict copy.
 	extoverlap: { open: 6, extAppendDirty: 10, extOverwriteDirty: 4 },
 };
+// One seeded generator mixes every action family for the release soak. Existing profile seeds remain unchanged.
+PROFILES.soak = { ...PROFILES.mixed, ...PROFILES.rename, ...PROFILES.move, ...PROFILES.tabs,
+	...PROFILES.edit, ...PROFILES.dirty, ...PROFILES.disrupt, ...PROFILES.net, ...PROFILES.external,
+	...PROFILES.extoverlap, netSame: 6, workerRecovery: 3, workerQuit: 3, engineRestart: 2 };
+if (!PROFILES[PROFILE]) throw new Error(`unknown profile ${PROFILE}`);
 const WORDS = "harbor ember quill lantern meadow orbit pepper tundra willow zephyr copper marble".split(" ");
 
 const log = (s) => { console.log(s); mkdirSync(OUT, { recursive: true }); writeFileSync(join(OUT, "log.txt"), `${new Date().toISOString()} ${s}\n`, { flag: "a" }); };
@@ -147,6 +152,24 @@ function planner(w) {
 		restartDirty: (st, d) => { const p = recentPath(st, d); if (!p || !clean(p)) return null; return [{ dev: d, op: "restart", how: "quit", typed: { path: p, text: token() } }]; },
 		kill9: (st, d) => { const p = recentPath(st, d); return [{ dev: d, op: "restart", how: "kill9", ...(p && clean(p) ? { typed: { path: p, text: token() } } : {}) }]; },
 		plugin: (st, d) => [{ dev: d, op: "plugin" }],
+		engineRestart: () => [{ dev: actor, op: "engineRestart" }],
+		workerRecovery: (st, d) => {
+			const p = recentPath(st, d) ?? pick(notes().filter(clean)); if (!p || !clean(p)) return null;
+			return [...ensure(st, d, p), { dev: d, op: "type", path: p, text: token(), delay: 0, gap: pick([20, 250]) },
+				{ dev: d, op: "workerCrash", typed: { path: p, text: token() }, after: { path: p, text: token() } }];
+		},
+		workerQuit: (st, d) => {
+			const p = recentPath(st, d) ?? pick(notes().filter(clean)); if (!p || !clean(p)) return null;
+			return [...ensure(st, d, p), { dev: d, op: "type", path: p, text: token(), delay: 0, gap: pick([20, 250]) },
+				{ dev: d, op: "workerCrash", typed: { path: p, text: token() }, after: { path: p, text: token() }, recover: false },
+				{ dev: d, op: "restart", how: "quit" }];
+		},
+		netSame: (st, d) => {
+			const o = d === "a" ? "b" : "a", p = pick(notes().filter(clean)); if (!p) return null;
+			return [...ensure(st, d, p), ...ensure(st, o, p), { dev: d, op: "net", up: false },
+				{ dev: d, op: "type", path: p, text: token(), how: "par" },
+				{ dev: o, op: "type", path: p, text: token(), how: "par" }, { dev: d, op: "net", up: true }];
+		},
 		// network loss on one device while both edit, then back
 		netCycle: (st, d) => { const o = d === "a" ? "b" : "a"; const cand = notes().filter(clean); const p = pick(cand); const q = pick(cand.filter((x) => x !== p)); return [[{ dev: d, op: "net", up: false }], ...[...ensure(st, d, p), { dev: d, op: "type", path: p, text: token() }].map((x) => [x]), ...[...ensure(st, o, q), { dev: o, op: "type", path: q, text: token() }].map((x) => [x]), [{ dev: d, op: "net", up: true }]]; },
 		netRename: (st, d) => { const o = d === "a" ? "b" : "a"; const p = pick(notes().filter((x) => clean(x) && !isFolderNote(x))); return [[{ dev: d, op: "net", up: false }], ...ensure(st, d, p).map((x) => [x]), [{ dev: d, op: "type", path: p, text: token(), how: "must" }], [{ dev: o, op: "rename", path: p, newName: name("nr"), via: "explorer" }], [{ dev: d, op: "net", up: true }]]; },
