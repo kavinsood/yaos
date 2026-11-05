@@ -129,7 +129,10 @@ export default class YaosPlugin extends Plugin {
 			stateDirs: { pluginDir, storeDirs: () => sideFiles.storeDirs() },
 		});
 		this.controller = controller;
-		const quitGuard = nativeWindow ? new DesktopQuitGuard(nativeWindow, window) : null;
+		const quitGuard = nativeWindow ? new DesktopQuitGuard(nativeWindow, window, {
+			prepare: () => controller.prepareQuit(),
+			failed: () => { new Notice("YAOS couldn't finish saving. The app was not reloaded."); },
+		}) : null;
 		this.register(() => quitGuard?.dispose());
 		// Obsidian does not await Plugin.onunload, but its quit Tasks explicitly keep the window alive. Complete
 		// the editor saves and worker checkpoint there, before Electron destroys the worker's pending IDB writes.
