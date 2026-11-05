@@ -1697,3 +1697,40 @@ Current verified private full backups (each also has a checksum asset):
 These include complete stopped profiles/vaults/XDG and exact recovery keys;
 the key-survival backup also contains the isolated bench wallet and its
 generated bench-only password. No owner vault/profile/wallet was included.
+
+
+## 2026-11-06 00:01 IST — test/model contracts repaired; ordered v4 continuation
+
+The v3 full client prefilter failed six tests: five blob planner fixtures used
+inconsistent content hashes and raw fingerprints (or inconsistent sizes for the
+same bytes), and the binding fuzz test counted legitimate native save/reload
+snapshots as typing uploads. After correcting that accounting, seed 31 exposed
+that the simulated body worker ignored save marks entirely. These were fixture
+and recorded-host-model defects; no new real-app data failure was observed.
+1361f3ab makes the blob fixtures coherent, counts reload snapshots independently,
+and models production save ancestry in the simulated body worker. The original
+convergence, undo preservation, no-trash and planner budget assertions remain.
+Focused tests, all forty binding fuzz seeds, typecheck, targeted lint and dependency
+checks passed. The production rebuild is byte-for-byte identical to the tested
+candidate: SHA256 `968395e4057888c69c1832bd8508b13240f4622df9a94be5957c1fc857ebfae8`.
+The preserved rebuild and explicit identity proof are under
+`results/prefilter-contract-investigation-20261105` in the isolated bench.
+
+85ae687f permits retained native evidence only with this byte-identity proof,
+an ancestor rebuild commit, exact current source tree and changed-file list,
+and changes restricted to tests/test fixtures/simulator code. Application runtime
+source changes still invalidate this route. Six negative controls reject absent
+proof, wrong bundle/tree/file list, false identity and changed preserved bytes.
+The full qualifier accepted the completed native prefix and stopped at the
+unfinished full prefilters without creating a preflight.
+
+Active ordered services are now `yaos-post-drawing-{full-prefilters,switch-matrix,
+edit-matrix,fileops-matrix,release-soak}-v4`; immutable snapshots are under
+`run/queue-snapshots`, each syntax checked. The first waits on the already-green
+plugin/triple v3 phase; the rest wait on their new v4 predecessor. Campaign
+`20261105-prefilter-contract-v4.json` explicitly retains the same-bundle native
+proof and selects fresh remaining phases. Full prefilters rerun all eight tasks
+with jobs=1; the remaining broad coverage is 264 switch rows, 96 edit rows and
+60 file-operation sessions. The failed/blocked v3 services were killed without
+rewriting their historical result statuses. The verified heartbeat watches v4.
+No 24-hour clock or owner week has started.
