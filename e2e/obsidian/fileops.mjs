@@ -118,6 +118,13 @@ export class Dev {
 				if (!it.collapsed) await it.setCollapsed(true, false);
 				await it.setCollapsed(false, false);
 			}
+			// Vanilla Obsidian virtualizes rows outside the explorer viewport. Expanding
+			// parents alone cannot materialize a root note below the visible range.
+			if (!row()) {
+				const scroller = v.containerEl.querySelector('.nav-files-container');
+				if (scroller) scroller.scrollTop = scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 1
+					? 0 : scroller.scrollTop + scroller.clientHeight * 0.75;
+			}
 			await new Promise((r) => requestAnimationFrame(() => r()));
 			return !!row();
 		})()`);
