@@ -14,8 +14,13 @@ const label=arg('--label'),out=arg('--out'),build=arg('--build'),relay=arg('--re
 assert.ok(label&&out&&build&&relay);
 mkdirSync(out,{recursive:true});
 snapshotHarness(out);
+const versions=arg('--versions','1.14.5,1.15.0').split(',');
+const sets=arg('--plugin-sets',[...EXTRA_PLUGINS.map(p=>p.id),'all'].join(',')).split(',');
+assert.equal(new Set(versions).size,versions.length);assert.ok(versions.every(v=>['1.14.5','1.15.0'].includes(v)));
+assert.equal(new Set(sets).size,sets.length);assert.ok(sets.every(s=>s==='all'||EXTRA_PLUGINS.some(p=>p.id===s)));
 const rows=[];
-for(const version of ['1.14.5','1.15.0'])for(const plugins of [...EXTRA_PLUGINS.map(p=>[p.id]),EXTRA_PLUGINS.map(p=>p.id)]){
+for(const version of versions)for(const set of sets){
+ const plugins=set==='all'?EXTRA_PLUGINS.map(p=>p.id):[set];
  while(loadavg()[0]>=7.5)await sleep(30000);
  const name=label+'-'+version.replaceAll('.','')+'-'+(plugins.length===1?plugins[0]:'all');
  const dir=join(out,name);
@@ -48,8 +53,8 @@ for(const version of ['1.14.5','1.15.0'])for(const plugins of [...EXTRA_PLUGINS.
  writeFileSync(join(out,'summary.json'),JSON.stringify(rows,null,2));
  await down(name+'-a');await down(name+'-b');
 }
-assert.equal(rows.length,12);
-for(const version of ['1.14.5','1.15.0']){
+assert.equal(rows.length,versions.length*sets.length);
+for(const version of versions){
  while(loadavg()[0]>=7.5)await sleep(30000);
  const name=label+'-workflows-'+version.replaceAll('.','');
  const child=spawnSync(process.execPath,[new URL('./exp-plugin-workflows.mjs',import.meta.url).pathname,

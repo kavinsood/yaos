@@ -52,6 +52,31 @@ const KEYS = join(ROOT, "keys");
 const devFile = (name) => join(ROOT, "devices", `${name}.json`);
 export function device(name) { return JSON.parse(readFileSync(devFile(name), "utf8")); }
 
+/** Close only the pinned plugin's informational onboarding, using its actual Close button. */
+async function dismissBenchOnboarding(c) {
+	const dismissed = [];
+	for (let attempt = 0; attempt < 3; attempt++) {
+		const point = await c.evaluate(`(async () => {
+			for (const modal of document.querySelectorAll('.modal')) {
+				if (!modal.innerText.startsWith('Welcome to Excalidraw\\n')) continue;
+				const button = [...modal.querySelectorAll('button')].find(b => b.innerText.trim() === 'Close');
+				if (!button) throw new Error('known Excalidraw welcome has no Close button');
+				button.scrollIntoView({block:'center'});await new Promise(r=>requestAnimationFrame(r));
+				const r = button.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;
+				if (!button.contains(document.elementFromPoint(x,y))) throw new Error('onboarding Close button is obscured');
+				return {x,y};
+			} return null;
+		})()`);
+		if (!point) return dismissed;
+		await c.send("Page.bringToFront");
+		for (const type of ["mouseMoved", "mousePressed", "mouseReleased"]) await c.send("Input.dispatchMouseEvent", { type, ...point, button: "left", clickCount: 1 });
+		dismissed.push("Welcome to Excalidraw");
+		await sleep(100);
+	}
+	if (await c.evaluate(`[...document.querySelectorAll('.modal')].some(m=>m.innerText.startsWith('Welcome to Excalidraw\\n'))`)) throw new Error("known plugin onboarding did not close after actual input");
+	return dismissed;
+}
+
 function requireBenchKeyring() {
 	if (process.env.YAOS_BENCH_KEYRING_ISOLATED !== "1") throw new Error("kwallet6 requires a separately isolated daemon and bus");
 	// GetConnectionUnixProcessID does not activate a missing service. Never let Electron activate a daemon
@@ -80,7 +105,9 @@ async function waitPage(port, timeoutMs = 30_000) {
 
 /** Connects the ui driver to a bench device (by its port). */
 export async function drive(name) {
-	return obsidian("", { port: device(name).port });
+	const o = await obsidian("", { port: device(name).port });
+	await dismissBenchOnboarding(o.c);
+	return o;
 }
 
 export async function up(name, { port, from, empty, build, asar = "1.14.5", proxy = null, passwordStore = "basic" }) {
@@ -153,6 +180,8 @@ export async function up(name, { port, from, empty, build, asar = "1.14.5", prox
 		info.plugins = await c.evaluate("Object.keys(app.plugins.plugins)");
 	}
 	const missingPlugins = expectedPlugins.filter((id) => !info.plugins.includes(id));
+	info.dismissedOnboarding = await dismissBenchOnboarding(c);
+	info.modals = await c.evaluate('[...document.querySelectorAll(".modal-container")].map(m => m.innerText.slice(0, 80))');
 	info.pluginVersions = await c.evaluate("Object.fromEntries(Object.entries(app.plugins.plugins).map(([id, plugin]) => [id, plugin.manifest.version]))");
 	if (process.platform === "linux") {
 		info.passwordStore = await c.evaluate("window.require('electron').remote.safeStorage.getSelectedStorageBackend()");
