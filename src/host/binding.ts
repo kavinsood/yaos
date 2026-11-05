@@ -79,6 +79,7 @@ interface ViewSlot {
 	attachDoc: Text | null;
 	attachId: number;
 	attachPosted: boolean;
+	readyPosted: boolean;
 	timer: TimerHandle | null;
 	/** Monotonic time of this view's latest local edit; -1: none. */
 	lastLocalMono: number;
@@ -248,6 +249,12 @@ export class BindingManager {
 				this.recoveryBytes += bytes - doc.accountedRecovery;
 				doc.accountedRecovery = bytes;
 				if (this.recoveryBytes > MAX_RECOVERY_BYTES) this.deps.fatal("too many edits are waiting to be saved. Your edits remain in the editor.");
+				for (const s of doc.slots) {
+					if (s.state === "bound" && s.view.path !== null && !s.readyPosted && s.client && !s.client.pending && s.reloadText === null) {
+						s.readyPosted = true;
+						this.deps.link.post({ t: "bodyReady", docId, viewId: s.viewId });
+					}
+				}
 			}
 		} catch {
 			// A change set that does not fit (RangeError from ChangeSet.fromJSON / map / apply): out of sync.
@@ -483,7 +490,7 @@ export class BindingManager {
 	private newSlot(view: EditorViewRef): ViewSlot {
 		return {
 			viewId: view.viewId, view, seq: 0, state: "idle", doc: null, binding: null, client: null, unintercept: null,
-			attachDoc: null, attachId: 0, attachPosted: false, timer: null, lastLocalMono: -1, reload: 0, reloadText: null, reloadChain: Promise.resolve(),
+			attachDoc: null, attachId: 0, attachPosted: false, readyPosted: false, timer: null, lastLocalMono: -1, reload: 0, reloadText: null, reloadChain: Promise.resolve(),
 			held: null,
 		};
 	}
@@ -619,7 +626,7 @@ export class BindingManager {
 			return;
 		}
 		this.holdStray(slot); // a bind ends a hold: held until `bound`
-		Object.assign(slot, { binding, client, doc, state: "attaching", attachPosted: false });
+		Object.assign(slot, { binding, client, doc, state: "attaching", attachPosted: false, readyPosted: false });
 		doc.slots.add(slot);
 		const editor = binding.doc();
 		slot.attachDoc = editor;
@@ -771,7 +778,7 @@ export class BindingManager {
 		slot.seq++;
 		slot.binding?.detach();
 		slot.unintercept?.();
-		Object.assign(slot, { binding: null, client: null, unintercept: null, doc: null, attachDoc: null, attachPosted: false, state: "idle" });
+		Object.assign(slot, { binding: null, client: null, unintercept: null, doc: null, attachDoc: null, attachPosted: false, readyPosted: false, state: "idle" });
 		this.wakeSettlers();
 		if (!doc) return;
 		doc.slots.delete(slot);

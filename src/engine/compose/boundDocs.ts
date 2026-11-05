@@ -36,6 +36,8 @@ export interface BoundDoc {
 	readonly views: Set<number>;
 	/** Views whose bodyAttach was merged: they get every event. */
 	readonly attached: Set<number>;
+	/** Main has applied bound and received confirmation of its initial buffered edits. */
+	readonly ready: Set<number>;
 	version: number;
 	/** The bodyPush being applied (tags its entry). */
 	author: { readonly viewId: number; readonly seq: number } | null;
@@ -113,7 +115,7 @@ export class BoundDocs {
 		const first = !b;
 		if (!b) {
 			b = {
-				docId, path, views: new Set(), attached: new Set(), version: this.lastVersion.get(docId) ?? 0,
+				docId, path, views: new Set(), attached: new Set(), ready: new Set(), version: this.lastVersion.get(docId) ?? 0,
 				author: null, lastAuthor: null, durable: null, frameFailed: false, diskText: null, lastReported: null,
 				candidates: [], recent: [], check: { timer: null, queued: false, chain: Promise.resolve() }, ops: Promise.resolve(),
 			};
@@ -122,6 +124,7 @@ export class BoundDocs {
 		b.path = path;
 		b.views.add(viewId);
 		b.attached.delete(viewId);
+		b.ready.delete(viewId);
 		return first;
 	}
 
@@ -131,9 +134,22 @@ export class BoundDocs {
 		if (!b) return false;
 		b.views.delete(viewId);
 		b.attached.delete(viewId);
+		b.ready.delete(viewId);
 		if (b.views.size > 0) return false;
 		this.drop(docId);
 		return true;
+	}
+
+	isReady(docId: DocId): boolean {
+		const b = this.byId.get(docId);
+		return !b || [...b.views].every((id) => b.ready.has(id));
+	}
+
+	markReady(docId: DocId, viewId: number): boolean {
+		const b = this.byId.get(docId);
+		if (!b?.attached.has(viewId) || b.ready.has(viewId)) return false;
+		b.ready.add(viewId);
+		return this.isReady(docId);
 	}
 
 	/** A vault rename `from` -> `to`: views on the file follow it (see BoundDoc.path). */
@@ -224,6 +240,7 @@ export class BoundDocs {
 	resync(b: BoundDoc): void {
 		this.queues.delete(b.docId);
 		b.attached.clear();
+		b.ready.clear();
 		this.stats.resyncs++;
 		this.deps.post({ t: "docRetarget", docId: b.docId, change: { t: "resync" } });
 	}

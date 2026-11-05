@@ -46,6 +46,8 @@ export interface WorldOptions {
 	readonly deferOwnFold?: boolean;
 	/** ReconcilerDeps.diskConcurrency; default 4, the product's on every class but constrained. */
 	readonly diskConcurrency?: number;
+	/** Recorded startup handoff: an editor has not yet acknowledged attachment and its initial buffered typing. */
+	readonly boundReady?: (docId: DocId) => boolean;
 }
 
 export const DB = "yaos2-test";
@@ -108,6 +110,7 @@ export class World {
 			...(this.opts.keptRenames ? { keepUnrecordedRenames: async (r: readonly ObservedRename[]) => void this.opts.keptRenames!.push(...r) } : {}),
 			...(this.opts.deferOwnFold ? { takeOwnFold: () => this.ownQueue.splice(0) } : {}),
 			diskConcurrency: this.opts.diskConcurrency ?? 4,
+			...(this.opts.boundReady ? { boundReady: this.opts.boundReady } : {}),
 		});
 		this.log.onOwnFold = this.opts.deferOwnFold ? async (events) => void this.ownQueue.push(...events) : (events) => rec.applyOwnFold(events);
 		this.rec = rec;

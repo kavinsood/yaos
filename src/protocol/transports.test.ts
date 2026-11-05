@@ -116,6 +116,7 @@ function mainTrace(): MainToEngine[] {
 		{ t: "bodyPush", docId: D1, viewId: 7, seq: 2, base: 0, after: 1, changes: [8, [0, "", "x"]] },
 		{ t: "bodyReload", docId: D1, viewId: 7, reload: 1, text: 2 },
 		{ t: "bodySaveMark", docId: D1, viewId: 7, version: 3, pending: [2, [0, "x"], [1]] },
+		{ t: "bodyReady", docId: D1, viewId: 7 },
 		{ t: "hashRequest", rid: 4, items: [{ path: "a.md", want: "fingerprint", bytes: bytes(1) }, { path: "b.md", want: "contentHash", bytes: bytes(2, 3) }] },
 		{ t: "closeDoc", docId: D1, viewId: 7 },
 		{ t: "vaultEvents", events: [{ t: "modify", path: "b.md", stat: { path: "b.md", size: 3, mtimeMs: 5, ctimeMs: 1 } }, { t: "rename", from: "x/a.md", to: "y/a.md", stat: null }] },

@@ -23,7 +23,7 @@ import type { VaultEvent, VaultStat, WritePrecondition, WriteOutcome, RenameOutc
 import type { ProtocolError } from "./errors";
 import type { StatusSnapshot, DiagnosticsBundle, DeviceCheckMode, DeviceCheckReport } from "./status";
 
-export const PROTOCOL_VERSION = 5;
+export const PROTOCOL_VERSION = 6;
 
 export type RequestId = number;
 
@@ -316,6 +316,8 @@ export type MainToEngine =
 	 * the disk may hold (absorbed, §d.3). The replica may be well past `version` by then.
 	 */
 	| { readonly t: "bodySaveMark"; readonly docId: DocId; readonly viewId: number; readonly version: number; readonly pending: BodyChanges | null }
+	/** Initial attachment and its buffered edits have been acknowledged on main; disk reconcile may resume. */
+	| { readonly t: "bodyReady"; readonly docId: DocId; readonly viewId: number }
 	/** Body event weight applied on main (returns docCredit window). */
 	| { readonly t: "docCredit"; readonly bytes: number }
 	/** Hash raw bytes the host read (write preconditions, config writes); answered by `hashes`. [T] */

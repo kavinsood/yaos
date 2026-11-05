@@ -328,6 +328,7 @@ export class VaultRuntime {
 				const b = o.engine.bound.get(docId);
 				return b !== undefined && (text === b.diskText || b.candidates.includes(text));
 			},
+			boundReady: (docId) => o.engine.bound.isReady(docId),
 			takeOwnFold: () => this.takeOwnFold(),
 			stopping: () => this.stopped,
 			diskConcurrency: c.budgets.diskOpConcurrency,
@@ -793,9 +794,14 @@ export class VaultRuntime {
 	}
 
 	closeDoc(docId: DocId, viewId: number): void {
-		if (!this.engine.bound.remove(docId, viewId)) return;
-		this.log.unbind(docId);
-		this.sched.request({ t: "docs", docIds: [docId], pathKeys: [] });
+		if (!this.engine.bound.get(docId)) return;
+		const last = this.engine.bound.remove(docId, viewId);
+		if (last) this.log.unbind(docId);
+		if (last || this.engine.bound.isReady(docId)) this.sched.request({ t: "docs", docIds: [docId], pathKeys: [] });
+	}
+
+	bodyReady(docId: DocId, viewId: number): void {
+		if (!this.stopped && this.engine.bound.markReady(docId, viewId)) this.sched.request({ t: "docs", docIds: [docId], pathKeys: [] });
 	}
 
 	boundSaved(docId: DocId, path: VaultPath, stat: VaultStat): void {

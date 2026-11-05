@@ -49,10 +49,12 @@ test("quit waits for attachment and the typing buffered before bound to be ackno
 	const quitting = bm.settle().then(() => { done = true; });
 	await clock.advance(30);
 	assert.equal(done, false, "the upload and pre-bound typing are still outstanding");
+	assert.equal(engine.count("bodyReady"), 0, "disk merge stays blocked while pre-bound typing is unconfirmed");
 	await clock.advance(150);
 	await quitting;
 	assert.equal(engine.text("a.md"), "hello early typing");
 	assert.equal(done, true);
+	assert.equal(engine.count("bodyReady"), 1, "readiness follows the initial typing acknowledgement");
 	bm.stop();
 });
 

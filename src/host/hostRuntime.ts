@@ -184,6 +184,9 @@ export class HostRuntime {
 
 	/** Full listing -> observations (sequential chunks, each acked). Coalesces concurrent calls. */
 	scan(): Promise<void> {
+		// onReady registers editor bindings before the first listing. A visibility event during worker startup
+		// must not race that ordering with a listing which says those surviving editors are unbound.
+		if (!this.engine.isReady || this.stopped) return Promise.resolve();
 		if (this.scanning) {
 			this.rescanWanted = true;
 			return this.scanning;

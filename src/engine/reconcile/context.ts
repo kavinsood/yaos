@@ -148,6 +148,8 @@ export interface ReconcilerDeps {
 	 * last disk text the replica absorbed (boundDisk). Such a disk side is not an edit: the merge base is the text.
 	 */
 	readonly boundSavedText?: (docId: DocId, text: string) => boolean;
+	/** A host attachment is still recovering/uploading or waiting for its initial buffered edits. */
+	readonly boundReady?: (docId: DocId) => boolean;
 	/**
 	 * Own ns ops folded since the last call (S1, §c.13), handed over and forgotten. A pass applies them right
 	 * before its plan reads the view, so no plan sees a folded own op without its synced update.

@@ -183,6 +183,28 @@ test("bound doc: disk edit merges into the CRDT, the disk file is never written"
 	assert.equal(w.gateway.executed.filter((o) => o.t === "write").length, writes);
 });
 
+test("disk merge waits for attachment recovery instead of conflict-copying that editor's newer save", async () => {
+	let ready = true;
+	const w = await booted({ boundReady: () => ready });
+	const id = w.log.remoteCreate(P("b.md"), "base\n");
+	await w.sync();
+	w.log.setBound(id, true);
+	w.log.remoteEdit(id, (text) => text.insert(text.length, " prefix"));
+	w.vault.userWrite("b.md", "base\n prefix pending");
+	ready = false;
+	w.flushEvents();
+	const waiting = await w.r.pass();
+	assert.ok(waiting.deferred > 0);
+	assert.equal(w.log.text(id), "base\n prefix");
+	assert.deepEqual(w.conflictCopies(), []);
+	// The actual attach now absorbs the buffered typing before main releases the handoff.
+	w.log.remoteEdit(id, (text) => text.insert(text.length, " pending"));
+	ready = true;
+	await w.sync();
+	assert.equal(w.vault.text("b.md"), "base\n prefix pending");
+	assert.deepEqual(w.conflictCopies(), []);
+});
+
 /**
  * Bound doc, remote and external edits merge to M ≠ D: the file stays at D until the editor saves.
  * Sim seeds 56 (view closed before its save), 28 and 21 (app crash before the save) left the

@@ -56,9 +56,11 @@ export function applyMinimalDiff(h: BodyHandle, ytext: Y.Text, from: string, to:
 
 export async function reconcileContent(env: Env, op: ReconcileOp): Promise<JobOutcome> {
 	const { ctx } = env;
+	if (ctx.deps.boundReady?.(op.docId) === false) return "deferred";
 	const h = await ctx.log.acquireBody(op.docId, op.kind);
 	if (!h) return "fail";
 	try {
+			if (ctx.deps.boundReady?.(op.docId) === false) return "deferred";
 			await applyOldDeletes(env, op.docId, h);
 			if (op.held) return await publishHeld(env, op, h);
 			return op.kind === "canvas" ? await mergeCanvas(env, op, h) : await mergeMarkdown(env, op, h);
@@ -116,6 +118,7 @@ export async function reconcileContent(env: Env, op: ReconcileOp): Promise<JobOu
 				?? (crdt0 === "" ? "" : !fallback ? null : diskHash === fallback.contentHash ? D : (await markdownContentHash(port, crdt0)) === fallback.contentHash ? crdt0 : null);
 			triedBase = base;
 			await ctx.deps.clock.yieldNow();
+			if (ctx.deps.boundReady?.(docId) === false) return "deferred";
 			const res = merge({ base, disk: D, crdt: crdt0, limits: ctx.mergeLimits });
 			const M = res.kind === "identical" ? D : res.text;
 			let hashM: ContentHash | null = null; // M's markdownContentHash, when the brake took it
@@ -127,6 +130,7 @@ export async function reconcileContent(env: Env, op: ReconcileOp): Promise<JobOu
 				return "held";
 			}
 			// Synchronous section: CAS, apply, capture the version.
+			if (ctx.deps.boundReady?.(docId) === false) return "deferred";
 			if (ytext.toString() !== crdt0) continue;
 			const apply = res.kind === "disk-only" || res.kind === "clean" || res.kind === "conflict";
 			if (apply) applyMinimalDiff(h, ytext, crdt0, res.text);

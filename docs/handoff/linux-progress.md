@@ -381,3 +381,25 @@ real pre-commit replay remains red until this new build proves otherwise;
 broader matrices and the 24-hour gate remain stopped. The replay is permanent
 as `test:obsidian-worker-uncommitted` and its validator requires actual
 non-durable-prefix hits, not merely a green exit.
+
+The first journal candidate (`824fe22d`) still failed the actual 20 ms replay.
+`journal-capture-20261105` proves the remaining ordering error: main retained
+and resent the 28-byte CRDT update; the worker restored the confirmed prefix,
+then a disk reconcile job ran **inside the await for that recovery commit**.
+It merged base=original, disk=full editor, replica=confirmed prefix, bound=true,
+savedByEditor=false, and created a false conflict copy. Attachment then did a
+clean disk-only merge. The journal itself did not lose the prefix. Console
+captures show both merge inputs/results; the host disk-request trace identifies
+the copy as the byte-based reconcile path. Debug instrumentation exists only in
+the capture worktree/build, with a patch against `824fe22d` in the results.
+
+The current correction adds an explicit `bodyReady` handoff (protocol 6).
+Disk content jobs defer until every opened view has applied attachment and
+received acknowledgement of its initial buffered typing. Main registers those
+bindings before its first listing, including after an early visibility event.
+Ready/close reschedules the deferred doc, without polling. Guard checks before
+merge/CAS also cover attachment starting while disk I/O is in progress.
+Six focused files pass (16.6 s), including the captured disk merge race and
+readiness only after buffered typing is acknowledged. Full typecheck, lint,
+dependency/clock guards, and production/worker smoke pass. The clean build must
+now repeat the real uncommitted-prefix replay; no release claim is made.

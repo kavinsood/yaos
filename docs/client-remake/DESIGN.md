@@ -989,7 +989,14 @@ cold ──load──▶ resident ──bind──▶ bound
     replica's text at `version`. Main applies it behind `pre` (§d.3). When this initial state is not known durable,
     `bound.recovery` also carries an opaque snapshot, generated only at attachment, to cover a crash before the
     attach merge commits. Failed frames retain this snapshot conservatively. It replaces the previous recovery
-    cache only after `bound` reaches main. Protocol version 5 marks these ownership-bearing fields `[T]`.
+    cache only after `bound` reaches main. Protocol version 6 marks these ownership-bearing fields `[T]`.
+  - Disk content reconcile waits through this handoff. `openDoc` registers an unready view; main sends `bodyReady`
+    only after applying `bound` and receiving acknowledgements for its initial buffered edits. Until all registered
+    views are ready, content merge jobs defer before reading/applying a merge, rechecking readiness after I/O and
+    yields. Ready or close wakes the deferred doc. Otherwise a pass could conflict-copy a newer native editor save
+    while attach recovery was awaiting its frame commit, even though attachment then merged it cleanly.
+    The initial listing starts only after engine readiness has registered the open views; a visibility event during
+    worker initialization cannot race that ordering with an unbound listing.
   - On a conflict, the worker writes the conflict copy itself (boundDisk: precondition `absent`, retried on I/O
     errors, notice `conflict-copy`).
   - **A conflict copy not yet written exists only in worker memory and is lost if the worker dies.** The sim device
