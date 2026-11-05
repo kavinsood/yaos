@@ -90,8 +90,10 @@ test("conversion cannot retire the old identity until replacement bytes are uplo
 	assert.equal(w.syncedByPath(path)?.docId, before);
 	const submissions: string[][] = [], submit = w.log.submitNs.bind(w.log);
 	w.log.submitNs = async (ops, opts) => { submissions.push(ops.map(o => o.t));return submit(ops, opts); };
+	await w.blobs!.settle();
+	w.vault.userWrite("Unrelated.md", "# Unrelated\n");
 	await w.sync();
-	assert.ok(submissions.some(ops => ops.includes("delete") && ops.includes("create")), "retire and replacement publish in one namespace frame");
+	assert.ok(submissions.some(ops => ops.length === 2 && ops[0] === "delete" && ops[1] === "create"), "retire and replacement publish together without unrelated ops that could force a chunk boundary");
 	assert.equal(w.vault.text(path), converted);
 });
 
