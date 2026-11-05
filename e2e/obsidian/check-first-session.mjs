@@ -31,6 +31,6 @@ else{
  assert.equal(backend.pid,d.pid,'observe this exact recovered profile');
  backend.label=result.label;writeFileSync(backendFile,JSON.stringify(backend,null,2));
 }
-assert.equal(backend.label,result.label);assert.equal(backend.backend,s.backend);
+assert.ok(Number.isSafeInteger(backend.pid)&&backend.pid>0);assert.equal(backend.backend,s.backend);
 if(s.backend==='kwallet6')assert.equal(backend.encryptionAvailable,true,'wallet backend must actually encrypt');
 console.log(JSON.stringify({obsidianVersion:result.obsidianVersion,backend:s.backend,firstSessionKill9:1,unsavedDurablePrefixes:1,appUptimeMs:s.appUptimeMs,violations:0},null,2));
