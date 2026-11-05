@@ -1,3 +1,4 @@
+import {snapshotHarness} from "./source-snapshot.mjs";
 // Experiment: click around the file explorer like a person (files and folders; folder-notes opens a folder's note on
 // a folder click) and check, after every click, that the editor shows the clicked file's text and that no file on disk
 // changed. No typing: nothing should ever be written. The oracle is the originals and the disk read with node fs.
@@ -25,6 +26,7 @@ const GAP = Number(arg("--gap", 400));
 const HUB = arg("--hub", null);
 const PEER = arg("--peer", null);
 const OUT = arg("--out", null);
+if (OUT) snapshotHarness(OUT);
 const REPLAY = arg("--replay", null) ? JSON.parse(readFileSync(arg("--replay"), "utf8")) : null;
 const SEED = Number(arg("--seed", 1));
 let seed = SEED;

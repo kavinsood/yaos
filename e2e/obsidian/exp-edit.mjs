@@ -1,3 +1,4 @@
+import {snapshotHarness} from "./source-snapshot.mjs";
 // Experiment: a person actively edits on one device while a second device syncs. Real key events at human speed
 // (seeded delays), real clicks, the Node fs oracle. The oracle knows every character typed, so each note's text may
 // only ever be  head[0..i] + original + tail[0..j]  (what was typed at its start and at its end, prefixes of it).
@@ -28,6 +29,7 @@ const NAME_B = arg("--b", "eb");
 const SEED = Number(arg("--seed", 1));
 const SECS = Number(arg("--secs", 60));
 const OUT = arg("--out", null);
+if (OUT) snapshotHarness(OUT);
 const NOTE = arg("--note", null);
 let seed = SEED;
 const rnd = () => ((seed = (seed * 1103515245 + 12345) % 2 ** 31) / 2 ** 31);

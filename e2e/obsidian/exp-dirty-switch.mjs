@@ -1,3 +1,4 @@
+import {snapshotHarness} from "./source-snapshot.mjs";
 // Experiment: type into a note, then within 2 s (before Obsidian's own debounced save) leave it, by clicking another
 // note in the file explorer or by closing the tab with Cmd-W. Real input only. After each round the oracle (the
 // originals plus every token typed, read with node fs) must hold:
@@ -25,6 +26,7 @@ const T = target(arg);
 const VAULT = T.vault;
 const PEER = arg("--peer", null);
 const OUT = arg("--out", null);
+if (OUT) snapshotHarness(OUT);
 const SEED = Number(arg("--seed", 1));
 const ROUNDS = Number(arg("--rounds", 40));
 const CLOSE = Number(arg("--close", 0.3));

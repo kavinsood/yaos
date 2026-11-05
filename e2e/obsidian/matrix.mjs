@@ -1,3 +1,4 @@
+import {snapshotHarness} from "./source-snapshot.mjs";
 // Runs an experiment over seeds x gaps on fresh bench devices, one run at a time, and tabulates the results.
 //
 //   node e2e/obsidian/matrix.mjs --label fix --build <plugin dir> --relay <url> [--vault-seed 1] [--exp switch|dirty]
@@ -36,6 +37,7 @@ const ASAR = arg("--asar", "1.14.5");
 const START_ARG = arg("--start", null);
 const STRESS = Number(arg("--stress", 0));
 const OUT = join(arg("--out", join(homedir(), "yaos-bench", "results")), `${LABEL}-v${VSEED}${arg("--hub-chars") ? `-h${arg("--hub-chars")}` : ""}`);
+if (OUT) snapshotHarness(OUT);
 if (!LABEL || !BUILD || !RELAY) { console.error("usage: see header"); process.exit(2); }
 
 const here = new URL(".", import.meta.url).pathname;
