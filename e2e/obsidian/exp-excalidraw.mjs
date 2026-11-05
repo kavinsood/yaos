@@ -34,11 +34,13 @@ function parse(text,final=false){
  return {id:element.id,text:element.text};
 }
 async function check(final=false){
+ try{
  for(const d of Object.values(devs)){
   const disk=d.disk();assert.equal(disk.size,expected.size,'no extra or missing file');
   for(const[p,t]of expected){assert.ok(disk.has(p));if(p===path)parse(disk.get(p),final);else assert.equal(disk.get(p),t,'unrelated note stays byte exact: '+p)}
   for(const l of await d.leaves())if(l.type==='markdown'&&l.path&&l.text!==null&&!l.working)assert.equal(l.text,expected.get(l.path),'unrelated editor identity stays correct');
  }
+ }catch(e){result.violations.push({kind:'independent-drawing-oracle',message:String(e.message??e)});throw e}
 }
 async function settle(final=false){let since=0;await waitFor(async()=>{
  await check(final);
@@ -70,7 +72,9 @@ try{
  assert.ok(point,'actual drawing canvas is visible');
  await a.o.clickAt(point.x,point.y);await a.o.press('t');await a.o.clickAt(point.x,point.y);
  await waitFor(()=>a.ev('document.activeElement?.tagName==="TEXTAREA"'),{what:'native drawing text editor receives focus'});
- await a.o.type(token,{delayMs:40});await check();await a.o.press('Escape');await check();await a.o.press('s',a.o.MOD);
+ await a.o.type(token,{delayMs:40});
+ assert.equal(await a.ev('document.activeElement?.value'),token,'native drawing editor received every declared character');
+ await check();await a.o.press('Escape');await check();await a.o.press('s',a.o.MOD);
  await waitFor(()=>{try{return parse(a.disk().get(path),true)}catch{return false}},{timeoutMs:15000,what:'actual native save contains the predetermined drawing text'});
  result.drawingEdits++;
  // B may still hold its previous bytes until the remote write arrives; the final
