@@ -373,7 +373,9 @@ async function pluginCycle(w, d, a) {
 	})()`), { what: "confirmed durable prefix before disabling the plugin" });
 	const before = a.after ? await d.ev(`(() => {
 		const v = app.workspace.getMostRecentLeaf().view;
-		return { saved: v.lastSavedData, editor: v.editor.getValue(), dirty: v.dirty === true };
+		const r = app.plugins.plugins.yaos.controller.runtime, s = [...r.bindings.slots.values()].find(s => s.view.view === v);
+		return { saved: v.lastSavedData, editor: v.editor.getValue(), dirty: v.dirty === true, state: s?.state,
+		 replica: s?.doc?.mirror?.text.toString() ?? null, durable: s?.doc?.mirror?.durable?.toString() ?? null, pending: s?.client?.pending ?? null };
 	})()`) : null;
 	await openSettings();
 	const toggle = async () => {
@@ -392,6 +394,9 @@ async function pluginCycle(w, d, a) {
 		const after = await d.ev(`(() => { const v = app.workspace.getMostRecentLeaf().view; return { saved: v.lastSavedData, editor: v.editor.getValue(), dirty: v.dirty === true }; })()`);
 		appendFileSync(join(w.out, "plugin-cycle.ndjson"), `${JSON.stringify({ device: d.name, before, after })}\n`);
 		if (before.dirty && after.dirty && before.saved === after.saved && before.saved !== before.editor && after.editor !== before.editor) w.cover("plugin.dirty-prefix-window");
+		// Reopening native Settings can save E before re-enable. That does not remove the need to retain
+		// the prefix's confirmed ancestry: the failing real trace saved E and still falsely conflict-copied it.
+		if (before.dirty && before.saved !== before.editor && before.state === "bound" && !before.pending && before.replica === before.editor && before.durable === before.replica && after.editor !== before.editor && after.editor.startsWith(before.editor)) w.cover("plugin.confirmed-prefix-window");
 	}
 	await sleep(a.offMs ?? 1500);
 	await toggle();

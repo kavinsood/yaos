@@ -6,6 +6,7 @@ import { ObsidianWorkspace, type EditorAdapter, type FileRefLike, type MarkdownV
 import { BindingManager } from "./binding";
 import { VirtualClock } from "../sim/clock";
 import { SimBodyEngine } from "../sim/bodyEngine";
+import type { DocId } from "../core/types";
 
 const textOf = (s: string) => Text.of(s.split("\n"));
 
@@ -392,6 +393,35 @@ test("recorded native dirty reload delivers original disk bytes before the worke
 	assert.equal(v.editor.doc.toString(), "base editor");
 	assert.equal(v.isPlaintext, true);
 	w.dispose();
+});
+
+test("replica ancestry outlives a wrapper disposal on the same native editor, and dies on a file load", () => {
+	const file = new FakeFile("a.md"), v = new FakeMarkdownView(file, "base");
+	const ws = new FakeWorkspace(); ws.leaves = [{ view: v }];
+	const old = new ObsidianWorkspace(ws, fakeEditors([]), laterQueue().later);
+	const state = { docId: "doc-a" as DocId, path: "a.md", text: textOf("base prefix"), recovery: [new Uint8Array([1, 2, 3])] };
+	old.listMarkdownViews()[0]!.retainReplicaAncestry(state);
+	old.dispose();
+	v.editor.replaceAll("base prefix after"); // recorded typing while the plugin is absent
+	const next = new ObsidianWorkspace(ws, fakeEditors([]), laterQueue().later);
+	const ref = next.listMarkdownViews()[0]!;
+	assert.equal(ref.replicaAncestry(), state, "native view carries the original immutable Text and opaque journal without copying");
+	assert.equal(ref.replicaAncestry()!.text.toString(), "base prefix");
+	v.setViewData("newly loaded bytes", true);
+	assert.equal(ref.replicaAncestry(), null, "a new load invalidates the old ancestry even at the same path");
+	next.dispose();
+});
+
+test("a same-path replacement TFile cannot inherit another native file's replica ancestry", () => {
+	const v = new FakeMarkdownView(new FakeFile("a.md"), "base");
+	const ws = new FakeWorkspace(); ws.leaves = [{ view: v }];
+	const old = new ObsidianWorkspace(ws, fakeEditors([]), laterQueue().later);
+	old.listMarkdownViews()[0]!.retainReplicaAncestry({ docId: "doc-a" as DocId, path: "a.md", text: textOf("prefix"), recovery: [] });
+	old.dispose();
+	v.file = new FakeFile("a.md");
+	const next = new ObsidianWorkspace(ws, fakeEditors([]), laterQueue().later);
+	assert.equal(next.listMarkdownViews()[0]!.replicaAncestry(), null);
+	next.dispose();
 });
 
 test("unbinding during a pending native reload preserves ordinary Obsidian merge behavior", async () => {

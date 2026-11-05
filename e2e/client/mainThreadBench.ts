@@ -21,7 +21,7 @@ import type { DocId, VaultPath } from "../../src/core/types";
 import { MAIN_UPDATE_COALESCE_MS } from "../../src/core/limits";
 import { BindingManager, type BindingLink } from "../../src/host/binding";
 import type { ClockPort } from "../../src/ports/clock";
-import type { EditorBinding, EditorBindingSpec, EditorViewRef, WorkspacePort } from "../../src/ports/workspace";
+import type { EditorBinding, EditorBindingSpec, EditorViewRef, EditorReplicaAncestry, WorkspacePort } from "../../src/ports/workspace";
 import { TEXT_CHUNK_UNITS, encodeUtf16 } from "../../src/protocol/utf16";
 import { SimBodyEngine } from "../../src/sim/bodyEngine";
 import { VirtualClock } from "../../src/sim/clock";
@@ -191,6 +191,7 @@ class BenchView implements EditorViewRef {
 	readonly viewId = 1;
 	readonly path = PATH as VaultPath;
 	private spec: EditorBindingSpec | null = null;
+	private ancestry: EditorReplicaAncestry | null = null;
 	constructor(public state: EditorState) {}
 	hasEditor(): boolean {
 		return true;
@@ -204,6 +205,8 @@ class BenchView implements EditorViewRef {
 	lastSavedText(): string | null {
 		return null;
 	}
+	replicaAncestry(): EditorReplicaAncestry | null { return this.ancestry; }
+	retainReplicaAncestry(state: EditorReplicaAncestry | null): void { this.ancestry = state; }
 	bind(spec: EditorBindingSpec): EditorBinding {
 		this.spec = spec;
 		return { doc: () => this.state.doc, applyRemote: (c) => void (this.state = cmRemote(this.state, c)), detach: () => void (this.spec = null) };

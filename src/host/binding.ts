@@ -28,10 +28,6 @@ import type { BindInfo, BodyChanges, BodyEvent, EngineResultValue, MainToEngine 
 import { encodeUtf16, TEXT_CHUNK_UNITS } from "../protocol/utf16";
 import { DocMirror, MAX_RECOVERY_BYTES, ViewClient } from "./bodyClient";
 
-/** An engine restart keeps the actual editors. Their last confirmed replica is still their merge ancestry;
- * forgetting it and using an older disk save can apply already confirmed typing twice. Weak keys die with views. */
-const restartBases = new WeakMap<EditorViewRef, { docId: DocId; path: VaultPath; text: Text; recovery: readonly Uint8Array[] }>();
-
 export interface BindingLink {
 	/** Post to the engine (the host handles [T] ownership). */
 	post(message: MainToEngine): void;
@@ -166,7 +162,7 @@ export class BindingManager {
 			const mirror = slot.doc?.mirror;
 			const path = slot.view.path;
 			// An attaching sibling has not applied this shared mirror yet: retain its previous ancestry instead.
-			if (slot.state === "bound" && slot.doc && mirror && path !== null) restartBases.set(slot.view, { docId: slot.doc.docId, path, text: mirror.text, recovery: mirror.recoveryUpdates() });
+			if (slot.state === "bound" && slot.doc && mirror && path !== null) slot.view.retainReplicaAncestry({ docId: slot.doc.docId, path, text: mirror.text, recovery: mirror.recoveryUpdates() });
 			this.unbindSlot(slot);
 			void this.settleHeld(slot);
 		}
@@ -203,8 +199,8 @@ export class BindingManager {
 	/** Confirmed editor ancestry survives a failed worker while its actual loaded view remains alive. */
 	hasQuitRecovery(views: readonly EditorViewRef[]): boolean {
 		return views.some((view) => {
-			const cached = restartBases.get(view);
-			return cached !== undefined && view.path !== null && this.samePath(cached.path, view.path);
+			const cached = view.replicaAncestry();
+			return cached !== null && view.path !== null && this.samePath(cached.path, view.path);
 		});
 	}
 
@@ -325,7 +321,7 @@ export class BindingManager {
 			doc.mirror.rememberRecovery(event.version, event.recovery);
 			for (const o of [...doc.slots]) if (o !== s && o.state === "bound") this.rebind(o, null);
 		}
-		restartBases.delete(s.view); // the new mirror now has either durable state or its own recovery bytes
+		s.view.retainReplicaAncestry(null); // the new mirror now has either durable state or its own recovery bytes
 		s.attachDoc = null;
 		s.state = "bound";
 		this.stats.bounds++;
@@ -637,7 +633,7 @@ export class BindingManager {
 		doc.slots.add(slot);
 		const editor = binding.doc();
 		slot.attachDoc = editor;
-		const previous = restartBases.get(view);
+		const previous = view.replicaAncestry();
 		const restartBase = previous?.docId === info.docId && this.samePath(previous.path, path) ? previous.text : null;
 		const base = this.bases.get(info.docId) ?? slot.held?.carry ?? restartBase;
 		// Every bind of a dirty view says what is on disk: after an engine restart the engine has no disk text for

@@ -37,7 +37,7 @@
 import { ChangeSet, Text } from "@codemirror/state";
 import type { Unsubscribe } from "../ports/common";
 import type { ClockPort, TimerHandle } from "../ports/clock";
-import type { EditorBinding, EditorBindingSpec, EditorViewRef, ExternalReloadHandler, ViewEvent, WorkspacePort } from "../ports/workspace";
+import type { EditorBinding, EditorBindingSpec, EditorViewRef, EditorReplicaAncestry, ExternalReloadHandler, ViewEvent, WorkspacePort } from "../ports/workspace";
 import type { VaultEvent } from "../ports/vault";
 import type { SimVault } from "./vault";
 
@@ -91,6 +91,7 @@ export class SimEditorView implements EditorViewRef {
 	private onSkipped: ((doc: Text) => void) | null = null;
 	private skipped = false;
 	private dirty = false;
+	private ancestry: EditorReplicaAncestry | null = null;
 	private saveTimer: TimerHandle | null = null;
 	private changeTimer: TimerHandle | null = null;
 	/** Inverses of this editor's own changes (newest last), each relative to the document after the ones above it. */
@@ -141,6 +142,8 @@ export class SimEditorView implements EditorViewRef {
 	lastSavedText(): string | null {
 		return this.lastSavedData;
 	}
+	replicaAncestry(): EditorReplicaAncestry | null { return this.path === null ? null : this.ancestry; }
+	retainReplicaAncestry(state: EditorReplicaAncestry | null): void { this.ancestry = state; }
 
 	bind(spec: EditorBindingSpec, path: string): EditorBinding {
 		if (this.closed) throw new Error("bind on a closed view");
@@ -207,6 +210,7 @@ export class SimEditorView implements EditorViewRef {
 	/** The editor is about to lose its loaded file's text: detach, report the file unknown. */
 	private unload(): void {
 		this.unbindNow();
+		this.ancestry = null;
 		this.loaded = null;
 		this.ws.report(this);
 	}

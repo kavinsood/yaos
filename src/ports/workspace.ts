@@ -14,7 +14,15 @@
 
 import type { ChangeSet, Text } from "@codemirror/state";
 import type { Unsubscribe } from "./common";
-import type { VaultPath } from "../core/types";
+import type { DocId, VaultPath } from "../core/types";
+
+/** Confirmed replica ancestry held only while its actual native editor view remains alive. */
+export interface EditorReplicaAncestry {
+	readonly docId: DocId;
+	readonly path: VaultPath;
+	readonly text: Text;
+	readonly recovery: readonly Uint8Array[];
+}
 
 export type ViewEvent =
 	| { readonly t: "opened"; readonly view: EditorViewRef }
@@ -72,6 +80,9 @@ export interface EditorViewRef {
 	isDirty(): boolean;
 	/** The text Obsidian last loaded or saved for this view (TextFileView.lastSavedData). Read, never compared, on main. */
 	lastSavedText(): string | null;
+	/** O(1) retained state survives plugin-module reload, but never a different loaded file. */
+	replicaAncestry(): EditorReplicaAncestry | null;
+	retainReplicaAncestry(state: EditorReplicaAncestry | null): void;
 	/**
 	 * Attach the editor binding for `path`. Throws unless the editor holds `path` (path === `path`): editor text never
 	 * becomes another file's. Throws when the view has no CodeMirror 6 editor.

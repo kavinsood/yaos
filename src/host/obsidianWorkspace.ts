@@ -40,7 +40,7 @@
 import type { Text } from "@codemirror/state";
 import type { VaultPath } from "../core/types";
 import type { Unsubscribe } from "../ports/common";
-import type { EditorBinding, EditorBindingSpec, EditorViewRef, ExternalReloadHandler, ViewEvent, WorkspacePort } from "../ports/workspace";
+import type { EditorBinding, EditorBindingSpec, EditorViewRef, EditorReplicaAncestry, ExternalReloadHandler, ViewEvent, WorkspacePort } from "../ports/workspace";
 import type { EventRefLike } from "./obsidianApi";
 
 /** A TFile: one object per file, renamed in place. */
@@ -90,6 +90,11 @@ type Wrapped = "setViewData" | "getViewData" | "clear" | "onInternalDataChange" 
 
 /** The view whose MarkdownView.onInternalDataChange is running (it fires quick-preview into its siblings synchronously). */
 let previewFrom: number | null = null;
+
+// The native view survives plugin disable/enable; its JS wrapper and module do not. No persistent file or global
+// strong reference: this state dies with the view and is consumed after the next worker acknowledges attachment.
+const REPLICA_ANCESTRY = Symbol.for("yaos.editorReplicaAncestry");
+interface RetainedAncestry { readonly file: FileRefLike; readonly state: EditorReplicaAncestry }
 
 class ObsidianViewRef implements EditorViewRef {
 	private binding: EditorBinding | null = null;
@@ -147,6 +152,17 @@ class ObsidianViewRef implements EditorViewRef {
 
 	lastSavedText(): string | null {
 		return typeof this.view.lastSavedData === "string" ? this.view.lastSavedData : null;
+	}
+
+	replicaAncestry(): EditorReplicaAncestry | null {
+		const retained = Reflect.get(this.view, REPLICA_ANCESTRY) as RetainedAncestry | undefined;
+		return retained && this.loaded !== null && this.loaded === this.view.file && retained.file === this.loaded ? retained.state : null;
+	}
+
+	retainReplicaAncestry(state: EditorReplicaAncestry | null): void {
+		if (state === null) { Reflect.deleteProperty(this.view, REPLICA_ANCESTRY); return; }
+		if (this.loaded === null || this.loaded !== this.view.file || this.loaded.path !== state.path) throw new Error("cannot retain replica ancestry for an unknown editor file");
+		Reflect.set(this.view, REPLICA_ANCESTRY, { file: this.loaded, state });
 	}
 
 	bind(spec: EditorBindingSpec, path: VaultPath): EditorBinding {
@@ -219,6 +235,7 @@ class ObsidianViewRef implements EditorViewRef {
 	/** The editor is about to lose the loaded file's text: detach, and report the file unknown before it changes. */
 	private unload(): void {
 		this.unbindNow();
+		this.retainReplicaAncestry(null);
 		this.loaded = null;
 		this.unsure = false;
 		this.changed();
@@ -252,7 +269,7 @@ class ObsidianViewRef implements EditorViewRef {
 					if (key === "isPlaintext" && self.handler && self.loaded === file && target.file === file) return false;
 					const value: unknown = Reflect.get(target, key, target);
 					// Native calls stay on the real view: its identity must never escape as the proxy.
-					return typeof value === "function" ? value.bind(target) : value;
+					return typeof value === "function" ? (value.bind(target) as unknown) : value;
 				},
 			});
 			return loadFileInternal.call(receiver, file, clearing);
