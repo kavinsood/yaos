@@ -22,4 +22,5 @@ const riskyIn = (dir) => readFileSync(join(dir, "worker-crash.ndjson"), "utf8").
 assert.ok(riskyIn(negativeDir).length >= 1, "the negative control must hit the partially confirmed editor");
 const risky = riskyIn(candidateDir);
 assert.ok(risky.length >= 4, `only ${risky.length} faults caught saved < confirmed replica < dirty editor`);
+if (mode === "uncommitted") assert.ok(risky.filter((s) => s.recoveryBytes > 0).length >= 4, "the uncommitted prefix must have actual recovery bytes on main");
 console.log(JSON.stringify({ negativeControlCaught: true, mode, nativeWorkerFailures: 6, replacements: 6, riskyFaults: risky.length, violations: 0 }, null, 2));
