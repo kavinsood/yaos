@@ -72,6 +72,17 @@ test("E2 collision suffix and folder casing", () => {
 	assert.deepEqual(w.index.folderRefs.get("notes" as never), { path: "Notes", count: 2 });
 });
 
+test("opaque drawing collisions and subsequent renames preserve the compound extension", () => {
+	const w = world();
+	w.fold(1, A, 0, [create(d1, "Drawings/Scene.excalidraw.md", H(1), "blob")]);
+	w.fold(2, B, 0, [create(d2, "Drawings/Scene.excalidraw.md", H(2), "blob")]);
+	assert.equal(w.e(d2).path, "Drawings/Scene (2).excalidraw.md");
+	assert.equal(w.e(d2).kind, "blob");
+	w.fold(3, B, 2, [rename(d2, "Drawings/Renamed.excalidraw.md")]);
+	assert.equal(w.e(d2).path, "Drawings/Renamed.excalidraw.md");
+	assert.equal(w.e(d2).blob?.hash, H(2));
+});
+
 test("E3 identical onboarding merges; different content suffixes", () => {
 	const w = world();
 	w.fold(10, A, 0, [create(d3, "Inbox/x.md", H(0xa))]);
