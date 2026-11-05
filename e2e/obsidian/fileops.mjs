@@ -87,7 +87,13 @@ export class Dev {
 		return this;
 	}
 	ev(js) { return this.o.ev(js); }
-	front() { return this.o.c.send("Page.bringToFront"); }
+	async front() {
+		const focused = await this.ev("document.hasFocus()");
+		await this.o.c.send("Page.bringToFront");
+		await waitFor(() => this.ev("document.hasFocus()"), { pollMs: 20, what: `${this.name}: native window focus before input` });
+		this.nativeFocusChecks = (this.nativeFocusChecks ?? 0) + 1;
+		if (!focused) this.nativeFocusSwitches = (this.nativeFocusSwitches ?? 0) + 1;
+	}
 	async leaves() { return this.ev(LEAVES); }
 	/** The most recent root leaf, if it is a markdown view with a file. */
 	async recent() { return (await this.leaves()).find((l) => l.recent) ?? null; }
@@ -254,6 +260,7 @@ export class World {
 		this.rng = rng;
 		this.out = out;
 		this.traceSrc = traceSrc;
+		for (const dev of Object.values(devs)) Object.assign(dev, { nativeFocusChecks: 0, nativeFocusSwitches: 0 });
 		if (traceSrc) {
 			mkdirSync(out, { recursive: true });
 			for (const [k, dev] of Object.entries(devs)) {
