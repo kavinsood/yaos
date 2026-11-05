@@ -66,17 +66,21 @@ try{
  for(const k of ['a','b'])devs[k]=await new Dev(label+'-'+k).connect();
  await bootstrap();
  await settle();
- if(convert){
-  const a=devs.a;await a.clickRow(path);await waitFor(async()=>{const l=await a.recent();return l?.path===path&&l.text===beforeConversion},{what:'existing synced Markdown view before conversion'});
-  await a.front();await a.o.palette('Excalidraw: Convert markdown note to Excalidraw Drawing');
-  await waitFor(async()=>{await check();return a.ev(`app.workspace.getMostRecentLeaf()?.view.file?.path===${JSON.stringify(path)}&&!!app.workspace.getMostRecentLeaf().view.excalidrawAPI`)},{timeoutMs:60000,what:'real conversion command opens the drawing view'});
-  await settle();result.conversions++;
- }
  for(const d of Object.values(devs)){
   await d.clickRow('buffer/relay/training version.md');
   await waitFor(async()=> (await d.recent())?.path==='buffer/relay/training version.md',{what:'native markdown view before tracing'});
   d.traceFile=join(out,'trace-live-'+(d===devs.a?'a':'b')+'.ndjson');
   await d.ensureTracer(readFileSync(new URL('./tracer.js',import.meta.url),'utf8'));await check();
+ }
+ if(convert){
+  const a=devs.a;await a.clickRow(path);await waitFor(async()=>{const l=await a.recent();return l?.path===path&&l.text===beforeConversion},{what:'existing synced Markdown view before conversion'});
+  writeFileSync(join(out,'conversion-actions.json'),JSON.stringify([{op:'palette',device:'a',command:'Excalidraw: Convert markdown note to Excalidraw Drawing',at:new Date().toISOString()}],null,2));
+  await a.front();await a.o.palette('Excalidraw: Convert markdown note to Excalidraw Drawing');
+  await waitFor(async()=>{await check();return a.ev(`app.workspace.getMostRecentLeaf()?.view.file?.path===${JSON.stringify(path)}&&!!app.workspace.getMostRecentLeaf().view.excalidrawAPI`)},{timeoutMs:60000,what:'real conversion command opens the drawing view'});
+  await settle();result.conversions++;
+  for(const[k,d]of Object.entries(devs)){assert.notEqual(d.disk().get(path),beforeConversion,'conversion reached each literal file');writeFileSync(join(out,'conversion-'+k+'.md'),d.disk().get(path));}
+ }
+ for(const d of Object.values(devs)){
   await d.clickRow(path);
   await waitFor(()=>d.ev(`app.workspace.getMostRecentLeaf()?.view.file?.path===${JSON.stringify(path)}&&!!app.workspace.getMostRecentLeaf().view.excalidrawAPI`),{timeoutMs:60000,what:'actual native drawing view loads'});
   assert.deepEqual(await d.ev('app.workspace.getMostRecentLeaf().view.excalidrawAPI.getSceneElements()'),[]);
