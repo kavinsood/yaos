@@ -30,6 +30,7 @@ export class DesktopQuitGuard {
 		if (this.ready) return;
 		event.preventDefault();
 		// Electron explicitly requires returnValue for reliable cancellation with addEventListener.
+		// eslint-disable-next-line @typescript-eslint/no-deprecated -- Electron unload contract: https://www.electronjs.org/docs/latest/api/browser-window#event-close
 		event.returnValue = "Saving...";
 		if (!this.closing && !this.reloading) void this.checkpointReload();
 	};
