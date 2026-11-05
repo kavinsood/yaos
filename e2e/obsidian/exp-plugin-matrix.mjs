@@ -51,3 +51,12 @@ for(const version of ['1.14.5','1.15.0'])for(const plugins of [...EXTRA_PLUGINS.
  await down(name+'-a');await down(name+'-b');
 }
 assert.equal(rows.length,12);
+for(const version of ['1.14.5','1.15.0']){
+ while(loadavg()[0]>=7.5)await sleep(30000);
+ const name=label+'-workflows-'+version.replaceAll('.','');
+ const child=spawnSync(process.execPath,[new URL('./exp-plugin-workflows.mjs',import.meta.url).pathname,
+  '--label',name,'--out',join(out,name),'--build',build,'--relay',relay,'--asar',version],
+  {encoding:'utf8',env:{...process.env,OBSIDIAN_APP:join(process.env.HOME,'yaos-bench/apps',version,'obsidian')},timeout:20*60000,maxBuffer:64<<20});
+ writeFileSync(join(out,name+'.log'),(child.stdout??'')+'\n'+(child.stderr??''));
+ assert.equal(child.status,0,'actual plugin workflow failed; profiles preserved');
+}
