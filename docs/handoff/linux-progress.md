@@ -949,3 +949,60 @@ These two new experiments are STAGED, not proof yet. Additional plugin-command
 scenarios, mutation recalibration under the corrected setup, random-runner
 validation and remaining audit items still need work before qualifying a soak.
 The 24-hour release clock has not started, and no owner-week build is ready.
+
+
+## 2026-11-05 10:16 IST — sixteen-case gate and native tab comparison complete
+
+Product remains `93f7ea75` (`builds/secret-flush`, protocol 6). The expanded
+permanent gate completed all sixteen cases: 48 native worker faults, 24 worker
+replacements, 36 native quit/relaunches, two fresh-session kills, 48 confirmed
+risky worker windows, twelve plugin cycles/twelve risky ancestry windows,
+sixteen dirty outside-edit windows and sixteen exact conflict copies, zero
+violations. `post-flush-native-gate-20261105/status` is `exit 0`; the subsequent
+open-peer/folder-note/large-note rename/move/delete replays also passed on both
+public versions (nine groups each).
+
+`tab-close-after-flush-20261105-v3/status exit 0`: six Mod+W, six actual X and six
+palette closes per version/mode, both 1.14.5 and 1.15.0, vanilla and owner plugins
+plus YAOS: **72 closes, zero stuck explorer rows, zero byte/editor violations**.
+The older October stuck-row report did not reproduce with these pinned Linux
+binaries and actual palette input. Do not claim that it can never occur on
+other platforms or with direct `leaf.detach()` calls.
+
+Two incomplete predecessors are preserved as harness failures. The vanilla
+explorer virtualizes root rows; expanding parents alone did not render a target
+below its viewport (`tab-close-after-flush-20261105`). The next run completed
+vanilla but clicked above Minimal's moving close button and timed out. In the
+instrumented repeat, actual pointer records show y=7/11.5 missing the button,
+then y=21.5 hitting it. Retries occur only for proven misses; a landed close that
+does not close still fails. `0fcb3020` scrolls the explorer, `83737653` records
+and verifies X press/release targets. No product workaround was added.
+
+`f64cd331` extends the common oracle/runner to two or three devices (default two
+keeps existing seed selection). Every peer is checked after each action and at
+settle; the third can type, rename, go offline, crash and receive actual native
+focus. A three-peer offline/same-note/rename replay is staged. The random runner
+now requires both device counts across every plugin/version combination, with
+actual editing input on every device. Relay cleanup verifies every selected
+peer is stopped and names the same bench vault. **Three-device proof has not
+run yet.** `1bc13d40` stages twelve native extra-plugin boot/edit/switch runs
+(individual extras and all five, both versions), with actual command inventories.
+These do not prove plugin-specific workflows.
+
+Current detached serial chain (immutable snapshots, separate result dirs):
+`yaos-final-native-safety-v3` -> `yaos-offline-history-v3` ->
+`yaos-extended-native-coverage` (three peers, three fresh old-build mutation
+controls under corrected isolation, twelve extra-plugin runs) ->
+`yaos-flush-full-prefilters-v5` -> `yaos-switch-matrix-flush-v5` ->
+`yaos-edit-matrix-flush-v5` -> `yaos-fileops-matrix-flush-v5`.
+Earlier successors exited 2 after the harness failures and were killed while
+idle; none count as passes. Current safety run has begun the raw-preimage
+negative; later phases are unproven until their artifacts exist.
+
+`yaos-bench-watch.timer` now records a read-only heartbeat every minute through
+`linux-watch.mjs` (queue status, native app PIDs, load, free memory). The timer
+actually fired at 10:15 IST with successful service exit. It survives this chat
+session; it is not a claim of agent intervention while disconnected. No 24-hour
+clock has started. Full client/sim and broad current-build matrices still need
+completion, along with plugin-specific command workflows and the remaining
+recorded-host fidelity/identity stress audit.
