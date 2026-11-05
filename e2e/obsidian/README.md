@@ -110,9 +110,29 @@ three-peer replay includes an actual offline writer, all-peer typing, and a
 rename by the third peer.
 A release run requires `--preflight` with the passing real-suite evidence and
 exact build SHA256. It counts group execution time toward 24 hours, requires
-all action families and confirmed risky windows, uploads each full passing
-capture to the private release before pruning it, and deletes only its own
+all action families and confirmed risky windows. Before pruning, it checks raw
+file SHA256 against the settled independent model again after shutdown, archives
+the full vaults, profiles, XDG directories, device metadata and exact session
+recovery key, and verifies GitHub's stored asset digests and sizes. It deletes only its own
 stopped synthetic relay pair/triple. Any failure preserves the devices and invalidates
 the clock. Run it under an immutable systemd queue. `--validation --case-limit 1`
 is a short harness check and always reports `qualifies24h: false`. The long
 runner has not yet completed an actual validation run or a release gate.
+
+
+On Linux, preserve the ordinary GitHub session bus before sourcing the private
+bench display, and pass it explicitly to the detached supervisor:
+
+```sh
+export YAOS_GITHUB_DBUS_ADDRESS="$DBUS_SESSION_BUS_ADDRESS"
+source ~/yaos-bench/run/display.env
+# Include --setenv=YAOS_GITHUB_DBUS_ADDRESS="$YAOS_GITHUB_DBUS_ADDRESS"
+# in systemd-run, or export that saved value in the immutable queue snapshot.
+```
+
+The soak reads the existing GitHub credential on that bus once, holds it only in
+supervisor memory, and supplies it only to GH subprocesses. Experiment/Obsidian
+environments omit GitHub tokens and the saved GitHub bus variable. Native apps
+continue on the private bench bus. Validation must actually exercise full
+backup, digest verification, relay cleanup and pruning before a release clock
+can be accepted; this runner's implementation alone is not proof.
