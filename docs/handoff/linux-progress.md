@@ -1036,3 +1036,55 @@ executables and excludes child `--type=` titles. The actual repeated timer
 capture at 10:18 IST correctly shows two main app PIDs, load below 1, about
 8.5 GiB free. Earlier empty PID arrays were a monitor parsing error and must
 not be used to claim there were no apps. The oracle/native tests are unaffected.
+
+
+## 2026-11-05 10:38 IST — offline history and three-device proof complete
+
+`offline-history-20261105-v3/status exit 0`: both supported native versions
+retained the offline peer's edit and every one of the 601 remote edit tokens,
+with zero oracle violations. Actual acknowledged pushes/version spans were
+610/609 on 1.14.5 and 609/608 on 1.15.0; both exceed the 512-text history cap.
+This exercises an old offline branch against more than 512 actual remote
+versions, not a forced stale save-mark eviction at an exact scheduler point.
+Full evidence is uploaded as `linux-offline-history-20261105.tar` (+ SHA256).
+
+The instrumented fresh three-peer replay passed on both versions in
+`extended-native-coverage-20261105-v3/three3-{1145,1150}`: thirty total actions,
+all three peers actually typed and received native focus, one offline writer
+rejoined, the third renamed the shared note, then all three typed again, zero
+filesystem/editor violations and zero opens in native load gaps. No product
+change, Tab fallback or alternate rename commit was used.
+
+The earlier `extended-native-coverage-20261105/three-1145` stopped after its
+third-peer rename stayed in the native contenteditable field after Enter.
+The screenshot preserves that field, and the trace shows no native rename call
+until later focus changed; all original concurrent text survived and eventually
+all peers converged. A diagnostic second rename on the same app committed
+immediately with Enter. The next fresh run records actual unmodified,
+non-composing Enter down/up on the intended filename field and commits normally.
+The initial ignored Enter is not explained and must not be misreported as
+actual corruption or as a product fix. Its complete evidence is uploaded as
+`linux-three-peer-rename-timeout-20261105.tar`.
+
+One queue-preparation attempt (`extended-native-coverage-20261105-v2`) exited
+before any app started: my label substitution also renamed the replay filename.
+The corrected snapshot validates every literal local script/replay path before
+launch. Waiting successors were stopped and replaced, not treated as passes.
+Current chain is extended native coverage v3 -> full prefilters v7 -> combined
+switch/edit/fileops matrices v7; heartbeat config names these actual results.
+Old failed transient systemd units were reset after their list was saved to
+`evidence/systemd-unit-history-20261105.txt`; their result files remain intact.
+
+The corrected-isolation old-build mutation sweep is progressing: seeds 1 and 2
+both produced actual disk changes, wrong editor text and peer divergence on
+9c4a0b55 with the 2M hub/stress 2. They hit 13/15 load gaps respectively, with
+13/15 bad gap opens. Seed 3 is still running. The twelve extra-plugin cases,
+command workflows and drawing input are still staged, not passes.
+
+`source-snapshot.mjs` now preserves the actual harness files, SHA256 map,
+Git head and working patch at each fresh file-operation, switch, dirty-switch,
+editing and plugin process start. Earlier queues record their creation-time
+head, but later serial cases can load newer committed harness files; a queue
+head alone must not be claimed as the exact source of every later case.
+All referenced harness revisions remain in the private repo. The product's
+source and bundle remain the same pinned `93f7ea75` throughout these proofs.
