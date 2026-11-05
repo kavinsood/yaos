@@ -68,7 +68,7 @@ export async function concurrentDrawing({devs,expected,path,baseToken,out}){
   const d=devs[key];enabled.add(token);record({op:'drawing-type',dev:key,text:token});
   await d.front();
   const point=await d.ev(`(()=>{const r=document.querySelector('canvas.interactive').getBoundingClientRect();return{x:r.x+r.width*.25,y:r.y+r.height*${y}}})()`);
-  await d.o.press('t');await waitFor(()=>d.ev(`app.workspace.getMostRecentLeaf().view.excalidrawAPI.getAppState().activeTool.type==='text'&&document.querySelector('button[aria-label="Text"]')?.classList.contains('ToolIcon--checked')`),{what:'actual concurrent drawing text tool'});
+  await d.o.clickAt(point.x,point.y);await d.o.press('t');await waitFor(()=>d.ev(`app.workspace.getMostRecentLeaf().view.excalidrawAPI.getAppState().activeTool.type==='text'&&document.querySelector('button[aria-label="Text"]')?.classList.contains('ToolIcon--checked')`),{what:'actual concurrent drawing text tool'});
   await d.ev('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))');await d.o.clickAt(point.x,point.y);
   await waitFor(()=>d.ev('document.activeElement?.tagName==="TEXTAREA"'),{what:'actual drawing textarea'});
   for(const char of token){record({op:'type-key',dev:key,char});await d.o.type(char);await check();await sleep(40)}
