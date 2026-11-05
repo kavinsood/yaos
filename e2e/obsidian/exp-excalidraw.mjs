@@ -15,7 +15,8 @@ const label=arg('--label'),out=arg('--out'),build=arg('--build'),relay=arg('--re
 const concurrent=process.argv.includes('--concurrent');
 assert.ok(label&&out&&build&&relay&&out.startsWith(ROOT+'/results/'));mkdirSync(out,{recursive:true});
 snapshotHarness(out);
-const orig=join(ROOT,'originals',label),empty=orig+'-empty',path='qa drawing.excalidraw.md';
+const orig=join(ROOT,'originals',label),empty=orig+'-empty',path=arg('--drawing-name','qa drawing.excalidraw.md');
+assert.ok(path.endsWith('.md')&&!path.includes('/')&&!path.includes('\\'),'drawing name is a Markdown leaf');
 const token='YAOS Excalidraw exact proof 74239';
 const scene={type:'excalidraw',version:2,source:'https://excalidraw.com',elements:[],appState:{gridSize:null,viewBackgroundColor:'#ffffff'},files:{}};
 const initial='---\nexcalidraw-plugin: parsed\n---\n\n# Excalidraw Data\n\n## Text Elements\n\n%%\n## Drawing\n```json\n'+JSON.stringify(scene,null,2)+'\n```\n%%\n';
