@@ -1351,3 +1351,24 @@ At 13:20 the new gate had four passing 1.14.5 cases (drawing, conversion, first
 session, plugin cycle). It was waiting for unrelated machine load to fall below
 7.5; observed load was about 16 with zero bench apps open. Other workloads were
 not touched. All queues continue automatically when admission permits.
+
+### 2026-11-05 13:46 IST — twenty-case permanent native gate green
+
+The exact drawing-content-v3 candidate passed all twenty permanent native
+regressions (ten per public version). Independent SHA256 checks of all forty
+installed device bundles match the candidate. Results are in
+`post-drawing-native-gate-20261105-v1/fast-regressions`;
+`permanent-confirmation.json` records the counts and explicitly leaves
+`realSuiteGreen: false`. Coverage: eight actual drawing writers, four offline
+drawing windows, two native conversions, two fresh-session SIGKILLs with
+unsaved durable prefixes recovered, twelve plugin cycles, eight non-overlap
+external edits, sixteen overlap windows with sixteen exact conflict copies,
+48 native worker failures, 24 replacements without app relaunch, and 36
+native quit/relaunches (twelve rapid-startup plus 24 after worker failure).
+All validations accepted their recorded failing controls; zero violations.
+
+Machine load fell below admission limits around 13:29 and testing resumed
+automatically. The same detached queue is now running open-peer/folder/large-note
+operations, followed by the two-/three-device mixed validation and its actual
+backup/pruning cycle. These and all later phases remain unproven. No release
+qualification or 24-hour clock has started.
