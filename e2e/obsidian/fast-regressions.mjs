@@ -9,6 +9,7 @@ import { homedir, loadavg } from "node:os";
 import { join } from "node:path";
 import { down } from "./bench.mjs";
 import { sleep } from "./ui.mjs";
+import {freezeDevices} from './freeze.mjs';
 const arg = (key, fallback) => { const i = process.argv.indexOf(key); return i < 0 ? fallback : process.argv[i + 1]; };
 const build = arg("--build"), relay = arg("--relay"), out = arg("--out");
 const versions = arg("--versions", "1.14.5,1.15.0").split(",");
@@ -61,6 +62,7 @@ for (const version of versions) for (const test of cases) {
  } catch (e) {
   rows.push({ version, case: test.name, status: "failed", error: String(e?.message ?? e) });
   writeFileSync(join(out, "summary.json"), JSON.stringify(rows, null, 2));
+  if(process.platform==='linux'){try{freezeDevices(['a','b','c'].slice(0,test.devices??2).map(key=>name+'-'+key),join(dir,'frozen-validation-processes.json'))}catch(error){writeFileSync(join(dir,'freeze-error.json'),JSON.stringify({error:String(error)}))}}
   throw e;
  }
  writeFileSync(join(out, "summary.json"), JSON.stringify(rows, null, 2));

@@ -9,6 +9,7 @@ import {EXTRA_PLUGINS} from './plugin-matrix.mjs';
 import {readNotes} from './restore.mjs';
 import {Dev,World,settle,transientCheck,saveEvidence,waitFor} from './fileops.mjs';
 import {OPS} from './fileops-actions.mjs';
+import {freezeDevices} from './freeze.mjs';
 const arg=(k,d)=>{const i=process.argv.indexOf(k);return i<0?d:process.argv[i+1]};
 const label=arg('--label'),out=arg('--out'),build=arg('--build'),relay=arg('--relay'),version=arg('--asar','1.14.5');
 assert.ok(label&&out&&build&&relay);mkdirSync(out,{recursive:true});
@@ -68,4 +69,5 @@ try{
 if(w){result.violations=w.violations;await saveEvidence(w,result,out);for(const d of Object.values(w.devs))d.o.close()}
 writeFileSync(join(out,'result.json'),JSON.stringify(result,null,2));
 if(result.status==='passed'){await down(names.a);await down(names.b)}
+else if(process.platform==='linux'){try{freezeDevices(Object.values(names),join(out,'frozen-processes.json'))}catch(error){writeFileSync(join(out,'freeze-error.json'),JSON.stringify({error:String(error)}))}}
 console.log(JSON.stringify(result,null,2));
