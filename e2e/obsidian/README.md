@@ -60,12 +60,23 @@ lock records release tags and actual manifest versions separately. Loading
 plugins is setup only; their real input scenarios and oracle checks still have
 to run. A generator check does not prove app behavior.
 
+`exp-plugin-matrix.mjs --label RUN --build DIR --relay URL --out DIR` stages
+individual-extra and all-extra native editing runs on both public versions,
+records the actual loaded versions/commands, and measures native save timing
+during continuous input and across a file switch. It then runs
+`exp-plugin-workflows.mjs`: literal template expansion, deterministic linting,
+a Dataview query and result link, and an Omnisearch selection followed by a
+real edit. These commands use predetermined expected content and the ordinary
+filesystem/editor oracle. Excalidraw editing is a separate required proof.
+Check the progress record for completed results; these are runner capabilities,
+not claims that all cases have passed.
+
 ## Results and unattended runs
 
 Experiments save replay inputs, traces, independent disk results, screenshots,
 and IndexedDB on failure. The first failure stops a matrix before a restoration
 can erase evidence. Failing file-operation pairs remain available for inspection.
-Stop both devices with `node e2e/obsidian/bench.mjs down DEVICE` before stopping
+Stop every device with `node e2e/obsidian/bench.mjs down DEVICE` before stopping
 their supervising service. Systemd killing GPU children before their parents
 has caused misleading native GPU-unusable crashes on this bench.
 
@@ -81,22 +92,27 @@ random sessions across the plugin/version matrix with zero violations, followed
 by the owner's week on a copy. Any actual integrity failure stops gate work
 until root cause, correction, and a real-app regression prove it resolved.
 
-After a passing run's evidence is backed up and both devices are stopped,
-`node e2e/obsidian/relay-cleanup.mjs --label RUN` previews relay teardown.
-Add `--apply` to delete that synthetic vault. It verifies both isolated device
-paths, matching relay/vault identities, stopped processes, and the exact
+After a passing run's evidence is backed up and every selected device is stopped,
+`node e2e/obsidian/relay-cleanup.mjs --label RUN [--devices 3]` previews relay teardown.
+Add `--apply` to delete that synthetic vault. It verifies every selected isolated device
+path, matching relay/vault identities, stopped processes, and the exact
 registered test label. `--labels` accepts a comma-separated batch. It refuses
 other relays and verifies each deletion against the registry. Once deleted,
 start a fresh run; its old profiles intentionally cannot reconnect.
 
 
 `soak.mjs` prepares the long-running mixed profile across the owner setup,
-each pinned extra plugin, and all extras together, on both public versions.
+each pinned extra plugin, and all extras together, on both public versions
+and with both two and three devices. `exp-fileops.mjs --devices 3` pairs the
+third isolated peer on the next CDP port and checks it after every action;
+`--devices 2` is the default and preserves earlier two-device seeds. The
+three-peer replay includes an actual offline writer, all-peer typing, and a
+rename by the third peer.
 A release run requires `--preflight` with the passing real-suite evidence and
 exact build SHA256. It counts group execution time toward 24 hours, requires
 all action families and confirmed risky windows, uploads each full passing
 capture to the private release before pruning it, and deletes only its own
-stopped synthetic relay pair. Any failure preserves the devices and invalidates
+stopped synthetic relay pair/triple. Any failure preserves the devices and invalidates
 the clock. Run it under an immutable systemd queue. `--validation --case-limit 1`
 is a short harness check and always reports `qualifies24h: false`. The long
 runner has not yet completed an actual validation run or a release gate.
