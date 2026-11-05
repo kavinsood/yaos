@@ -200,6 +200,13 @@ export class BindingManager {
 	}
 
 	// --- queries --------------------------------------------------------------
+	/** Confirmed editor ancestry survives a failed worker while its actual loaded view remains alive. */
+	hasQuitRecovery(views: readonly EditorViewRef[]): boolean {
+		return views.some((view) => {
+			const cached = restartBases.get(view);
+			return cached !== undefined && view.path !== null && this.samePath(cached.path, view.path);
+		});
+	}
 
 	isBoundPath(path: string): boolean {
 		for (const slot of this.slots.values()) {

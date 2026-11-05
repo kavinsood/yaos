@@ -140,6 +140,11 @@ export class HostRuntime {
 		return this.deviceClass;
 	}
 
+	/** A failed worker cannot checkpoint the saved editor tail; recover it before allowing the process to quit. */
+	get needsQuitRecovery(): boolean {
+		return !this.stopped && this.engine.isStopped && this.bindings.hasQuitRecovery(this.deps.workspace.listMarkdownViews());
+	}
+
 	async start(): Promise<void> {
 		this.offs.push(this.deps.vault.onEvent((e) => {
 			this.bindings.onVaultEvent(e);

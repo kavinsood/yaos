@@ -1,11 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { KEYRING_STREAM } from "../core/types";
+import { KEYRING_STREAM, type DocId } from "../core/types";
 import { connectPeer, frame } from "../sim/a-relay-testkit";
 import { VirtualClock } from "../sim/clock";
 import { SimNet } from "../sim/net";
 import { SimDevice } from "../sim/device";
-import type { HostUiSink } from "./hostRuntime";
+import type { HostRuntime, HostUiSink } from "./hostRuntime";
 import { secretIdFor, VaultKeyStore } from "./keys/secretStore";
 import { fakeEpochKey, fakeGenesisRecord } from "./keys/testkit/kRecords";
 import { withSuite0PinForTest } from "./keys/testkit/pinFixture";
@@ -26,6 +26,7 @@ interface SetupOptions {
 	readonly local?: Map<string, unknown>;
 	/** SimDevice's pinInPlace (default: the engine applies a suite-0 pin without a restart). */
 	readonly pinInPlace?: boolean;
+	readonly onRuntime?: (runtime: HostRuntime) => void;
 }
 
 function setup(initial: YaosPluginData = defaultPluginData("A"), o: SetupOptions = {}) {
@@ -42,7 +43,9 @@ function setup(initial: YaosPluginData = defaultPluginData("A"), o: SetupOptions
 	const ctl = new YaosController(initial, {
 		makeRuntime: (identity, settings, ui, keys) => {
 			sinks.push(ui);
-			return dev.runtimeFor(identity, settings, ui, keys);
+			const runtime = dev.runtimeFor(identity, settings, ui, keys);
+			o.onRuntime?.(runtime);
+			return runtime;
 		},
 		saveData: async (d) => {
 			saved.push(d);
@@ -511,4 +514,49 @@ test("grant rotation: the engine's fetched secret is written to data.json withou
 	await clock.advance(100);
 	assert.equal(saved.length, after);
 	assert.equal(ctl.data().identity?.grantSecret, "B".repeat(43));
+});
+
+test("recorded worker fatal followed by quit recovers surviving editor ancestry and checkpoints its saved tail", async () => {
+	let device: SimDevice;
+	let docId: DocId;
+	const bases: (string | null)[] = [];
+	const w = setup(withSuite0PinForTest(PAIRED), { onRuntime: (runtime) => {
+		const prepare = runtime.prepareQuit.bind(runtime);
+		runtime.prepareQuit = async () => {
+			await prepare();
+			assert.ok(device.vrt);
+			bases.push(await device.vrt.rec.ctx.store.loadBase(docId));
+		};
+	} });
+	device = w.dev;
+	device.vault.userWrite("quit.md", "old\n");
+	await settle(w.clock, w.ctl.start());
+	await w.clock.advance(5_000);
+	assert.ok(device.vrt);
+	docId = [...device.vrt.rec.ctx.store.synced.values()].find((s) => s.path === "quit.md")!.docId;
+	const view = device.workspace.openFile("quit.md")!;
+	await w.clock.advance(1_000);
+	view.edit(4, 0, " confirmed");
+	await w.clock.advance(250);
+	view.edit(view.getText().length, 0, " pending");
+	const failed = w.ctl.activeRuntime!;
+	failed.engine.fail("recorded native worker fault");
+	assert.equal(failed.needsQuitRecovery, true);
+	view.edit(view.getText().length, 0, " after");
+	await settle(w.clock, w.ctl.prepareQuit());
+	assert.equal(device.engineStarts, 2, "one fresh runtime, only when the user quits");
+	assert.equal(device.vault.textOf("quit.md"), "old\n confirmed pending after");
+	assert.deepEqual(bases, ["old\n confirmed pending after"], "the replica recovery base must equal the final native save");
+	assert.equal([...device.vault.snapshot().keys()].some((p) => p.includes("(conflict")), false);
+	assert.equal(w.ctl.activeRuntime, null);
+});
+
+test("a carrier failure with no confirmed editor ancestry does not restart on quit", async () => {
+	const w = await started(withSuite0PinForTest(PAIRED));
+	const failed = w.ctl.activeRuntime!;
+	failed.engine.fail("initial carrier failure");
+	assert.equal(failed.needsQuitRecovery, false);
+	await settle(w.clock, w.ctl.prepareQuit());
+	assert.equal(w.dev.engineStarts, 1);
+	assert.equal(w.ctl.activeRuntime, null);
 });

@@ -211,6 +211,13 @@ export class YaosController {
 
 	prepareQuit(): Promise<void> {
 		return this.serial(async () => {
+			if (this.runtime?.needsQuitRecovery) {
+				// Closing is an explicit user action. The failed carrier remains terminal; a fresh runtime
+				// consumes the surviving view's confirmed ancestry/journal, then takes the ordinary quit checkpoint.
+				await this.stopNow();
+				await this.startNow();
+				if (!this.runtime || this.run.phase === "failed") throw new Error("Could not recover the sync engine to finish saving");
+			}
 			await this.runtime?.prepareQuit();
 			await this.stopNow();
 		});
