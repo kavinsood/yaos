@@ -1547,3 +1547,40 @@ are not the full twelve-case confirmation or the real-suite release gate.
 the updated qualifier rejected the actual first two passing reload cases as
 an incomplete suite and created no preflight JSON. A separate different-bundle
 guard check is still pending completion of the reload proof.
+
+### 2026-11-05 14:59 IST — twelve native reload cases green, drawing reruns active
+
+`reload-checkpoint-proof-20261105-v3` exited 0: twelve fresh native
+delete/restore/dirty-reload cases on both public versions, two and three devices
+with three repetitions each. Every reload completed its observed durable
+checkpoint, all typed characters survived on every peer without a false copy,
+and thirty stopped-device checks matched the full models. Confirmation is
+`reloadIntegrityGreen: true`, `realSuiteGreen: false`, zero violations, exact
+bundle SHA256 `968395e4057888c69c1832bd8508b13240f4622df9a94be5957c1fc857ebfae8`.
+This proves the repair for the reproduced native reload boundary; it is not
+a passing broad suite or release gate.
+
+Complete stopped vaults/profiles/XDG, twelve exact recovery keys, all traces,
+candidate and queue are off-machine as
+`linux-native-reload-checkpoint-proof-20261105.tar`, 379320320 bytes, verified
+GitHub SHA256 `bbc82daf94812d4a40d08fe0657c69145cd2ae70fe746040e3a129098cd6c6b1`.
+
+The current qualifier accepted the twelve-case proof as far as its checks went
+and refused the still-incomplete drawing/suite phase. A separate one-byte
+mutant of a copy of the bundle was rejected specifically on hash mismatch;
+its hash was `e6f7137b12f32f8bf49675f8b824412584359e754f572fc8bcf4c303a0628f09`.
+No preflight JSON was created, the mutant copy was removed, and the actual
+candidate remained unchanged. Raw checks and result:
+`reload-qualification-guard-20261105`.
+
+The exact-build six-case drawing rerun started automatically. Native conversion
+and ordinary-name concurrency have passed on 1.14.5; compound-name concurrency
+is active. Current service `yaos-drawing-after-reload-proof-v1`; the entire
+post-drawing v2 successor chain remains guarded behind it.
+
+0cf609fc strengthens the permanent reload regression with a third group that
+types through real input into the newly reloaded editor. Its validator requires
+actual post-reload CodeMirror input and the complete additional suffix on every
+peer; qualification requires this three-group result on both versions. The
+twelve focused proofs retain their original two-group minimized replay. The
+stronger continuing replay will run in the permanent 22-case gate.
