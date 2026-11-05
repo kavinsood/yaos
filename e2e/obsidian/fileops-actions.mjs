@@ -341,6 +341,14 @@ async function restart(w, d, a) {
 	await relaunch(d.name);
 	await reconnectReady(d);
 	d.relaunchReadyAt = performance.now();
+	if (a.confirmDurable) {
+		const status = await waitFor(() => d.ev(`(() => {
+			const s = app.plugins.plugins.yaos.controller.status();
+			return s?.relay.connected ? { phase: s.phase, keyMissing: s.e2ee?.keyMissing ?? null } : null;
+		})()`), { timeoutMs: 60_000, what: "fresh process reconnects with its enrolled key" });
+		appendFileSync(join(w.out, "process-recovery.ndjson"), `${JSON.stringify({ device: d.name, ...status })}\n`);
+		if (status.phase === "key-missing") w.violate({ kind: "encryption-key-missing-after-process-crash", dev: d.name, reason: status.keyMissing });
+	}
 }
 
 async function net(w, d, a) {
