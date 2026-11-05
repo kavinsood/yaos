@@ -39,6 +39,10 @@ function deviceEnv(name) {
 	if (process.platform === "linux") {
 		env.XDG_RUNTIME_DIR = join(ROOT, "run", name);
 		mkdirSync(env.XDG_RUNTIME_DIR, { recursive: true, mode: 0o700 });
+		for (const [key, dir] of Object.entries({ XDG_DATA_HOME: "data", XDG_CONFIG_HOME: "config", XDG_CACHE_HOME: "cache" })) {
+			env[key] = join(ROOT, "xdg", name, dir);
+			mkdirSync(env[key], { recursive: true, mode: 0o700 });
+		}
 	}
 	return env;
 }
@@ -66,8 +70,10 @@ export async function drive(name) {
 	return obsidian("", { port: device(name).port });
 }
 
-export async function up(name, { port, from, empty, build, asar = "1.14.5", proxy = null }) {
+export async function up(name, { port, from, empty, build, asar = "1.14.5", proxy = null, passwordStore = "basic" }) {
 	if (!port) throw new Error("--port required");
+	if (process.platform === "linux" && !["basic", "kwallet6"].includes(passwordStore)) throw new Error("bench password store must be explicit: basic or kwallet6");
+	if (process.platform === "linux" && passwordStore === "kwallet6" && process.env.YAOS_BENCH_KEYRING_ISOLATED !== "1") throw new Error("kwallet6 requires a separately verified, isolated daemon and bus");
 	const profile = join(ROOT, "profiles", name);
 	const vault = join(ROOT, "vaults", name);
 	await down(name).catch(() => {});
@@ -98,7 +104,7 @@ export async function up(name, { port, from, empty, build, asar = "1.14.5", prox
 	// updateDisabled: the updater must not swap the app version under a run.
 	writeFileSync(join(profile, "obsidian.json"), JSON.stringify({ vaults: { [id]: { path: vault, ts: Date.now(), open: true } }, updateDisabled: true }));
 	const log = join(ROOT, "profiles", `${name}.log`);
-	writeFileSync(devFile(name), JSON.stringify({ name, port, profile, vault, log, pid: 0, build: build ?? null, asar, proxy }, null, 1));
+	writeFileSync(devFile(name), JSON.stringify({ name, port, profile, vault, log, pid: 0, build: build ?? null, asar, proxy, passwordStore }, null, 1));
 	launch(name);
 	await waitPage(port);
 	const c = await connect({ port });
@@ -135,6 +141,11 @@ export async function up(name, { port, from, empty, build, asar = "1.14.5", prox
 	}
 	const missingPlugins = expectedPlugins.filter((id) => !info.plugins.includes(id));
 	info.pluginVersions = await c.evaluate("Object.fromEntries(Object.entries(app.plugins.plugins).map(([id, plugin]) => [id, plugin.manifest.version]))");
+	if (process.platform === "linux") {
+		info.passwordStore = await c.evaluate("window.require('electron').remote.safeStorage.getSelectedStorageBackend()");
+		const expectedStore = passwordStore === "basic" ? "basic_text" : "kwallet6";
+		if (info.passwordStore !== expectedStore) throw new Error(`${name}: expected password store ${expectedStore}, observed ${info.passwordStore}`);
+	}
 	c.close();
 	if (missingPlugins.length) throw new Error(`${name}: requested plugins did not load: ${missingPlugins.join(", ")}`);
 	// The matrix needs the version it asked for, not whatever the installer ships.
@@ -148,6 +159,11 @@ export async function up(name, { port, from, empty, build, asar = "1.14.5", prox
 export function launch(name) {
 	const d = device(name);
 	const args = [...PLATFORM.args, `--user-data-dir=${d.profile}`, `--remote-debugging-port=${d.port}`];
+	if (process.platform === "linux") {
+		if (!["basic", "kwallet6"].includes(d.passwordStore)) throw new Error("legacy bench profile lacks an explicit password store; create a fresh isolated profile");
+		if (d.passwordStore === "kwallet6" && process.env.YAOS_BENCH_KEYRING_ISOLATED !== "1") throw new Error("isolated keyring bus required for relaunch");
+		args.push(`--password-store=${d.passwordStore}`);
+	}
 	// proxy: every connection of the app goes through this local proxy (netproxy.mjs), which is how the harness cuts a device's network.
 	if (d.proxy) args.push(`--proxy-server=http://127.0.0.1:${d.proxy}`);
 	const child = spawn(OB_APP, args, { detached: true, stdio: ["ignore", openSync(d.log, "a"), openSync(d.log, "a")], env: deviceEnv(name) });
