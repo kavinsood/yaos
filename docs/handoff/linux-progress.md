@@ -773,3 +773,48 @@ The earlier file-I/O/crash proofs remain revision/backend-specific evidence;
 the new complete gate is required for the corrected setup. A separately
 isolated encrypted KWallet survival test remains to be built/run. No 24-hour
 clock or owner-week handoff has started.
+
+All five basic-backend controls completed with the intended old-build integrity
+failures and no harness failures (`isolated-controls-20261105/status exit 0`).
+Their stopped evidence plus the interrupted prior gate, isolation metadata and
+immutable queues are privately backed up as
+`linux-basic-isolation-controls-20261105.tar` plus checksum. The current fresh
+positive gate has passed all six 1.14.5 rows and external/quit/durable-worker/
+uncommitted-worker rows on 1.15.0; its remaining cases are still running.
+
+Additional uncovered setup limitation: exp-fileops did a graceful quit/relaunch
+of BOTH devices after pairing to work around the previously observed Linux
+SecretStorage persistence delay. Those experiments cannot prove an immediate
+first-session crash. `--first-session` now explicitly skips that setup quit and
+records `setup-lifecycle.json`. Its new replay types a mandatory prefix, observes
+actual mirror durability without saving the editor, kills the literal process
+with SIGKILL, relaunches and types again. `check-first-session.mjs` requires an
+unsaved durable prefix and a kill within the first three minutes; it rejects a
+preparatory quit or missing key. Native recovery records only phase/key-missing
+reason, no secret values. Harness failures now also get IndexedDB dumps.
+
+The separate encrypted-wallet SETUP uses display :100 and its own bus, config,
+data, cache, runtime and GPG home under `keyrings/session`. The actual KWallet
+frontend AND ksecretd/Secret Service provider environment was verified and
+recorded in `evidence/isolated-wallet-daemons.json`; the launch guard verifies
+all three service names. An encrypted private wallet was created through native
+GUI input (XTest only for this OS setup; all Obsidian scenarios still raw CDP),
+with a bench-generated password held only in mode-600 `keys/keyring-session.pass`.
+Do not print it. `yaos-keyring-display-v3` supervises that display/daemon; its
+snapshot is `keyring-display-20261105.sh`. Earlier two setup attempts were
+stopped: the first activation environment lacked X11 settings; the current bus
+starts with those settings and private GPG home before D-Bus activation. No
+Obsidian experiment has yet run against this backend. Git authentication must
+run from the ordinary tool environment, not after sourcing the private wallet
+bus (that bus deliberately has no GitHub credentials).
+
+Current serial chain after `yaos-post-isolation-coverage`:
+`yaos-first-session-basic` -> `yaos-first-session-kwallet` ->
+`yaos-tab-close-isolated-v3` -> `yaos-resume-suite1-after-keyring`.
+Both first-session queues cover both public versions. The KWallet queue sources
+`keyrings/session/run/display.env`, passes explicit `--password-store kwallet6`,
+and must find no live bench Obsidian processes before it starts. Tab-close then
+uses the basic backend on :99. Earlier tab/resume successors were stopped before
+starting. Broad matrices still wait on the full prefilters; no release clock
+has started. Removing the general setup warm quit requires the new first-session
+proof, rather than assuming the old key-persistence workaround is harmless.
