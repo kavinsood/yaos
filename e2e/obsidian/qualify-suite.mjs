@@ -59,7 +59,7 @@ assert.equal(rows.length,22);assert.equal(new Set(rows.map(r=>r.version+'/'+r.ca
 for(const r of rows){assert.equal(r.status,'passed');assert.equal(r.proof.violations,0)}
 for(const version of versions){
  const cases=rows.filter(r=>r.version===version);assert.deepEqual(cases.map(r=>r.case).sort(),['drawing','drawing-conversion','dirty-reload','first-session','plugin','external','quit','worker','uncommitted','worker-quit-durable','worker-quit-uncommitted'].sort());
- const proof=cases.find(r=>r.case==='dirty-reload').proof;assert.equal(proof.completedCheckpoints,1);assert.equal(proof.devices,3);assert.equal(proof.fullInputSurvives,true);
+ const proof=cases.find(r=>r.case==='dirty-reload').proof;assert.equal(proof.completedCheckpoints,1);assert.equal(proof.devices,3);assert.equal(proof.fullInputSurvives,true);assert.equal(proof.groups,3);assert.equal(proof.postReloadInputs,1);
  fileops(join(native,'pdn'+iteration+'-open-'+version.replaceAll('.','')+'/result.json'),9);
 }
 const mixed=json(join(native,'mixed-validation/summary.json'));

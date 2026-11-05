@@ -18,7 +18,7 @@ assert.ok(build && relay && out, "--build, --relay, --out are required");
 const cases = [
  { name: "drawing", drawing: "qa drawing.excalidraw.md", negative: arg("--negative-drawing"), validator: "check-drawing.mjs" },
  { name: "drawing-conversion", drawing: "qa drawing.md", convert: true, negative: arg("--negative-conversion"), validator: "check-drawing.mjs" },
- { name: "dirty-reload", replay: "delete-restore-dirty-reload.json", devices: 3, vaultSeed: "2", negative: arg("--negative-reload"), validator: "check-dirty-reload.mjs", candidateFirst: true },
+ { name: "dirty-reload", replay: "delete-restore-dirty-reload-continue.json", devices: 3, vaultSeed: "2", negative: arg("--negative-reload"), validator: "check-dirty-reload.mjs", candidateFirst: true },
  { name: "first-session", replay: "first-session-crash.json", negative: arg("--negative-key"), validator: "check-first-session.mjs", candidateFirst: true },
  { name: "plugin", replay: "plugin-dirty.json", negative: arg("--negative-plugin"), validator: "check-plugin-cycle.mjs", candidateFirst: true },
  { name: "external", replay: "external-contract.json", negative: arg("--negative-external"), validator: "check-external.mjs", candidateFirst: true },
