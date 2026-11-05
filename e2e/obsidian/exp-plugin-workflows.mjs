@@ -52,9 +52,9 @@ try{
  w.rebase('qa linter.md','Linter proof\nnext line\n');
  await command('obsidian-linter:lint-file');await check();
  await open('a','qa dataview.md');await devs.a.front();await devs.a.o.press('e',devs.a.o.MOD);
- const rows=await waitFor(()=>devs.a.ev(`(()=>{const rows=[...document.querySelectorAll('.dataview.list-view-ul > li')].map(e=>e.textContent.trim());return rows.length===2&&rows[0]==='qa alpha'&&rows[1]==='qa beta'?rows:null})()`),{timeoutMs:30000,what:'actual Dataview query renders exactly the two predetermined files'});
+ const rows=await waitFor(()=>devs.a.ev(`(()=>{const rows=[...document.querySelectorAll('.markdown-preview-view .dataview.list-view-ul > li')].filter(e=>e.getClientRects().length>0).map(e=>e.textContent.trim());return rows.length===2&&rows[0]==='qa alpha'&&rows[1]==='qa beta'?rows:null})()`),{timeoutMs:30000,what:'actual visible Dataview query renders exactly the two predetermined files'});
  result.renderedLists++;result.dataviewRows=rows;await check();
- await devs.a.o.click('.dataview.list-view-ul .internal-link','qa alpha');
+ await devs.a.o.click('.markdown-preview-view .dataview.list-view-ul .internal-link','qa alpha');
  await waitFor(async()=> (await devs.a.recent())?.path==='qa data/qa alpha.md',{what:'Dataview result link opens its actual note'});await check();
  await command('omnisearch:show-modal');
  await devs.a.o.click('.omnisearch-modal input.prompt-input');await devs.a.o.insertText('unique74239');
