@@ -149,13 +149,22 @@ export class Dev {
 	 */
 	async clickRow(path, modifiers = 0) {
 		await this.front();
-		await this.ev(`(() => { if (window.__rowClick) return; window.__rowClick = { path: null }; document.addEventListener("click", (e) => { window.__rowClick.path = e.target.closest?.("[data-path]")?.dataset.path ?? null; }, true); })()`);
+		await this.ev(`(() => {
+			if (window.__rowClick?.version === 2) return;
+			window.__rowClick = { version: 2, path: null, down: null, up: null };
+			const path = (e) => e.target.closest?.("[data-path]")?.dataset.path ?? null;
+			window.addEventListener("pointerdown", (e) => { window.__rowClick.down = path(e); }, true);
+			window.addEventListener("pointerup", (e) => { window.__rowClick.up = path(e); }, true);
+			window.addEventListener("click", (e) => { window.__rowClick.path = path(e); }, true);
+		})()`);
 		for (let i = 0; i < 3; i++) {
-			await this.ev(`window.__rowClick.path = "<none>"`);
+			await this.ev(`Object.assign(window.__rowClick, { path: "<none>", down: "<none>", up: "<none>" })`);
 			const p = await this.rowPoint(path);
 			await this.o.clickAt(p.x, p.y, { modifiers });
-			const landed = await this.ev(`window.__rowClick.path`);
-			if (landed === path) return;
+			const landed = await this.ev(`window.__rowClick`);
+			// Folder-notes can consume the ordinary click. Both actual pointer targets must still be this row;
+			// a rerender moving either press or release to another row remains a harness miss.
+			if (landed.path === path || (landed.down === path && landed.up === path)) return;
 			this.misclicks = (this.misclicks ?? 0) + 1;
 		}
 		throw new Error(`explorer click never landed on ${path}`);
