@@ -24,7 +24,7 @@ import type { ClockPort, TimerHandle } from "../ports/clock";
 import type { Unsubscribe } from "../ports/common";
 import type { EditorBinding, EditorViewRef, ViewEvent, WorkspacePort } from "../ports/workspace";
 import type { VaultPort } from "../ports/vault";
-import type { BindInfo, BodyChanges, BodyEvent, EngineResultValue, MainToEngine } from "../protocol/messages";
+import type { BindInfo, BodyChanges, BodyEvent, EngineResultValue, EngineToMain, MainToEngine } from "../protocol/messages";
 import { encodeUtf16, TEXT_CHUNK_UNITS } from "../protocol/utf16";
 import { DocMirror, MAX_RECOVERY_BYTES, ViewClient } from "./bodyClient";
 
@@ -127,6 +127,7 @@ const ofString = (s: string): TextSource => ({ length: s.length, slice: (a, b) =
 
 export class BindingManager {
 	private readonly settleWaiters = new Set<() => void>();
+	private readonly opaqueSettlements = new Set<Promise<void>>();
 	private readonly slots = new Map<number, ViewSlot>();
 	private readonly docs = new Map<DocId, BoundDoc>();
 	private recoveryBytes = 0;
@@ -183,7 +184,7 @@ export class BindingManager {
 	async settle(): Promise<void> {
 		while (this.running) {
 			this.flushAll();
-			const pending = [...this.slots.values()].some((s) => s.state === "opening" || s.state === "attaching" || (s.state === "bound" && (s.reloadText !== null || s.client?.pending)));
+			const pending = this.opaqueSettlements.size > 0 || [...this.slots.values()].some((s) => s.state === "opening" || s.state === "attaching" || (s.state === "bound" && (s.reloadText !== null || s.client?.pending)));
 			if (!pending) return;
 			await new Promise<void>((resolve) => this.settleWaiters.add(resolve));
 		}
@@ -406,9 +407,43 @@ export class BindingManager {
 		if (slot.held === h) this.releaseHeld(slot, false);
 	}
 
-	onDocRetarget(docId: DocId, change: { readonly t: "renamed"; readonly path: VaultPath; readonly stray?: true } | { readonly t: "merged"; readonly into: DocId } | { readonly t: "frozen"; readonly reason: string } | { readonly t: "resync" }): void {
+	onDocRetarget(docId: DocId, change: Extract<EngineToMain, { t: "docRetarget" }>["change"]): void {
 		const doc = this.docs.get(docId);
 		if (!doc) return;
+		if (change.t === "opaque") {
+			for (const slot of [...doc.slots]) {
+				const path = slot.view.path;
+				if (path === null) {
+					this.unbindSlot(slot);slot.reloadText = null;slot.view.holdSaves(false);
+					continue;
+				}
+				const incoming = slot.reloadText;
+				const saveEditor = incoming === null && slot.view.isDirty();
+				const keep: StrayHold = { docId, path, carry: null, kept: null, chain: Promise.resolve() };
+				// The worker has the confirmed editor branch. Preserve any newer,
+				// still-unconfirmed local typing before displaying an outside file.
+				if (incoming !== null && slot.client?.pending && slot.view.isDirty()) {
+					const text = slot.view.editorDoc();
+					if (text) this.keepHeld(keep, text);
+				}
+				this.unbindSlot(slot, true);
+				const sequence = slot.seq;
+				slot.reloadText = null;
+				slot.state = "waiting";
+				const finished = keep.chain.then(() => {
+					if (this.running) this.deps.link.post({ t: "closeDoc", docId, viewId: slot.viewId });
+					else { slot.view.holdSaves(false);return; }
+					if (slot.seq !== sequence || this.slots.get(slot.viewId) !== slot) return;
+					if (incoming !== null && slot.view.path !== null && this.samePath(slot.view.path, path)) slot.view.loadFileText(incoming);
+					slot.view.holdSaves(false);
+					if (saveEditor) void slot.view.save().catch(() => undefined);
+				}).catch(() => this.deps.fatal("Could not finish the document format change"));
+				this.opaqueSettlements.add(finished);
+				const clear = () => { this.opaqueSettlements.delete(finished);this.wakeSettlers(); };
+				void finished.then(clear, clear);
+			}
+			return;
+		}
 		// resync: the worker dropped events (main fell behind its window); the mirror is behind but consistent.
 		if (change.t === "resync") return this.resync(doc, doc.mirror?.text ?? null);
 		// Stray (the views show another doc's file): saves held (holdStray) until the view binds that file's doc, and
@@ -773,7 +808,7 @@ export class BindingManager {
 
 	// --- internals: unbind / resync -------------------------------------------
 
-	private unbindSlot(slot: ViewSlot): void {
+	private unbindSlot(slot: ViewSlot, deferClose = false): void {
 		const doc = slot.doc;
 		if (doc) this.flushSlot(slot); // pushed before closeDoc: the engine applies it first
 		if (slot.timer !== null) this.deps.clock.clearTimer(slot.timer);
@@ -785,7 +820,7 @@ export class BindingManager {
 		this.wakeSettlers();
 		if (!doc) return;
 		doc.slots.delete(slot);
-		if (this.running) this.deps.link.post({ t: "closeDoc", docId: doc.docId, viewId: slot.viewId });
+		if (this.running && !deferClose) this.deps.link.post({ t: "closeDoc", docId: doc.docId, viewId: slot.viewId });
 		if (doc.slots.size === 0) this.dropDoc(doc);
 	}
 

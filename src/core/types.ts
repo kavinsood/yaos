@@ -537,6 +537,8 @@ export type ConflictReason =
 
 /** Disk ops are executed on the main thread by the host; ns ops become frames; content ops run the merge engine. */
 export type PlannerOp =
+	/** Prepare replacement bytes before retiring the old identity; both namespace ops then submit together. */
+	| { readonly op: "prepareBlob"; readonly docId: DocId; readonly newDocId: DocId; readonly path: VaultPath; readonly hash: ContentHash; readonly size: number }
 	// --- namespace (become NsOps in one or more frames, in this order) ---
 	| { readonly op: "nsCreate"; readonly docId: DocId; readonly kind: DocKind; readonly path: VaultPath; readonly contentHash: ContentHash; readonly size: number }
 	| { readonly op: "nsRename"; readonly docId: DocId; readonly path: VaultPath }
@@ -579,6 +581,8 @@ export type PlannerOp =
 		 * the winner's, so until a merge against the epoch base succeeds the winner stays unsynced (adopted afresh).
 		 */
 		readonly adopt?: true;
+		/** Carry a deleted Markdown identity's exact disk baseline into its opaque replacement. */
+		readonly opaqueReplacement?: true;
 	}
 	| { readonly op: "syncedPut"; readonly entry: SyncedEntry }
 	| { readonly op: "syncedDrop"; readonly docId: DocId }

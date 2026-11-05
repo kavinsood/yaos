@@ -1243,3 +1243,57 @@ stopped at the owner's explicit pause. No bench Obsidian processes remain.
 Only the two idle isolated display/keyring infrastructure services remain up.
 Do not restart work until the owner resumes it. The release suite, full current
 prefilters, 24-hour gate and owner-week handoff remain incomplete.
+
+### Resumed: drawing conversion handoff repair, 2026-11-05 13:00 IST
+
+The owner resumed work. Heartbeat monitoring was recreated and verified firing.
+All broad successors remain stopped; no 24-hour clock has started.
+
+`drawing-content-v1` (product source 954f97d8) passed the actual ordinary-name
+concurrent drawing case on 1.14.5. The following initial-pairing case checked
+its new peer before all downloads completed (4/51 files); the independent
+follow-up found both peers at 51/51, byte exact with no extras or differences.
+Bootstrap now validates every present file and waits for the entire expected set
+before scenario actions. This is a preserved harness failure, not a lost-file
+product result.
+
+A real native Convert markdown note command exposed a native empty-scene format
+with no `files` property. The original oracle rejected it before any drawing
+input; its complete native fixture is now recorded. The revised oracle permits
+an absent empty attachment map while continuing to reject image elements,
+nonempty/null maps, lost text, duplicate content and undecodable scenes. All
+eleven oracle tests passed. The first conversion attempt is a harness failure.
+
+The corrected conversion negative control did reproduce actual corruption on
+954f97d8: the command completed, baseline drawing input and peer views passed,
+both complete concurrent branches saved validly, then rejoin wrote undecodable
+scene data. Results: `drawing-conversion-negative-20261105-v2/1145`. Full frozen
+profiles/vaults/XDG/recovery keys and the earlier ordinary-name proof are backed
+up privately as `linux-drawing-content-and-conversion-control-20261105.tar`,
+202465280 bytes, verified GitHub SHA256
+`d2365749afff2ff3e3f3746ea48d5e6138c6d8bec4d8fa15f52855cc4fa43d64`.
+
+The first replacement candidate (`drawing-content-v2`, source 3a594523, protocol
+6) then caught a new transient conversion failure: B trashed `qa drawing.md`
+before its replacement downloaded (50/51 files). Both peers later held all 51
+files and the same intact 617-character converted drawing. The native B trace
+records YAOS's `remote-delete` at t=1290 ms. This was a real transient deletion,
+not permanent loss and not an initial-bootstrap issue; the check is unchanged.
+Its full frozen evidence is privately backed up as
+`linux-drawing-conversion-peer-delete-20261105.tar`, 52817920 bytes, verified
+GitHub SHA256 `6c3d179feaf3b423d6ec4e91dbee9a25133f39937cb3f4e8afd8bb5777aeb122`.
+The trace also proves native conversion sends the encoded scene via bodyReload
+before leaving the Markdown view, so guarding disk reconcile alone is insufficient.
+
+The new repair prepares uploaded bytes before retiring the namespace identity,
+publishes retirement/create together, and carries peers' existing disk baseline
+into the new blob identity so it is overwritten in place rather than trashed.
+Opaque reloads/attach uploads leave character collaboration; saved conversion
+input avoids false conflicts, and pending editor work is preserved before
+release. The host protocol is now 7, namespace fold rules 2. Six focused test
+files, client-test typechecking, dependency checks and targeted lint pass.
+**This updated repair still requires real-app proof.** Permanent native gate now
+has twenty cases, including concurrent compound-name drawing and ordinary-name
+conversion per public version, each validated against a corrupting control.
+Resume from the updated candidate proof; never treat the earlier partial passes
+or the old sixteen-case results as proof of this new product.

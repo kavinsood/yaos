@@ -14,6 +14,7 @@
  */
 
 import type { ContentHash, DocId, PlannerOp, VaultPath } from "../../core/types";
+import { kindOfFile } from "../../core/fileKind";
 import { isShrinkingOverwrite } from "../../core/plan/brake";
 import type { VaultStat, WritePrecondition } from "../../ports/vault";
 import type { IntentRecord } from "../store/schema";
@@ -22,6 +23,19 @@ import { hashBytes } from "./localState";
 import { blobStore, blobWriteOk, writeOk, type Env, type JobOutcome } from "./diskJobs";
 
 type Op<K extends PlannerOp["op"]> = Extract<PlannerOp, { op: K }>;
+
+/** Upload a format replacement before the old namespace identity can be retired. */
+export async function prepareBlob(env: Env, op: Op<"prepareBlob">): Promise<JobOutcome> {
+	if (env.ctx.deps.boundReady?.(op.docId) === false) return "deferred";
+	const blobs = blobStore(env);
+	if (!blobs) return "held";
+	// Wake the existing identity, which remains tracked while the upload runs.
+	const claim = blobs.claimUpload({ hash: op.hash, docId: op.docId, path: op.path, size: op.size }, uploadSource(env, op.path, blobs.maxBlobBytes));
+	if (claim === "busy") return "inflight";
+	if (claim === "refused") return "held";
+	if (claim === "unavailable") return "fail";
+	return env.ctx.localAt(op.path)?.hash === op.hash ? "ok" : "fail";
+}
 
 export function intentId(kind: IntentRecord["kind"], docId: DocId | null, path: VaultPath): string {
 	return `${kind}:${docId ?? path}`;
@@ -42,6 +56,8 @@ export async function conflictCopy(env: Env, op: Op<"conflictCopy">): Promise<Jo
 		env.scan.markDirty(src, r.stat);
 		return "fail";
 	}
+	// The write transfers r.bytes to main; classification and hashing must precede it.
+	const kind = kindOfFile(op.to, r.bytes), copied = await hashBytes(ctx.deps.hash, kind, r.bytes);
 	const intent: IntentRecord = {
 		id: intentId("keep-both-blob", op.docId, op.from), docId: op.docId, kind: "keep-both-blob", subjectHash: h.hash,
 		fromPath: op.from, toPath: op.to, step: 1, createdAtMs: ctx.now(),
@@ -56,7 +72,7 @@ export async function conflictCopy(env: Env, op: Op<"conflictCopy">): Promise<Jo
 	}
 	ctx.echo.expectWrite(ctx.pk(op.to), out.stat.size, out.stat.mtimeMs);
 	ctx.noteConflictCopy(op.from, op.to);
-	await ctx.commit({}, [ctx.localEntry(op.to, out.stat, "blob", h.hash, out.fingerprint)]);
+	await ctx.commit({}, [ctx.localEntry(op.to, out.stat, kind, copied.hash, out.fingerprint)]);
 	return "ok";
 }
 
@@ -101,7 +117,7 @@ export async function fetchAndWrite(env: Env, docId: DocId, path: VaultPath, has
 
 export async function fetchBlob(env: Env, op: Op<"fetchBlob">): Promise<JobOutcome> {
 	const l = env.ctx.localAt(op.path);
-	const pre: WritePrecondition = l?.hash ? { t: "hash", hash: l.hash } : { t: "absent" };
+	const pre: WritePrecondition = l?.fingerprint ? { t: "fingerprint", fingerprint: l.fingerprint } : { t: "absent" };
 	return fetchAndWrite(env, op.docId, op.path, op.hash, op.size, pre);
 }
 

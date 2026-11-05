@@ -377,6 +377,15 @@ in the old text body's `remoteSeq` (other devices only), or the old blob's revis
 retains the old document under a conflict name; otherwise the old identity is
 deleted. The new file is created with its new kind. A content-job read that finds
 an opaque drawing after its plan was made refuses the text merge and re-scans.
+For an opaque replacement, `prepareBlob` uploads and confirms the bytes before
+the old identity's retirement and the replacement create submit in one namespace
+batch. Both identities remain blocked while preparation or editor handoff waits.
+Peers carry the old Markdown file's exact fingerprint into the new blob's synced
+baseline (`rebind.opaqueReplacement`), retaining the file until a fingerprint-CAS
+overwrite can land. A concurrent old-format branch keeps its own file kind.
+Native `bodyReload` and bind uploads that discover opaque content detach from
+character collaboration (`docRetarget/opaque`, host protocol v7). Saved conversion
+input produces no conflict; unabsorbed editor text is kept before retiring it.
 
 ### c.3 Frame-level rules
 

@@ -92,6 +92,7 @@ export class BoundBody {
 		const rt = this.deps.runtime();
 		const b = this.deps.bound.get(m.docId);
 		if (!rt || !b || !b.views.has(m.viewId) || editor === null) return; // the view went away or re-opens
+		if (this.deps.disk.detachOpaque(m.docId, editor, saved)) return;
 		if (m.recovery.length) {
 			await rt.log.recoverBound(m.docId, m.recovery);
 			if (this.deps.runtime() !== rt || this.deps.bound.get(m.docId) !== b || !b.views.has(m.viewId)) return;

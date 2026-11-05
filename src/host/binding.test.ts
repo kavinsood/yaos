@@ -35,6 +35,22 @@ function file(s: ReturnType<typeof setup>, path: string, text: string): DocId {
 	return s.engine.add(path, text);
 }
 
+test("an opaque external reload leaves character collaboration and displays the native file", async () => {
+	const s = setup(), id = file(s, "a.md", "old text");
+	s.bm.start();const view = s.ws.openFile("a.md")!;await s.clock.advance(10);
+	const incoming = "---\nexcalidraw-plugin: parsed\n---\nold text\nencoded drawing\n";
+	// Native conversion's setViewData(clear=false) is intercepted until the worker classifies it.
+	s.engine.delay = () => 1000;
+	view.setViewData(incoming, false);
+	await s.clock.advance(10);
+	s.engine.link.openDoc = async () => ({ t: "notBindable", reason: "not-markdown" });
+	s.bm.onDocRetarget(id, { t: "opaque" });
+	await s.clock.advance(10);
+	assert.equal(s.bm.slotState(view.viewId), "waiting");
+	assert.equal(view.editorDoc()?.toString(), incoming);
+	s.bm.stop();
+});
+
 test("quit waits for attachment and the typing buffered before bound to be acknowledged", async () => {
 	const s = setup();
 	const { clock, ws, engine, bm } = s;

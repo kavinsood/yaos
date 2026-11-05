@@ -20,6 +20,7 @@ import { joinPath, leafOf, parentOf, splitExt } from "./pathRules";
 function rank(op: PlannerOp): number {
 	switch (op.op) {
 		case "rebind": return 0;
+		case "prepareBlob": return 5;
 		case "nsDelete": return 10;
 		case "nsRename": return 11;
 		case "nsRestore": return 12;

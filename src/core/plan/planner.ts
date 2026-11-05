@@ -500,7 +500,7 @@ export function planWith(input0: PlannerInput, options: Partial<PlannerContext> 
 	interface Step { ops: PlannerOp[]; destructive: DestructiveKind | null; key: string }
 	const contentStep = (s: SyncedEntry, r: RemoteEntry, l: LocalEntry, diskPath: VaultPath, syncedPath: VaultPath, pathChanged: boolean): Step => {
 		const docId = s.docId;
-		const lHash = l.hash!;
+		const lHash = s.kind === "blob" ? (l.fingerprint as string as ContentHash | null) ?? l.hash! : l.hash!;
 		const Lc = lHash !== s.contentHash;
 		const pathFields = pathChanged ? { path: syncedPath, pathKey: pk(syncedPath), nsTouchSeq: r.lastTouchSeq } : {};
 		const statMoved = l.size !== s.size || l.mtimeMs !== s.mtimeMs || (l.fingerprint !== null && l.fingerprint !== s.fingerprint);
@@ -562,8 +562,8 @@ export function planWith(input0: PlannerInput, options: Partial<PlannerContext> 
 			ops: [
 				{ op: "conflictCopy", docId, from: diskPath, to: copy, reason: "blob-concurrent", expect: { t: "hash", hash: lHash } },
 				{ op: "fetchBlob", docId, path: diskPath, hash: rb.hash, size: rb.size },
-				{ op: "nsCreate", docId: id, kind: "blob", path: copy, contentHash: lHash, size: l.size },
-				{ op: "pushBlob", docId: id, path: copy, hash: lHash, size: l.size },
+				{ op: "nsCreate", docId: id, kind: l.kind, path: copy, contentHash: l.hash!, size: l.size },
+				...initialContent(id, { ...l, path: copy, pathKey: pk(copy) }),
 			],
 			destructive: "conflict",
 			key: brakeKey("conflict", docId, diskPath, `${lHash}|${rb.hash}`),
@@ -627,6 +627,14 @@ export function planWith(input0: PlannerInput, options: Partial<PlannerContext> 
 			return push([...prefix, drop(s.docId)]);
 		}
 		if (!ctx.nsReady) return push(prefix);
+		const successorId = input.remoteByPathKey.get(s.pathKey);
+		const successor = successorId === undefined ? undefined : input.remote.get(successorId);
+		if (s.kind === "markdown" && successor?.state === "live" && successor.kind === "blob" && !input.synced.has(successor.docId)) {
+			// A format replacement is an overwrite of this known baseline, not
+			// a remote delete followed by an unrelated file download.
+			handled.add(successor.docId);
+			return push([...prefix, { op: "rebind", fromDocId: s.docId, toDocId: successor.docId, path: l.path, opaqueReplacement: true }]);
+		}
 		const Lc = l.hash !== s.contentHash;
 		if (!Lc && !hasRestoreDuty(s.docId)) {
 			return push([...prefix, { op: "diskTrash", docId: s.docId, path: l.path, expect: { t: "hash", hash: s.contentHash } }, drop(s.docId)],
@@ -801,7 +809,7 @@ export function planWith(input0: PlannerInput, options: Partial<PlannerContext> 
 		const docId = s.docId;
 		// A format conversion replaces the document identity, just like an
 		// extension change. Never publish its encoded bytes into the old Y.Text.
-		if (l.kind !== s.kind) {
+		if (l.kind !== s.kind && l.fingerprint !== s.fingerprint && !(s.kind === "blob" && s.blobRev === 0)) {
 			if (!ctx.nsReady || r.pendingLocal) return push([...prefix, waitOp(docId, "pending-ns")]);
 			if (input.docsWithPendingBody.has(docId)) return push([...prefix, waitOp(docId, "pending-body")]);
 			if (s.kind !== "blob" && (!r.body || !r.body.caughtUp)) return push([...prefix, waitOp(docId, "body-not-caught-up")]);
@@ -814,7 +822,8 @@ export function planWith(input0: PlannerInput, options: Partial<PlannerContext> 
 			const retire: PlannerOp = concurrent
 				? { op: "nsRename", docId, path: copyNameFor(l.path, docId) }
 				: { op: "nsDelete", docId, baseBodySeq: baseBodySeq(r) };
-			return push([...prefix, retire,
+			const prepare: PlannerOp[] = l.kind === "blob" ? [{ op: "prepareBlob", docId, newDocId: id, path: l.path, hash: l.hash!, size: l.size }] : [];
+			return push([...prefix, ...prepare, retire,
 				{ op: "nsCreate", docId: id, kind: l.kind, path: l.path, contentHash: l.hash!, size: l.size },
 				...initialContent(id, l), drop(docId)], concurrent ? "conflict" : null,
 				concurrent ? brakeKey("conflict", docId, l.path, `${s.contentHash}|${l.hash}`) : "", l.path);
@@ -999,10 +1008,10 @@ export function planWith(input0: PlannerInput, options: Partial<PlannerContext> 
 			if (id === null) return;
 			const copy = copyNameFor(l.path, docId);
 			return push([
-				{ op: "conflictCopy", docId, from: l.path, to: copy, reason: "no-base", expect: { t: "hash", hash: l.hash } },
+				{ op: "conflictCopy", docId, from: l.path, to: copy, reason: "no-base", expect: { t: "hash", hash: (l.fingerprint as string as ContentHash | null) ?? l.hash } },
 				{ op: "fetchBlob", docId, path: l.path, hash: rb.hash, size: rb.size },
-				{ op: "nsCreate", docId: id, kind: "blob", path: copy, contentHash: l.hash, size: l.size },
-				{ op: "pushBlob", docId: id, path: copy, hash: l.hash, size: l.size },
+				{ op: "nsCreate", docId: id, kind: l.kind, path: copy, contentHash: l.hash, size: l.size },
+				...initialContent(id, { ...l, path: copy, pathKey: pk(copy) }),
 			], "conflict", brakeKey("conflict", docId, l.path, `${l.hash}|${rb.hash}`), l.path);
 		}
 		if (!r.body || !r.body.caughtUp) return push([waitOp(docId, "body-not-caught-up")]);

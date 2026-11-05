@@ -19,7 +19,7 @@ import * as Y from "yjs";
 import type {
 	BodyVersion, ContentHash, DocId, DocKind, NsBlobRef, NsEntryState, NsOp, NsOpOutcome, PathKey, RemoteEntry, Seq, StreamName, VaultPath,
 } from "../../../core/types";
-import { kindOfPath } from "../../../core/types";
+import { kindOfFile } from "../../../core/fileKind";
 import { parseCanvasText } from "../../../core/hash/canvasCanonical";
 import { rankCanvasInFileOrder } from "../../../core/hash/testkit/canvasRanks";
 import { canvasHashRef, markdownHashRef, sha256HexRef } from "../../../core/hash/testkit/hashRef";
@@ -441,9 +441,9 @@ export class StubLog implements LogPort {
 	}
 
 	remoteCreate(path: VaultPath, content: string | Uint8Array, docId: DocId = this.freshId()): DocId {
-		const kind = kindOfPath(path);
+		const kind = kindOfFile(path, typeof content === "string" ? utf8Encode(content) : content);
 		if (kind === "blob") {
-			const bytes = content as Uint8Array;
+			const bytes = typeof content === "string" ? utf8Encode(content) : content;
 			const hash = sha256HexRef(bytes) as ContentHash;
 			this.foldOp(this.entries, { t: "create", docId, kind, path, contentHash: hash, size: bytes.length }, ++this.seq);
 			return docId;

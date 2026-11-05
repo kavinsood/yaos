@@ -35,7 +35,7 @@ import { ancestorsOf } from "../../core/plan/pathRules";
 import { EMPTY_CONTENT_HASH, renamedAway } from "../../core/plan/planner";
 import { KeyMissingError } from "../keyring/writeGate";
 import type { SyncedRecord } from "../store/schema";
-import { conflictCopy, fetchBlob, pushBlob } from "./blobJobs";
+import { conflictCopy, fetchBlob, prepareBlob, pushBlob } from "./blobJobs";
 import { diskMaterializeCanvas } from "./canvasJob";
 import { diskMaterialize, diskRename, diskTrash, rebind, syncedDrop, syncedPut, type Env, type JobOutcome } from "./diskJobs";
 import { keepHeld } from "./heldJob";
@@ -59,6 +59,7 @@ export interface RunReport {
 
 export function docsOf(op: PlannerOp): DocId[] {
 	switch (op.op) {
+		case "prepareBlob": return [op.docId, op.newDocId];
 		case "rebind": return [op.fromDocId, op.toDocId];
 		case "syncedPut": return [op.entry.docId];
 		case "needHash": return [];
@@ -79,6 +80,7 @@ export function toNsOp(op: PlannerOp): NsOp | null {
 
 async function runOne(env: Env, op: PlannerOp): Promise<JobOutcome> {
 	switch (op.op) {
+		case "prepareBlob": return prepareBlob(env, op);
 		case "rebind": return rebind(env, op);
 		case "diskRename": return diskRename(env, op);
 		case "diskMaterialize":
@@ -186,6 +188,16 @@ export async function runPlan(env: Env, ops: readonly PlannerOp[]): Promise<RunR
 		const op = ops[i]!;
 		if (!blocked(op)) note(op, await runOne(env, op));
 	}
+	const prepared = new Set<DocId>();
+	for (; i < ops.length && ops[i]!.op === "prepareBlob"; i++) {
+		if (stopping()) return report();
+		const op = ops[i]! as Extract<PlannerOp, { op: "prepareBlob" }>;
+		if (blocked(op)) continue;
+		const outcome = await prepareBlob(env, op);
+		note(op, outcome);
+		if (outcome === "ok") prepared.add(op.newDocId);
+		else if (outcome === "deferred") for (const docId of docsOf(op)) skip.add(docId);
+	}
 
 	const ns: NsOp[] = [];
 	const born: SyncedRecord[] = [];
@@ -193,7 +205,7 @@ export async function runPlan(env: Env, ops: readonly PlannerOp[]): Promise<RunR
 		const op = ops[i]!;
 		if (blocked(op)) continue;
 		const nsOp = toNsOp(op)!;
-		if ((nsOp.t === "create" && nsOp.kind === "blob") || nsOp.t === "setBlob") {
+		if ((nsOp.t === "create" && nsOp.kind === "blob" && !prepared.has(nsOp.docId)) || nsOp.t === "setBlob") {
 			env.deferred.set(nsOp.docId, nsOp);
 			continue;
 		}

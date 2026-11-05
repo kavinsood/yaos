@@ -65,7 +65,7 @@ export interface RuntimeOwner {
 	/** The keyring main stored (null before init). */
 	readonly keyring: HostKeyring | null;
 	readonly bound: BoundDocs;
-	readonly boundDisk: Pick<BoundDisk, "checkSaved" | "pendingConflictCopies">;
+	readonly boundDisk: Pick<BoundDisk, "checkSaved" | "pendingConflictCopies" | "opaqueReady">;
 	onEpochChanged(epoch: VaultEpoch | null): void;
 	onStorageLost(): void;
 	/** The server refused this store (phase revoked: retired or removed): replace it if the grant still holds. */
@@ -328,7 +328,7 @@ export class VaultRuntime {
 				const b = o.engine.bound.get(docId);
 				return b !== undefined && (text === b.diskText || b.candidates.includes(text));
 			},
-			boundReady: (docId) => o.engine.bound.isReady(docId),
+			boundReady: (docId) => o.engine.bound.isReady(docId) && o.engine.boundDisk.opaqueReady(docId),
 			takeOwnFold: () => this.takeOwnFold(),
 			stopping: () => this.stopped,
 			diskConcurrency: c.budgets.diskOpConcurrency,

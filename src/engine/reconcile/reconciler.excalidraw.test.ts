@@ -79,3 +79,62 @@ test("conversion preserves a concurrent peer's old-format edits beside the new d
 	assert.equal(w.vault.text(copy), "Original Markdown note\nRemote peer typed here\n");
 	assert.equal(w.vault.paths().length, 2);
 });
+
+test("conversion cannot retire the old identity until replacement bytes are uploaded", async () => {
+	const w = new World(), path = "Existing note.md", converted = branches[0]!.bytes;
+	w.vault.userWrite(path, "Old note\n");await w.boot();await w.sync();
+	const before = w.log.liveByPath(path)!;
+	w.vault.userWrite(path, converted);w.flushEvents();
+	await w.r.runUntilQuiet();
+	assert.equal(w.log.liveByPath(path), before, "old identity stays live during upload");
+	assert.equal(w.syncedByPath(path)?.docId, before);
+	const submissions: string[][] = [], submit = w.log.submitNs.bind(w.log);
+	w.log.submitNs = async (ops, opts) => { submissions.push(ops.map(o => o.t));return submit(ops, opts); };
+	await w.sync();
+	assert.ok(submissions.some(ops => ops.includes("delete") && ops.includes("create")), "retire and replacement publish in one namespace frame");
+	assert.equal(w.vault.text(path), converted);
+});
+
+test("an unfinished editor handoff holds every replacement namespace operation", async () => {
+	let ready = true;
+	const w = new World({ boundReady: () => ready }), path = "Existing note.md";
+	w.vault.userWrite(path, "Old note\n");await w.boot();await w.sync();
+	const before = w.log.liveByPath(path)!;
+	ready = false;w.vault.userWrite(path, branches[0]!.bytes);
+	await w.sync();
+	assert.equal(w.log.liveByPath(path), before);
+	assert.equal(w.log.entry(before)?.state, "live");
+	ready = true;await w.sync();
+	assert.notEqual(w.log.liveByPath(path), before);
+	assert.equal(w.vault.text(path), branches[0]!.bytes);
+});
+
+test("a peer retains the existing note until the converted replacement can overwrite it", async () => {
+	const w = new World(), path = "Existing note.md", converted = branches[0]!.bytes;
+	w.vault.userWrite(path, "Old note\r\n");await w.boot();await w.sync();
+	const before = w.log.liveByPath(path)!;
+	w.blobs!.put(utf8Encode(converted));
+	w.log.remoteDelete(before);w.log.remoteCreate(path, utf8Encode(converted));
+	await w.r.runUntilQuiet();
+	assert.equal(w.vault.text(path), "Old note\r\n", "download never starts by trashing the old note");
+	assert.equal(w.gateway.executed.some(op => op.t === "trash"), false);
+	await w.sync();
+	assert.equal(w.vault.text(path), converted);
+	assert.equal(w.vault.paths().length, 1);
+	assert.equal(w.conflictCopyEvents.length, 0);
+});
+
+test("a peer's concurrent plaintext edits remain an editable Markdown conflict branch", async () => {
+	const w = new World(), path = "Existing note.md", converted = branches[0]!.bytes;
+	w.vault.userWrite(path, "Old note\n");await w.boot();await w.sync();
+	const before = w.log.liveByPath(path)!;
+	w.vault.userWrite(path, "Old note\nLocal concurrent typing\n");
+	w.blobs!.put(utf8Encode(converted));
+	w.log.remoteDelete(before);w.log.remoteCreate(path, utf8Encode(converted));
+	await w.sync();
+	assert.equal(w.vault.text(path), converted);
+	const copy = w.vault.paths().find(p => p !== path)!;
+	assert.equal(w.vault.text(copy), "Old note\nLocal concurrent typing\n");
+	assert.equal(w.log.entry(w.log.liveByPath(copy)!)?.kind, "markdown");
+	assert.equal(w.vault.paths().length, 2);
+});

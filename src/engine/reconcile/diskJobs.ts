@@ -87,6 +87,14 @@ export async function rebind(env: Env, op: Op<"rebind">): Promise<JobOutcome> {
 	}
 	// A merged alias restarts at the winner's create, as the planner planned it; an identical collapse (live loser) keeps S.
 	const winner = ctx.remote(op.toDocId);
+	if (op.opaqueReplacement) {
+		if (winner?.kind !== "blob") return "fail";
+		const moved = ctx.record({ ...s, docId: op.toDocId, path: op.path, pathKey: ctx.pk(op.path), kind: "blob",
+			contentHash: s.fingerprint as string as ContentHash, bodyVersion: null, blobRev: 0, hasBase: false, nsTouchSeq: ctx.touchSeq(op.toDocId) });
+		await ctx.commit({ syncedDrop: [op.fromDocId], syncedPut: [moved], baseDrop: [op.fromDocId] });
+		ctx.deps.onRebind?.(op.fromDocId, op.toDocId);
+		return "ok";
+	}
 	const from = winner && ctx.remote(op.fromDocId)?.state !== "live" ? restartAtCreate(s, winner.createHash) : s;
 	// S now mirrors the winner as folded: its touch seq, not the loser's (0 for an own create merged before it folded).
 	// With 0 it read as an own create the fold never committed, and a remote rename of the winner as the fold's

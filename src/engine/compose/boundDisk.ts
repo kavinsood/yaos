@@ -8,7 +8,8 @@
  */
 
 import { pathKey as defaultPathKey } from "../../core/paths/pathKey";
-import { utf8Decode } from "../../core/codec/lib0";
+import { utf8Decode, utf8Encode } from "../../core/codec/lib0";
+import { kindOfFile } from "../../core/fileKind";
 import { exactFingerprint, markdownContentHash } from "../../core/hash/markdownLf";
 import { DEFAULT_MERGE_LIMITS, merge } from "../../core/merge/merge";
 import { applyEditsTo, minimalDiff } from "../../core/merge/minimalDiff";
@@ -40,9 +41,36 @@ export interface BoundDiskDeps {
 
 export class BoundDisk {
 	private readonly pending = new Set<{ readonly path: string; readonly text: string }>();
+	private readonly opaqueCopies = new Set<DocId>();
 	readonly stats = { reloads: 0, reloadMerges: 0, boundSaved: 0, conflictCopies: 0 };
 
 	constructor(private readonly deps: BoundDiskDeps) {}
+
+	opaqueReady(docId: DocId): boolean { return !this.opaqueCopies.has(docId); }
+
+	/** A native format conversion must leave the character collaboration before its encoded data is applied. */
+	detachOpaque(docId: DocId, incoming: string, knownSaved: string | null = null): boolean {
+		const b = this.deps.bound.get(docId), rt = this.deps.runtime();
+		if (!b || !rt || kindOfFile(b.path, utf8Encode(incoming)) === "markdown") return false;
+		if (this.opaqueCopies.has(docId)) return true;
+		b.ready.clear();
+		const crdt = rt.log.boundText(docId);
+		// Preserve edits not included in a known native save before an outside
+		// format replacement. Native conversion saves first, so it makes no copy.
+		const needsCopy = crdt !== b.diskText && crdt !== knownSaved && !b.candidates.includes(crdt);
+		const key = rt.rec.ctx.pk(b.path), local = rt.rec.ctx.local.get(key);
+		if (local) rt.rec.ctx.local.set(key, { ...local, kind: "blob", hash: null, fingerprint: null, hashedAtMs: 0 });
+		const finish = () => {
+			this.opaqueCopies.delete(docId);
+			this.deps.post({ t: "docRetarget", docId, change: { t: "opaque" } });
+			rt.sched.request({ t: "docs", docIds: [docId], pathKeys: [key] });
+		};
+		if (needsCopy) {
+			this.opaqueCopies.add(docId);
+			void this.writeConflictCopy(b.path, docId, crdt, "both-edited").then(ok => { if (ok) finish(); });
+		} else finish();
+		return true;
+	}
 
 	/** Conflict copies that hit a disk error and live only in memory until a retry lands (sim: lost at a crash). */
 	pendingConflictCopies(): { readonly path: string; readonly text: string }[] {
@@ -78,6 +106,7 @@ export class BoundDisk {
 			incoming = rd?.ok ? utf8Decode(rd.bytes) : null;
 		}
 		let save = false;
+		if (incoming !== null && this.detachOpaque(docId, incoming)) return;
 		if (incoming !== null && !rt.log.boundFrozen(docId)) {
 			const crdt = rt.log.boundText(docId);
 			const base = incoming === b.diskText || b.candidates.includes(incoming) ? incoming : b.diskText;

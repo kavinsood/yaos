@@ -115,7 +115,7 @@ async function attachAfterQuit(storedBase: string | null, replica: string, edito
 	};
 	const body = new BoundBody({
 		bound, runtime: () => runtime as never, diag: (s) => errors.push(s),
-		disk: { writeConflictCopy: (_path: VaultPath, _docId: DocId, value: string) => { copies.push(value); return Promise.resolve(true); } } as never,
+		disk: { detachOpaque: () => false, writeConflictCopy: (_path: VaultPath, _docId: DocId, value: string) => { copies.push(value); return Promise.resolve(true); } } as never,
 	});
 	const upload = (id: number, value: string) => body.textChunk({ t: "textChunk", uploadId: id, bytes: encodeUtf16(value), last: true });
 	upload(1, editor);
