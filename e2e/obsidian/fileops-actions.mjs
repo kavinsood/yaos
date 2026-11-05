@@ -318,7 +318,18 @@ async function reload(w, d, a) {
 
 async function restart(w, d, a) {
 	if (a.typed) { await d.front(); await typeText(w, d, { path: a.typed.path, text: a.typed.text, delay: a.typed.delay, how: a.how === "kill9" ? "may" : "must" }); }
-	if (a.how === "kill9") await kill9(d.name);
+	if (a.confirmDurable) {
+		const before = await waitFor(() => d.ev(`(() => {
+			const r = app.plugins.plugins.yaos.controller.runtime, v = app.workspace.getMostRecentLeaf().view;
+			const s = [...r.bindings.slots.values()].find(s => s.view.view === v);
+			const editor = v.editor.getValue(), durable = s?.doc?.mirror?.durable?.toString();
+			return s?.state === "bound" && !s.client.pending && durable === editor ?
+			 { path: v.file.path, editor, durable, saved: v.lastSavedData, appUptimeMs: performance.now(), backend: window.require('electron').remote.safeStorage.getSelectedStorageBackend() } : null;
+		})()`), { what: "actual durable editor prefix before process kill" });
+		appendFileSync(join(w.out, "process-crash.ndjson"), `${JSON.stringify({ device: d.name, ...before })}\n`);
+		w.cover("processCrash.durable-prefix");
+	}
+	if (a.how === "kill9") { await kill9(d.name); w.cover("processCrash.kill9"); }
 	else {
 		// Exercise Obsidian's user close path, which awaits its saves. CDP Browser.close can terminate Electron
 		// while the save read is still waiting for its disk write, so it cannot prove graceful-quit durability.

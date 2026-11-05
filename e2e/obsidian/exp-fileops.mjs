@@ -239,7 +239,9 @@ async function main() {
 	// Setup: a quit and relaunch of each device. Obsidian's SecretStorage (the E2EE vault key) is not durable for a few
 	// minutes after it is written on this Linux box (no OS keyring): a kill -9 in that window leaves "encryption key
 	// missing" (found by this harness; see the report). A graceful quit flushes it.
-	if (!flag("--reuse")) for (const k of ["a", "b"]) await OPS.restart(w, devs[k], { how: "quit" });
+	const warmSetupQuit = !flag("--reuse") && !flag("--first-session");
+	writeFileSync(join(OUT, "setup-lifecycle.json"), JSON.stringify({ warmSetupQuit, firstSession: flag("--first-session") }, null, 2));
+	if (warmSetupQuit) for (const k of ["a", "b"]) await OPS.restart(w, devs[k], { how: "quit" });
 	// The start state: every device holds the originals and reads synced.
 	for (const k of ["a", "b"]) {
 		const end = Date.now() + 180_000;
