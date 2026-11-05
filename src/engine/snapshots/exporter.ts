@@ -11,6 +11,7 @@ import { SNAP_MAX_BLOB_BYTES, maxEntryBytes, contentProblem } from "../../core/s
 import { BundleBuilder, bundleRecord } from "../../core/snap/export";
 import { SNAP_MAX_FILES, SNAP_MAX_TOTAL_BYTES, snapRecordProblem, type SnapReason, type SnapRecord } from "../../core/snap/record";
 import { pathInvalidReason } from "../../core/paths/validate";
+import { kindOfFile } from "../../core/fileKind";
 import type { ContentHash, DocKind, VaultPath } from "../../core/types";
 import type { HashPort } from "../../ports/crypto";
 import type { SideFilePort } from "../../ports/vault";
@@ -59,11 +60,12 @@ export async function exportSnapshot(o: ExportInput): Promise<ExportResult> {
 					builder.skip(f.path, r?.ok === false && r.reason === "too-large" ? "too-large" : "unreadable");
 					continue;
 				}
-				if (pathInvalidReason(f.path) || contentProblem(f.kind, r.bytes)) {
+				const kind = kindOfFile(f.path, r.bytes);
+				if (pathInvalidReason(f.path) || contentProblem(kind, r.bytes)) {
 					builder.skip(f.path, "invalid");
 					continue;
 				}
-				await builder.addFile(f.path, f.kind, r.bytes);
+				await builder.addFile(f.path, kind, r.bytes);
 			}
 			if (builder.fileBytes > SNAP_MAX_TOTAL_BYTES) {
 				await removeParts(o, written);

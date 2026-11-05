@@ -47,6 +47,7 @@
 		"@cloudflare/workers-types": "4.20260305.0",
 		"@codemirror/state": "^6.0.0",
 		"@codemirror/view": "^6.0.0",
+		"@types/js-yaml": "4.0.9",
 		"@types/node": "^24.13.3",
 		"@types/ws": "^8.18.1",
 		"esbuild": "0.25.5",
@@ -63,6 +64,7 @@
 	},
 	"dependencies": {
 		"fflate": "^0.8.2",
+		"js-yaml": "4.3.1",
 		"lib0": "0.2.117",
 		"obsidian": "1.13.1",
 		"qrcode": "^1.5.4",

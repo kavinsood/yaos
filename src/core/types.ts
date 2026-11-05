@@ -107,6 +107,12 @@ export function kindOfPath(path: VaultPath): DocKind {
 	return "blob";
 }
 
+/** A Markdown container can hold an opaque plugin file (classified from its content). */
+export function kindAllowedAtPath(kind: DocKind, path: VaultPath): boolean {
+	const byPath = kindOfPath(path);
+	return kind === byPath || (kind === "blob" && byPath === "markdown");
+}
+
 // ---------------------------------------------------------------------------
 // Namespace ops (ns stream) — DESIGN §b.3, §c
 // ---------------------------------------------------------------------------

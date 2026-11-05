@@ -14,6 +14,7 @@
 
 import type { LocalEntry, PathKey } from "../../core/types";
 import { RACY_WINDOW_MS } from "../../core/limits";
+import { kindOfFile } from "../../core/fileKind";
 import type { VaultEvent, VaultStat } from "../../ports/vault";
 import type { LocalObservation } from "../../protocol/messages";
 import type { Ctx } from "./context";
@@ -48,7 +49,7 @@ export class Scanner {
 	load(): void {
 		for (const s of this.ctx.store.synced.values()) if (s.renamedTo) this.lastRenameAt = Math.max(this.lastRenameAt, s.renamedTo.atMs);
 		for (const r of this.ctx.store.localTree.values()) {
-			const c = this.ctx.classify(r.diskPath, r.size);
+			const c = this.ctx.classify(r.diskPath, r.size, r.kind);
 			this.ctx.local.set(r.pathKey, fromRecord(r, c.excluded));
 		}
 	}
@@ -160,9 +161,9 @@ export class Scanner {
 						}
 						continue;
 					}
-					const c = this.ctx.classify(r.stat.path, r.stat.size);
+					const c = this.ctx.classify(r.stat.path, r.stat.size, kindOfFile(r.stat.path, r.bytes));
 					if (c.excluded) {
-						put.push({ ...e, excluded: true, size: r.stat.size, mtimeMs: r.stat.mtimeMs });
+						put.push({ ...e, kind: c.kind, excluded: true, size: r.stat.size, mtimeMs: r.stat.mtimeMs });
 						continue;
 					}
 					const h = await hashBytes(this.ctx.deps.hash, c.kind, r.bytes);

@@ -7,7 +7,7 @@
 // --- Fold (FOLD: deterministic across devices) ------------------------------
 
 /** FOLD. Rules version implemented by this client. */
-export const FOLD_RULES_VERSION = 1;
+export const FOLD_RULES_VERSION = 2;
 /** FOLD. Max UTF-8 bytes per path segment. */
 export const MAX_SEGMENT_BYTES = 255;
 /** FOLD. Max UTF-8 bytes per full path. */

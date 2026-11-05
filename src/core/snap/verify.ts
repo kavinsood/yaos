@@ -16,7 +16,7 @@
 
 import type { HashPort } from "../../ports/crypto";
 import type { ContentHash, DocKind, VaultPath } from "../types";
-import { kindOfPath } from "../types";
+import { kindOfFile } from "../fileKind";
 import { digestHex } from "../hash/digest";
 import { exactFingerprint } from "../hash/markdownLf";
 import type { SnapRecord } from "./record";
@@ -61,7 +61,7 @@ export async function verifyBundle(o: VerifyOptions): Promise<SnapManifest> {
 			if (manifestBytes) throw new SnapCorrupt("manifest-mismatch", "entries after manifest.json");
 			if (entry.name === SNAP_MANIFEST) { manifestBytes = entry.data; continue; }
 			const path = entryPath(entry.name);
-			const kind = kindOfPath(path);
+			const kind = kindOfFile(path, entry.data);
 			const problem = contentProblem(kind, entry.data);
 			if (problem) throw new SnapCorrupt("content-invalid", `${problem}: ${path}`);
 			const fp = (await exactFingerprint(hash, entry.data)) as string as ContentHash;

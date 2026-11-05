@@ -39,7 +39,7 @@ import type {
 	Seq,
 	VaultPath,
 } from "../types";
-import { kindOfPath } from "../types";
+import { kindAllowedAtPath } from "../types";
 import { FOLD_RULES_VERSION, NS_DEDUPE_RING, PRUNED_STUB_CAP, TOMBSTONE_CAP, TOMBSTONE_PRUNE_HYSTERESIS } from "../limits";
 import { pathKey } from "../paths/pathKey";
 import { isValidPath } from "../paths/validate";
@@ -123,7 +123,7 @@ function foldOp(ctx: Ctx, op: NsOp): { docId: DocId | null; outcome: NsOpOutcome
 		case "create": {
 			if (state.entries.has(op.docId)) return { docId: op.docId, outcome: ign("duplicate-docid") };
 			if (!isValidPath(op.path)) return { docId: op.docId, outcome: ign("invalid-path") };
-			if (op.kind !== kindOfPath(op.path)) return { docId: op.docId, outcome: ign("kind-mismatch") };
+			if (!kindAllowedAtPath(op.kind, op.path)) return { docId: op.docId, outcome: ign("kind-mismatch") };
 			const r = place(state, index, op.path, "create", { docId: op.docId, kind: op.kind, contentHash: op.contentHash });
 			if (r.t === "fail") return { docId: op.docId, outcome: ign("invalid-path") };
 			const base = {
@@ -161,7 +161,7 @@ function foldOp(ctx: Ctx, op: NsOp): { docId: DocId | null; outcome: NsOpOutcome
 			if (!e) return { docId: op.docId, outcome: ign("unknown-docid") };
 			const docId = e.docId;
 			if (!isValidPath(op.path)) return { docId, outcome: ign("invalid-path") };
-			if (e.kind !== kindOfPath(op.path)) return { docId, outcome: ign("kind-mismatch") };
+			if (!kindAllowedAtPath(e.kind, op.path)) return { docId, outcome: ign("kind-mismatch") };
 			if (e.state === "deleted") {
 				if (frame.authorNsSeq < e.deletedSeq) return { docId, outcome: revive(ctx, e, op.path, {}) };
 				return { docId, outcome: ign("stale-revive") };
@@ -198,7 +198,7 @@ function foldOp(ctx: Ctx, op: NsOp): { docId: DocId | null; outcome: NsOpOutcome
 			if (e.state !== "deleted") return { docId, outcome: ign("not-deleted") };
 			if (e.deletedSeq !== op.againstDeleteSeq) return { docId, outcome: ign("restore-not-current") };
 			if (!isValidPath(op.path)) return { docId, outcome: ign("invalid-path") };
-			if (e.kind !== kindOfPath(op.path)) return { docId, outcome: ign("kind-mismatch") };
+			if (!kindAllowedAtPath(e.kind, op.path)) return { docId, outcome: ign("kind-mismatch") };
 			return { docId, outcome: revive(ctx, e, op.path, {}) };
 		}
 		case "setBlob": {

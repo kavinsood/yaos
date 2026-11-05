@@ -73,9 +73,8 @@ export interface Classified {
 	readonly maxBytes: number;
 }
 
-export function classify(diskPath: string, size: number, settings: ClassifySettings, excludes: (p: VaultPath) => boolean, pathKey: PathKeyFn): Classified {
+export function classify(diskPath: string, size: number, settings: ClassifySettings, excludes: (p: VaultPath) => boolean, pathKey: PathKeyFn, kind: DocKind = kindOfPath(diskPath)): Classified {
 	const path = diskPath.normalize("NFC");
-	const kind = kindOfPath(path);
 	const valid = isValidVaultPath(path);
 	// The real pathKey (WP-A) requires a valid path; invalid ones never reach the planner as live files.
 	const key = valid ? pathKey(path) : standInPathKey(path);

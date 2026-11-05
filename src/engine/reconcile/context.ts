@@ -216,8 +216,11 @@ export class Ctx {
 		this.deps.notice?.(level, code, message);
 	}
 
-	classify(diskPath: string, size: number): Classified {
-		return classify(diskPath, size, this.classifySettings, this.excludes, this.pk);
+	classify(diskPath: string, size: number, kind?: LocalEntry["kind"]): Classified {
+		// Preserve the last byte-confirmed kind until a new read classifies it.
+		const initial = classify(diskPath, size, this.classifySettings, this.excludes, this.pk);
+		const known = kind ?? this.local.get(initial.pathKey)?.kind;
+		return known === undefined ? initial : classify(diskPath, size, this.classifySettings, this.excludes, this.pk, known);
 	}
 
 	localAt(path: VaultPath): LocalEntry | undefined {

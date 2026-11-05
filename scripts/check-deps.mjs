@@ -242,6 +242,8 @@ function checkPackage(area, spec, typeOnly, line, err, file) {
 	}[area];
 	if (!allowed) return err(line, `unknown source area ${area}`);
 	if (area === "ports" && pkg === "@codemirror/state" && typeOnly && file === "ports/workspace.ts") return;
+	// Pure YAML metadata parsing for opaque drawing containers, used only in the worker / snapshot codec.
+	if (area === "core" && pkg === "js-yaml" && file === "core/fileKind.ts") return;
 	// Pure ChangeSet/Text mapping, bundled into the worker; no editor/view or browser APIs.
 	if (area === "engine" && spec === "@codemirror/state" && file === "engine/body/rebaseSnapshot.ts") return;
 	if (area === "host" && pkg.startsWith("@codemirror/")) return;

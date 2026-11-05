@@ -17,7 +17,7 @@
  */
 
 import type { DocId, NsEntry, NsFoldIndex, NsFoldState, PathKey, VaultPath } from "../types";
-import { kindOfPath } from "../types";
+import { kindAllowedAtPath } from "../types";
 import { CheckpointEncoding, type CheckpointContent } from "../envelope";
 import { FOLD_RULES_VERSION, NS_DEDUPE_RING, PRUNED_STUB_CAP, TOMBSTONE_CAP } from "../limits";
 import { replayWindowValid } from "../replayWindow";
@@ -65,7 +65,7 @@ function computeEntrySelf(e: NsEntry): EntryCheck {
 	if (!isValidPath(e.path)) return fail(`invalid path ${JSON.stringify(e.path)}`);
 	if (e.pathKey !== pathKey(e.path)) return fail("pathKey does not match path");
 	if (e.kind !== "markdown" && e.kind !== "canvas" && e.kind !== "blob") return fail("unknown kind");
-	if (e.state !== "merged" && e.kind !== kindOfPath(e.path)) return fail("kind != kindOfPath(path)");
+	if (e.state !== "merged" && !kindAllowedAtPath(e.kind, e.path)) return fail("kind incompatible with kindOfPath(path)");
 	for (const n of [e.createdSeq, e.lastTouchSeq, e.deletedSeq, e.deleteBaseBodySeq, e.createSize]) if (!isCount(n)) return fail("bad integer");
 	if (!isContentHash(e.createHash)) return fail("bad createHash");
 	if (e.createdSeq < 1 || e.createdSeq > e.lastTouchSeq) return fail("createdSeq out of range");
