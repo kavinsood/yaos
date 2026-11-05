@@ -6,9 +6,16 @@ export interface NativeQuitWindow {
 	setEnabled(enabled: boolean): void;
 }
 
+/** Electron requires this field even though browsers deprecated it. Model its native event contract here:
+ * https://www.electronjs.org/docs/latest/api/browser-window#event-close */
+export interface NativeUnloadEvent {
+	preventDefault(): void;
+	returnValue: string;
+}
+
 export interface QuitPage {
-	addEventListener(name: "beforeunload", listener: (event: BeforeUnloadEvent) => void): void;
-	removeEventListener(name: "beforeunload", listener: (event: BeforeUnloadEvent) => void): void;
+	addEventListener(name: "beforeunload", listener: (event: NativeUnloadEvent) => void): void;
+	removeEventListener(name: "beforeunload", listener: (event: NativeUnloadEvent) => void): void;
 	readonly location: { reload(): void };
 }
 
@@ -26,11 +33,10 @@ export class DesktopQuitGuard {
 		this.closing = true;
 		if (!this.ready) event.preventDefault();
 	};
-	private readonly beforeUnload = (event: BeforeUnloadEvent): void => {
+	private readonly beforeUnload = (event: NativeUnloadEvent): void => {
 		if (this.ready) return;
 		event.preventDefault();
 		// Electron explicitly requires returnValue for reliable cancellation with addEventListener.
-		// eslint-disable-next-line @typescript-eslint/no-deprecated -- Electron unload contract: https://www.electronjs.org/docs/latest/api/browser-window#event-close
 		event.returnValue = "Saving...";
 		if (!this.closing && !this.reloading) void this.checkpointReload();
 	};

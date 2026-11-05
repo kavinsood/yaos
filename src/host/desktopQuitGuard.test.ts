@@ -2,11 +2,11 @@
  * at ~5 s when the native close event is prevented, then the renderer performs a second close. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { DesktopQuitGuard, type NativeQuitWindow, type QuitPage } from "./desktopQuitGuard";
+import { DesktopQuitGuard, type NativeQuitWindow, type NativeUnloadEvent, type QuitPage } from "./desktopQuitGuard";
 
 function harness(prepare: () => Promise<void> = () => Promise.resolve()) {
 	const nativeListeners = new Set<(event: { preventDefault(): void }) => void>();
-	const pageListeners = new Set<(event: BeforeUnloadEvent) => void>();
+	const pageListeners = new Set<(event: NativeUnloadEvent) => void>();
 	const enabled: boolean[] = [], failures: unknown[] = [];
 	let reloads = 0, preparations = 0;
 	const native: NativeQuitWindow = {
@@ -25,7 +25,7 @@ function harness(prepare: () => Promise<void> = () => Promise.resolve()) {
 	});
 	const event = () => ({ prevented: false, returnValue: "", preventDefault() { this.prevented = true; } });
 	const close = () => { const e = event(); for (const l of nativeListeners) l(e); return e; };
-	const unload = () => { const e = event(); for (const l of pageListeners) l(e as unknown as BeforeUnloadEvent); return e; };
+	const unload = () => { const e = event(); for (const l of pageListeners) l(e); return e; };
 	return { guard, close, unload, nativeListeners, pageListeners, enabled, failures,
 		get reloads() { return reloads; }, get preparations() { return preparations; } };
 }
