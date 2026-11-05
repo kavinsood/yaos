@@ -1608,3 +1608,92 @@ case passed. Continue through its 22 cases, especially the new reload-then-type
 regression, and its original two-/three-device mixed validation. All later
 v2 phases remain guarded waiters. No full-suite qualification or 24-hour clock
 has started.
+
+### 2026-11-05 23:35 IST — completed native prefix; rename readiness repaired; full prefilters active
+
+The detached v2 campaign completed the 22-case permanent gate, both nine-group
+open-peer replays, both forty-group mixed validations (two and three devices),
+72 tab closes, four positive local/raw recovery cases, two long-offline history
+cases and twelve fresh key-survival pairs. Mixed validation is explicitly not
+a 24-hour gate. Its complete-state uploads were verified before relay cleanup
+and pruning. The original three-device dirty-reload failure is absent in this
+rerun. All evidence uses immutable reload-checkpoint-v1, SHA256
+`968395e4057888c69c1832bd8508b13240f4622df9a94be5957c1fc857ebfae8`.
+
+Tab close comparisons have zero stuck rows for Mod+W, X and palette on both
+versions, with or without YAOS. Recovery coverage: eight text preimages, six
+exact raw preimages, four process kills, four recovered copies and two blocked
+overwrite attempts; the pre-WAL raw negative control still catches the missing
+backup. Offline cases confirmed 611/607 remote pushes over version spans
+610/606 while preserving one offline peer edit each. Key survival passed three
+seeds per basic_text/kwallet6 backend per public version, twelve first-session
+SIGKILLs and twelve recovered unsaved durable prefixes, without a warm setup
+quit. Independent later filesystem checks match fifty stopped native/open-peer
+vaults, six tab-control vaults, four offline vaults and all 24 key-test vaults.
+
+The first triple phase stopped at 16:09 IST with a harness timeout: Enter did
+not commit C's explorer rename. The original experiment captured traces,
+screenshots and IDB then. When inspected at 22:49, all three peers still held
+the original name and all three writers' texts. The apps were frozen and the
+full state backed up before further input. Inspection found a hidden menu's
+keyboard scope above the native rename scope despite focus and a correct
+contenteditable field. Real Escape released it and triggered native blur/save
+to commit; the original failed result was retained. That probe is separate
+evidence, not a retroactive pass.
+
+The minimal vanilla immediate-click control committed all twelve renames: it
+did NOT reproduce the failure in that simpler setup. Readiness-aware vanilla
+controls then committed twelve renames per public version with rename keyboard
+ownership observed at Enter. d1f261ab makes the harness wait for native context
+menu keyboard readiness before selection and rename ownership before typing.
+All actions remain real mouse/key input; no native rename API was invoked and
+no oracle was relaxed. Fresh three-peer replays passed on both versions after
+that change: six groups/thirty actions, including real C rename and further
+input from all three peers, zero violations. All six stopped vaults match their
+models. There was no product-source or bundle change.
+
+`post-drawing-plugin-and-triple-20261105-v3` is green: those two triple replays,
+all twelve compatibility cases, both actual command/render/search workflows
+and both native drawing workflows. Independent stopped-state checks cover all
+38 vaults. `campaigns/20261105-reload-rename-v3.json` explicitly selects the
+already-passing v2 native/tab/safety/offline/key phases and fresh v3 plugin and
+remaining phases. The qualifier still checks the identical bundle/source, every
+case/count/version and proof-file hashes. It accepts the completed native
+prefix and refuses to create a preflight while full-prefilters is incomplete.
+
+Current active queue: `yaos-post-drawing-full-prefilters-v3`, results
+`post-drawing-full-prefilters-20261105-v3`. Typecheck, full lint, dependencies,
+clock guard and oracle tests passed; full client tests are running (no failure
+markers at 23:34). The 62/745 engine sweeps are still pending. Ordered waiting
+successors are `yaos-post-drawing-{switch-matrix,edit-matrix,fileops-matrix,
+release-soak}-v3`, with fresh pdsm3/pdem3/pdfm3 labels and release label
+post-drawing-release-v3. Their immutable snapshots are individually syntax
+checked. Release uses the committed campaign manifest, then requires at least
+24 actual random-session hours. No 24-hour clock or owner trial has started.
+
+034811c6/c09be08f add scoped Linux freezing after diagnostic capture for failed
+file-operation/drawing/plugin-workflow runs and permanent validators, with a
+soak-supervisor fallback. Only explicitly named bench profile processes and
+their descendants receive SIGSTOP; unrelated processes are excluded. The
+negative scoping guard rejected an invalid name and sent zero signals for two
+nonexistent names. A future failure records roots/processes/missing names in
+frozen-processes JSON. Original data failures remain root/fix/regression blockers.
+
+Current verified private full backups (each also has a checksum asset):
+
+| Asset | Bytes | GitHub SHA256 |
+| --- | ---: | --- |
+| linux-native-gate-after-reload-20261105.tar | 648734720 | 19b8fd8435e7c9421b4430351c2f3d02e9334588e5579cc6aef926ae412e3410 |
+| linux-after-reload-tab-close-20261105.tar | 51537920 | bc32d7e1939a615e33e1f51cea9d1029d6051f19c7985505601c79fb1e78f932 |
+| linux-after-reload-safety-20261105.tar | 125655040 | c5b67f3ae2fda149606a6387fd4ab4d9593755eb569f988458c4d64b46d8555b |
+| linux-after-reload-offline-20261105.tar | 54210560 | ba1164790cc096da0ddfe119d8628aa9c01a8676d639cb0a936d5946675572cb |
+| linux-after-reload-key-survival-20261105.tar | 298670080 | a52011deba5ca755afcde7cd73942f3597e3fac7c8c7d6b52bae5afedbc2621c |
+| linux-three-peer-native-rename-timeout-20261105.tar | 39004160 | 42e198bab1c3707792f27b9293ccb52ac238a6775f5977ff53fa768192de4cd0 |
+| linux-three-peer-rename-scope-probe-20261105.tar | 18554880 | 8f51f93af141908be8e8e7324fa6456ea7b66369ac5fa91746212587314c85a5 |
+| linux-native-rename-controls-20261105.tar | 14192640 | e97d37f6a1a59a8f2e2c708b13c8d036c032d2aaeaac84c1ead6a62bd89300b8 |
+| linux-rename-continuation-queues-20261105.tar | 30720 | 713e023b0a634a09c6740aab2edef07a789b3e0e9339078f6999fa15c28463b9 |
+| linux-plugin-and-triple-after-reload-20261105.tar | 611215360 | 5357c95cedf7b86662b8c380800102095a3036f12c647ce9fb42c27caf3ec9aa |
+
+These include complete stopped profiles/vaults/XDG and exact recovery keys;
+the key-survival backup also contains the isolated bench wallet and its
+generated bench-only password. No owner vault/profile/wallet was included.
