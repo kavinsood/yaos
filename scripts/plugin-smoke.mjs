@@ -22,6 +22,7 @@
 import esbuild from "esbuild";
 import { strFromU8, unzipSync } from "fflate";
 import { readFileSync } from "node:fs";
+import * as nativeFiles from "node:fs/promises";
 import { createRequire } from "node:module";
 import { IDBFactory, IDBKeyRange } from "fake-indexeddb";
 import { SmokeWorker, eventTarget, obsidianStub, workerScripts } from "./plugin-smoke-env.mjs";
@@ -101,6 +102,11 @@ async function smokePlugin(mainJs, manifest, carrier) {
 
 	const { FakeObsidianVault } = await loadFakeVault();
 	const vault = new FakeObsidianVault(false);
+	// Recorded desktop shape (1.14.5/1.15.0): an instance-owned fsPromises and getBasePath.
+	// Smoke checks hook installation/disposal only; this fake vault never calls native writes.
+	// The actual pre-overwrite guarantee is exercised by the filesystem and real-app regressions.
+	vault.adapter.fsPromises = nativeFiles;
+	vault.adapter.getBasePath = () => "/yaos-bundle-smoke-no-native-writes";
 	vault.put("hello.md", "hello from the smoke vault");
 	const workspace = { getLeavesOfType: () => [], on: () => ({}), offref() {}, onLayoutReady: (cb) => cb() };
 	// App.loadLocalStorage / saveLocalStorage: the vault registration's storage (the install record).
@@ -155,6 +161,8 @@ async function smokePlugin(mainJs, manifest, carrier) {
 		plugin.onunload();
 		await plugin.unloaded;
 		for (const d of plugin.disposers.reverse()) d();
+		await Promise.resolve();
+		if (vault.adapter.fsPromises !== nativeFiles) fail("desktop recovery hook leaked after unload");
 		if (nativeCloseListeners.size) fail("desktop close listener leaked after unload");
 		if (ctl.runState().phase !== "stopped") fail(`after unload: ${JSON.stringify(ctl.runState())}`);
 		if (logged.join("\n").includes(TOKEN) || saved.notices.join("\n").includes(TOKEN)) fail("grant secret leaked to logs/notices");

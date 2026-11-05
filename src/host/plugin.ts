@@ -28,6 +28,8 @@ import { obsidianRequest } from "./ui/obsidianEnv";
 import { resumePendingEnrollment, type ResumedEnrollment } from "./ui/pairFlow";
 import { leaveGrant } from "./ui/pairing";
 import { registerUi } from "./ui/registerUi";
+import { LocalUndo, installLocalUndo, type NativeFiles } from "./localUndo";
+import { LocalUndoModal } from "./ui/localUndoModal";
 
 function resumedEnrollmentNotice(r: ResumedEnrollment | null): void {
 	if (r?.ok) new Notice(`YAOS: this device is now paired with ${r.identity.host}.`);
@@ -71,6 +73,19 @@ export default class YaosPlugin extends Plugin {
 		const vaultApi: VaultApi = app.vault;
 		const pluginDir = this.manifest.dir ?? `${app.vault.configDir}/plugins/${this.manifest.id}`;
 		const clock = browserClock();
+		if (Platform.isDesktopApp) {
+			const desktopAdapter = app.vault.adapter as unknown as { fsPromises: NativeFiles; getBasePath(): string };
+			for (const method of ["stat", "mkdir", "copyFile", "open", "rename", "unlink", "readdir", "readFile", "writeFile"] as const) {
+				if (typeof desktopAdapter.fsPromises?.[method] !== "function") throw new Error("YAOS: desktop local recovery is unavailable; sync was not started");
+			}
+			const undo = new LocalUndo(desktopAdapter.fsPromises, desktopAdapter.getBasePath(), pluginDir, () => clock.now(), undefined, Platform.isWin);
+			const hook = installLocalUndo(desktopAdapter, undo, (error) => {
+				new Notice(`YAOS blocked a save because its recovery copy failed: ${errorMessage(error)}`, 15_000);
+				void this.controller?.stop();
+			});
+			this.register(() => { void this.unloaded.then(hook.dispose, hook.dispose); });
+			this.addCommand({ id: "local-recovery", name: "Browse local recovery copies", callback: () => new LocalUndoModal(app, hook.store).open() });
+		}
 		// Main never hashes (DESIGN §d.2, §f.2): vault preconditions are hashed by the running engine. The vault
 		// outlives runtimes (the controller makes a new one per start), so it asks whichever is live.
 		let live: HostRuntime | null = null;
