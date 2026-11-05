@@ -1526,3 +1526,24 @@ at admission. Other processes have not been touched. The old v1 broad campaign
 remains a failed/incomplete historical run; the owner-week draft is not an
 installation approval. Continue the active v3 reload proof and waiting v2
 campaign, root-causing any actual violation before proceeding.
+
+### 2026-11-05 14:46 IST — first native reload proofs green
+
+Load fell below admission and all v3 candidate prefilters completed: full
+client/test/conformance typecheck, full lint without disabled rules, dependency
+check, no-real-time guard, eleven independent oracle tests, production build
+and bundle smoke. The new immutable `builds/reload-checkpoint-v1` is from
+d1a013d5 (same product src tree as 18c12557), main.js SHA256
+`968395e4057888c69c1832bd8508b13240f4622df9a94be5957c1fc857ebfae8`,
+1043.4 KiB, protocol 7 / namespace rules 2. Its three files are read-only.
+
+All three two-device repetitions on 1.14.5 passed the reduced native replay,
+including the complete typed suffix on both peers, exact full models, one
+completed checkpoint before the actual renderer reload, and checks after
+shutdown. The first three-device repetition is running. These partial passes
+are not the full twelve-case confirmation or the real-suite release gate.
+
+`reload-qualification-guard-20261105/partial-suite-result.json` records that
+the updated qualifier rejected the actual first two passing reload cases as
+an incomplete suite and created no preflight JSON. A separate different-bundle
+guard check is still pending completion of the reload proof.
