@@ -156,8 +156,9 @@ export async function up(name, { port, from, empty, build, asar = "1.14.5", prox
 		const expectedStore = passwordStore === "basic" ? "basic_text" : "kwallet6";
 		if (info.passwordStore !== expectedStore) throw new Error(`${name}: expected password store ${expectedStore}, observed ${info.passwordStore}`);
 		info.xdgPaths = await c.evaluate("Object.fromEntries(['XDG_DATA_HOME','XDG_CONFIG_HOME','XDG_CACHE_HOME','XDG_RUNTIME_DIR'].map(k => [k, window.require('electron').remote.process.env[k]]))");
-		for (const [key, path] of Object.entries(info.xdgPaths)) {
-			if (typeof path !== "string" || !path.startsWith(`${ROOT}/`)) throw new Error(`${name}: ${key} escaped bench isolation`);
+		for (const [key, dir] of Object.entries({ XDG_DATA_HOME: "data", XDG_CONFIG_HOME: "config", XDG_CACHE_HOME: "cache", XDG_RUNTIME_DIR: null })) {
+			const expected = dir === null ? join(ROOT, "run", name) : join(ROOT, "xdg", name, dir);
+			if (info.xdgPaths[key] !== expected) throw new Error(`${name}: ${key} escaped bench isolation`);
 		}
 	}
 	c.close();
