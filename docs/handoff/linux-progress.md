@@ -1812,3 +1812,16 @@ including the new one-action hostile-generator regression. The other five early
 prefilter tasks also passed. The complete 62-unit sweep restarted with the
 corrected generator, still jobs=1 and full default seed counts. The 745 encrypted
 runs and broad real-app matrices remain waiting. Candidate bytes are unchanged.
+
+
+At 01:22 IST, all 62 v5 engine units passed, wall 1,676.0 seconds. The corrected
+hostile-member sweep passed all twenty seeds within the complete run; its
+suite-1 counterpart also passed all five. Both measured 1,000-seed replay and
+stale-epoch checks passed. The 745-run encrypted sweep has begun across all nine
+matrices, with one worker, suite1 crypto and scaled checkpoints. All seven
+completed prefilter tasks are green; broad native matrices and the 24-hour gate
+remain waiting for the final prefilter task.
+
+The v5 client prefilter logs are privately verified as
+`linux-client-prefilters-green-v5-20261106.tar`, 40,960 bytes, SHA256
+`2d100110466f3b0346616c3b2ad7509611eb9e615dee836b9d3c181cd91ddb73`.
