@@ -1,4 +1,5 @@
 import {checkDrawingText} from "./excalidraw-oracle.mjs";
+import {concurrentDrawing,ensureDrawingProxy} from "./drawing-concurrency.mjs";
 import {snapshotHarness} from "./source-snapshot.mjs";
 // Real drawing input with an independent semantic oracle for generated scene metadata.
 import assert from 'node:assert/strict';
@@ -11,6 +12,7 @@ import {Dev,waitFor} from './fileops.mjs';
 import {saveIndexedDB} from './indexeddb.mjs';
 const arg=(k,d)=>{const i=process.argv.indexOf(k);return i<0?d:process.argv[i+1]};
 const label=arg('--label'),out=arg('--out'),build=arg('--build'),relay=arg('--relay'),version=arg('--asar','1.14.5');
+const concurrent=process.argv.includes('--concurrent');
 assert.ok(label&&out&&build&&relay&&out.startsWith(ROOT+'/results/'));mkdirSync(out,{recursive:true});
 snapshotHarness(out);
 const orig=join(ROOT,'originals',label),empty=orig+'-empty',path='qa drawing.excalidraw.md';
@@ -40,9 +42,10 @@ try{
  writeFileSync(join(orig,path),initial);
  writeFileSync(join(orig,'.obsidian/plugins/obsidian-excalidraw-plugin/data.json'),JSON.stringify({compress:true,onceOffCompressFlagReset:true,autosaveIntervalDesktop:2000}));
  expected=readNotes(orig);
- await up(label+'-a',{port:9461,from:orig,build,asar:version});await createVault(label+'-a',{relay,vaultName:label+'-'+Date.now().toString(36)});
+ if(concurrent){await ensureDrawingProxy(9470);await ensureDrawingProxy(9480)}
+ await up(label+'-a',{port:9461,from:orig,build,asar:version,proxy:concurrent?9470:null});await createVault(label+'-a',{relay,vaultName:label+'-'+Date.now().toString(36)});
  mkdirSync(empty,{recursive:true});cpSync(join(orig,'.obsidian'),join(empty,'.obsidian'),{recursive:true});
- await up(label+'-b',{port:9462,from:empty,build,asar:version});await pair(label+'-a',label+'-b');
+ await up(label+'-b',{port:9462,from:empty,build,asar:version,proxy:concurrent?9480:null});await pair(label+'-a',label+'-b');
  for(const k of ['a','b'])devs[k]=await new Dev(label+'-'+k).connect();
  await settle();
  for(const d of Object.values(devs)){
@@ -76,6 +79,7 @@ try{
   const actual=await waitFor(()=>d.ev(`(()=>{let v;app.workspace.iterateRootLeaves(l=>{if(l.view.file?.path===${JSON.stringify(path)})v=l.view});const es=v?.excalidrawAPI?.getSceneElements();return es?.length===1&&es[0].text===${JSON.stringify(token)}?es:null})()`),{timeoutMs:30000,what:'actual peer drawing scene shows the exact text'});
   assert.equal(actual[0].text,token);result.peerSceneChecks++;
  }
+ if(concurrent)result.concurrent=await concurrentDrawing({devs,expected,path,baseToken:token,out});
  result.status='passed';
 }catch(e){result.status='failed';result.harnessError=String(e.stack??e);process.exitCode=1}
 finally{
