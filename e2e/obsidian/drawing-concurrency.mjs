@@ -18,7 +18,7 @@ export async function ensureDrawingProxy(port){
  await waitFor(()=>new Promise(resolve=>{const s=tcp(port,'127.0.0.1',()=>{s.destroy();resolve(true)});s.on('error',()=>resolve(false))}),{what:'drawing network proxy listens'});
 }
 
-export async function concurrentDrawing({devs,expected,path,baseToken,out}){
+export async function concurrentDrawing({devs,expected,path,baseToken,out,requiredMarkdown=null}){
  const tokens=[baseToken,'ALPHA offline drawing 149','BRAVO online drawing 293'];
  const enabled=new Set([baseToken]),branches=new Map(),actions=[];
  const record=action=>{actions.push(action);writeFileSync(join(out,'concurrent-actions.json'),JSON.stringify(actions,null,2))};
@@ -32,6 +32,7 @@ export async function concurrentDrawing({devs,expected,path,baseToken,out}){
  const ext=path.endsWith('.excalidraw.md')?'.excalidraw.md':'.md',stem=path.slice(0,-ext.length);
  const isCopy=p=>p.startsWith(stem+' (conflict ')&&p.endsWith(')'+ext)&&!p.includes('/');
  function sceneTexts(text,final=false){
+  if(requiredMarkdown)assert.ok(text.includes(requiredMarkdown),'pre-conversion Markdown survives every drawing branch');
   const scene=readDrawingScene(text),seen=new Set();
   assert.ok(scene.elements.some(e=>e.id===originalId&&e.text===baseToken&&!e.isDeleted),'original drawing element survives');
   for(const e of scene.elements){

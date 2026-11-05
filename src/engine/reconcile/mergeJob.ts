@@ -29,6 +29,7 @@ import type * as Y from "yjs";
 import type { ContentHash, DiskFingerprint, LocalEntry, MergeResult, SyncedEntry } from "../../core/types";
 import { canonicalizeMarkdown, exactFingerprint, markdownContentHash } from "../../core/hash/markdownLf";
 import { utf8Decode, utf8ByteLength } from "../../core/codec/lib0";
+import { kindOfFile } from "../../core/fileKind";
 import { merge } from "../../core/merge/merge";
 import { applyEditsTo, minimalDiff } from "../../core/merge/minimalDiff";
 import { isShrinkingOverwrite } from "../../core/plan/brake";
@@ -85,6 +86,12 @@ export async function reconcileContent(env: Env, op: ReconcileOp): Promise<JobOu
 			return "fail";
 		}
 		const port = ctx.deps.hash;
+		// The bytes may have changed format after the planner's hash read.
+		// Reclassify before touching Y.Text; the next plan replaces the identity.
+		if (kindOfFile(op.path, rd.bytes) !== "markdown") {
+			env.scan.markDirty(diskPath, rd.stat);
+			return "fail";
+		}
 		const D = canonicalizeMarkdown(decoded);
 		const F = await exactFingerprint(port, rd.bytes);
 		const s = ctx.synced(docId);

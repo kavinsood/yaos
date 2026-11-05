@@ -13,6 +13,7 @@ import {saveIndexedDB} from './indexeddb.mjs';
 const arg=(k,d)=>{const i=process.argv.indexOf(k);return i<0?d:process.argv[i+1]};
 const label=arg('--label'),out=arg('--out'),build=arg('--build'),relay=arg('--relay'),version=arg('--asar','1.14.5');
 const concurrent=process.argv.includes('--concurrent');
+const convert=process.argv.includes('--convert');
 assert.ok(label&&out&&build&&relay&&out.startsWith(ROOT+'/results/'));mkdirSync(out,{recursive:true});
 snapshotHarness(out);
 const orig=join(ROOT,'originals',label),empty=orig+'-empty',path=arg('--drawing-name','qa drawing.excalidraw.md');
@@ -20,16 +21,31 @@ assert.ok(path.endsWith('.md')&&!path.includes('/')&&!path.includes('\\'),'drawi
 const token='YAOS Excalidraw exact proof 74239';
 const scene={type:'excalidraw',version:2,source:'https://excalidraw.com',elements:[],appState:{gridSize:null,viewBackgroundColor:'#ffffff'},files:{}};
 const initial='---\nexcalidraw-plugin: parsed\n---\n\n# Excalidraw Data\n\n## Text Elements\n\n%%\n## Drawing\n```json\n'+JSON.stringify(scene,null,2)+'\n```\n%%\n';
-const result={version,status:'running',drawingEdits:0,peerSceneChecks:0,violations:[],harnessError:null};
+const beforeConversion='YAOS Markdown before drawing conversion 8621\n';
+const result={version,status:'running',drawingEdits:0,peerSceneChecks:0,conversions:0,violations:[],harnessError:null};
 const devs={};let expected;
-const parse=(text,final=false)=>checkDrawingText(text,{initial,token,final});
+const parse=(text,final=false)=>{
+ if(convert){assert.ok(text.includes(beforeConversion.trim()),'all pre-conversion Markdown survives');if(text===beforeConversion&&!final)return null;}
+ return checkDrawingText(text,{initial,token,final});
+};
+
+async function bootstrap(){
+ await waitFor(()=>{
+  let complete=true;
+  for(const d of Object.values(devs)){
+   const disk=d.disk();if(disk.size!==expected.size)complete=false;
+   for(const[p,text]of disk){assert.ok(expected.has(p),'bootstrap introduces no unexplained file');if(p===path)parse(text);else assert.equal(text,expected.get(p),'downloaded file is exact: '+p)}
+  }
+  return complete;
+ },{timeoutMs:120000,pollMs:150,what:'all expected initial files download before the scenario'});
+}
 
 async function check(final=false){
  try{
  for(const d of Object.values(devs)){
   const disk=d.disk();assert.equal(disk.size,expected.size,'no extra or missing file');
   for(const[p,t]of expected){assert.ok(disk.has(p));if(p===path)parse(disk.get(p),final);else assert.equal(disk.get(p),t,'unrelated note stays byte exact: '+p)}
-  for(const l of await d.leaves())if(l.type==='markdown'&&l.path&&l.text!==null&&!l.working)assert.equal(l.text,expected.get(l.path),'unrelated editor identity stays correct');
+  for(const l of await d.leaves())if(l.type==='markdown'&&l.path&&l.text!==null&&!l.working){if(l.path===path)parse(l.text,final);else assert.equal(l.text,expected.get(l.path),'unrelated editor identity stays correct');}
  }
  }catch(e){result.violations.push({kind:'independent-drawing-oracle',message:String(e.message??e)});throw e}
 }
@@ -40,7 +56,7 @@ async function settle(final=false){let since=0;await waitFor(async()=>{
 },{timeoutMs:120000,pollMs:150,what:'exact drawing bytes and all unrelated notes converge'})}
 try{
  await writeVault(orig,1,{extraPlugins:['obsidian-excalidraw-plugin']});
- writeFileSync(join(orig,path),initial);
+ writeFileSync(join(orig,path),convert?beforeConversion:initial);
  writeFileSync(join(orig,'.obsidian/plugins/obsidian-excalidraw-plugin/data.json'),JSON.stringify({compress:true,onceOffCompressFlagReset:true,autosaveIntervalDesktop:2000}));
  expected=readNotes(orig);
  if(concurrent){await ensureDrawingProxy(9470);await ensureDrawingProxy(9480)}
@@ -48,7 +64,14 @@ try{
  mkdirSync(empty,{recursive:true});cpSync(join(orig,'.obsidian'),join(empty,'.obsidian'),{recursive:true});
  await up(label+'-b',{port:9462,from:empty,build,asar:version,proxy:concurrent?9480:null});await pair(label+'-a',label+'-b');
  for(const k of ['a','b'])devs[k]=await new Dev(label+'-'+k).connect();
+ await bootstrap();
  await settle();
+ if(convert){
+  const a=devs.a;await a.clickRow(path);await waitFor(async()=>{const l=await a.recent();return l?.path===path&&l.text===beforeConversion},{what:'existing synced Markdown view before conversion'});
+  await a.front();await a.o.palette('Excalidraw: Convert markdown note to Excalidraw Drawing');
+  await waitFor(async()=>{await check();return a.ev(`app.workspace.getMostRecentLeaf()?.view.file?.path===${JSON.stringify(path)}&&!!app.workspace.getMostRecentLeaf().view.excalidrawAPI`)},{timeoutMs:60000,what:'real conversion command opens the drawing view'});
+  await settle();result.conversions++;
+ }
  for(const d of Object.values(devs)){
   await d.clickRow('buffer/relay/training version.md');
   await waitFor(async()=> (await d.recent())?.path==='buffer/relay/training version.md',{what:'native markdown view before tracing'});
@@ -80,7 +103,7 @@ try{
   const actual=await waitFor(()=>d.ev(`(()=>{let v;app.workspace.iterateRootLeaves(l=>{if(l.view.file?.path===${JSON.stringify(path)})v=l.view});const es=v?.excalidrawAPI?.getSceneElements();return es?.length===1&&es[0].text===${JSON.stringify(token)}?es:null})()`),{timeoutMs:30000,what:'actual peer drawing scene shows the exact text'});
   assert.equal(actual[0].text,token);result.peerSceneChecks++;
  }
- if(concurrent)result.concurrent=await concurrentDrawing({devs,expected,path,baseToken:token,out});
+ if(concurrent)result.concurrent=await concurrentDrawing({devs,expected,path,baseToken:token,out,requiredMarkdown:convert?beforeConversion.trim():null});
  result.status='passed';
 }catch(e){result.status='failed';result.harnessError=String(e.stack??e);if(e.drawingOracle)result.violations.push({kind:'independent-concurrent-drawing-oracle',message:String(e.message??e)});process.exitCode=1}
 finally{

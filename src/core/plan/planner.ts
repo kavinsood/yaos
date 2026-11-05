@@ -799,6 +799,26 @@ export function planWith(input0: PlannerInput, options: Partial<PlannerContext> 
 
 	const livePresent = (s: SyncedEntry, r: RemoteEntry, l: LocalEntry, atRemote: boolean, prefix: PlannerOp[]): void => {
 		const docId = s.docId;
+		// A format conversion replaces the document identity, just like an
+		// extension change. Never publish its encoded bytes into the old Y.Text.
+		if (l.kind !== s.kind) {
+			if (!ctx.nsReady || r.pendingLocal) return push([...prefix, waitOp(docId, "pending-ns")]);
+			if (input.docsWithPendingBody.has(docId)) return push([...prefix, waitOp(docId, "pending-body")]);
+			if (s.kind !== "blob" && (!r.body || !r.body.caughtUp)) return push([...prefix, waitOp(docId, "body-not-caught-up")]);
+			const id = takeFresh();
+			if (id === null) return push(prefix);
+			// remoteSeq counts only OTHER devices' rows; our own typing before
+			// conversion must not create a false conflict against our last save.
+			const concurrent = s.kind === "blob" ? (r.blob?.rev ?? 0) !== s.blobRev
+				: s.bodyVersion !== null && r.body!.version.remoteSeq !== s.bodyVersion.remoteSeq;
+			const retire: PlannerOp = concurrent
+				? { op: "nsRename", docId, path: copyNameFor(l.path, docId) }
+				: { op: "nsDelete", docId, baseBodySeq: baseBodySeq(r) };
+			return push([...prefix, retire,
+				{ op: "nsCreate", docId: id, kind: l.kind, path: l.path, contentHash: l.hash!, size: l.size },
+				...initialContent(id, l), drop(docId)], concurrent ? "conflict" : null,
+				concurrent ? brakeKey("conflict", docId, l.path, `${s.contentHash}|${l.hash}`) : "", l.path);
+		}
 		const ops: PlannerOp[] = [...prefix];
 		let diskPath = l.path;
 		let syncedPath = s.path;
