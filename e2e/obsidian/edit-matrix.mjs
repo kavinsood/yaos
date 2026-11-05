@@ -27,7 +27,7 @@ const scenarios = ["concurrent", "solo-other", "solo-idle", "solo-open", "pauses
 const rows = [];
 mkdirSync(out, { recursive: true });
 try {
-	await writeVault(orig, 1);
+	await writeVault(orig, 1, { extraPlugins: arg("--extra-plugins", "").split(",").filter(Boolean) });
 	await writeVault(plain, 1, { plugins: false });
 	mkdirSync(empty, { recursive: true });
 	cpSync(join(plain, ".obsidian"), join(empty, ".obsidian"), { recursive: true });

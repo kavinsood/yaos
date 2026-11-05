@@ -41,7 +41,7 @@ if (!LABEL || !BUILD || !RELAY) { console.error("usage: see header"); process.ex
 const here = new URL(".", import.meta.url).pathname;
 const HUB_CHARS = arg("--hub-chars") ? Number(arg("--hub-chars")) : undefined;
 const origDir = join(homedir(), "yaos-bench", "originals", `g${VSEED}${HUB_CHARS ? `-h${HUB_CHARS}` : ""}`);
-const manifest = await writeVault(origDir, VSEED, { hubChars: HUB_CHARS });
+const manifest = await writeVault(origDir, VSEED, { hubChars: HUB_CHARS, extraPlugins: arg("--extra-plugins", "").split(",").filter(Boolean) });
 mkdirSync(OUT, { recursive: true });
 const A = `${LABEL}-a`;
 const B = `${LABEL}-b`;
