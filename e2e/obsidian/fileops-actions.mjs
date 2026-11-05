@@ -111,7 +111,8 @@ async function typeName(d, name) {
 			window.__renameCommitListener = true;
 			for (const type of ['keydown', 'keyup']) window.addEventListener(type, e => {
 				if (e.key !== 'Enter') return;
-				const record = {type,key:e.key,composing:e.isComposing,ctrl:e.ctrlKey,alt:e.altKey,shift:e.shiftKey,target:e.target.className,editable:e.target.isContentEditable};
+				const v=app.workspace.getLeavesOfType('file-explorer')[0]?.view;
+				const record = {type,key:e.key,code:e.code,keyCode:e.keyCode,composing:e.isComposing,ctrl:e.ctrlKey,alt:e.altKey,shift:e.shiftKey,target:e.target.className,editable:e.target.isContentEditable,renameScope:app.keymap.windowScopes.get(window)?.scope===v?.fileRenameScope};
 				window.__renameCommitKeys.push(record);window.__yt?.rec('input.rename-key',record);
 			},true);
 		}
@@ -128,6 +129,7 @@ async function rename(w, d, a) {
 		await d.rightClickRow(a.path);
 		await d.menuItem("Rename");
 		await waitFor(() => d.ev(`!!document.querySelector("[contenteditable=true].nav-file-title-content, [contenteditable=true].nav-folder-title-content")`), { what: "rename editor in the explorer" });
+		await waitFor(() => d.ev(`(() => { const v = app.workspace.getLeavesOfType('file-explorer')[0].view; return app.keymap.windowScopes.get(window)?.scope === v.fileRenameScope; })()`), { what: "native explorer rename owns the keyboard before input" });
 		await typeName(d, a.newName);
 	} else {
 		await onPath(d, a.path);

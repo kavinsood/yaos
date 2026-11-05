@@ -184,6 +184,9 @@ export class Dev {
 		await this.mouse("mousePressed", p.x, p.y, { button: "right" });
 		await this.mouse("mouseReleased", p.x, p.y, { button: "right" });
 		await waitFor(() => this.ev(`!!document.querySelector(".menu .menu-item")`), { what: `context menu of ${path}` });
+		// The menu DOM appears before its deferred keyboard scope. Selecting an
+		// item in that gap can leave the now-hidden menu above the rename scope.
+		await waitFor(() => this.ev(`(() => { const s = app.keymap.windowScopes.get(window)?.scope; return s?.keys.some(k => k.key === 'ArrowUp') && s.keys.some(k => k.key === 'ArrowDown') && s.keys.some(k => k.key === 'Enter'); })()`), { what: `native context menu of ${path} owns the keyboard` });
 	}
 	async menuItem(label) { await this.o.click(".menu .menu-item", label); }
 	/** Drag a row onto a folder row: the real drag starts in the app (its dragstart data); the drop is delivered at the folder. */
