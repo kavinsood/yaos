@@ -1,3 +1,4 @@
+import {checkNativeSaveTiming} from "./check-native-save-timing.mjs";
 import {snapshotHarness} from "./source-snapshot.mjs";
 // Native boot/edit compatibility and command inventory. This does not prove plugin-specific workflows.
 import assert from 'node:assert/strict';
@@ -27,15 +28,8 @@ for(const version of ['1.14.5','1.15.0'])for(const plugins of [...EXTRA_PLUGINS.
  const result=JSON.parse(readFileSync(join(dir,'result.json'),'utf8'));
  assert.equal(result.harnessError,null);assert.equal(result.violations.length,0);assert.equal(result.steps,4);
  const trace=JSON.parse(readFileSync(join(dir,"trace-a.json"),"utf8"));
- const start=trace.find(e=>e.kind==="input.start"),end=trace.find(e=>e.kind==="input.end");
- assert.ok(start&&end&&end.t-start.t>4000,"actual continuous native typing must span multiple save intervals");
- const partial=trace.filter(e=>e.kind==="save"&&e.file===start.path&&e.t>start.t&&e.t<end.t&&Number(e.editor?.split(":")[0])>start.editorLength&&Number(e.editor?.split(":")[0])<end.editorLength);
- assert.ok(partial.length>0,"native save must occur during continuous typing; first-change timer is not reset per key");
- const switched=trace.find(e=>e.kind==="input.start"&&e.probe==="survives-switch");
- const switchedEnd=trace.find(e=>e.kind==="input.end"&&e.probe==="survives-switch");
- const inheritedSave=trace.find(e=>e.kind==="save"&&e.file===switched?.path&&e.t>switched.t&&e.t<switchedEnd.t&&Number(e.editor?.split(":")[0])>switched.editorLength);
- assert.ok(inheritedSave&&inheritedSave.t-switched.t<1800,"old pending save timer must fire on the newly loaded note before a fresh 2s timer");
- writeFileSync(join(dir,"native-save-timing.json"),JSON.stringify({version,start,end,partialSaves:partial,switched,switchedEnd,inheritedSave},null,2));
+ const timing=checkNativeSaveTiming(trace);
+ writeFileSync(join(dir,"native-save-timing.json"),JSON.stringify({version,...timing},null,2));
  const inventories={};
  for(const key of ['a','b']){
   const d=await new Dev(name+'-'+key).connect();
