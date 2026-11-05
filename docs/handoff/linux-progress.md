@@ -1475,3 +1475,54 @@ lint/dependencies/clock/oracle/build smoke, then twelve fresh native cases
 checks before and after shutdown. Immutable new build: `reload-checkpoint-v1`.
 All broad post-drawing v1 queues remain stopped; a changed bundle requires
 fresh qualification evidence and a new 24-hour clock.
+
+### 2026-11-05 14:41 IST — compliant reload prefilters and fresh guarded campaign
+
+Reload proof attempts v1/v2 never built or launched a candidate. Both passed
+typechecking, then stopped in lint: first on DOM deprecation of returnValue,
+then on the repository's prohibition against disabling that rule. The exception
+was removed. 18c12557 models Electron's explicitly required unload event shape
+at the native platform boundary; no lint rule is disabled. Targeted lint is
+green and all six lifecycle unit tests pass after that change.
+
+Current service `yaos-reload-checkpoint-proof-v3`, snapshot/result basename
+`reload-checkpoint-proof-20261105-v3`, has passed full typechecking and is
+waiting for load admission before full lint. Its twelve cases use labels
+`rlp3-{1145,1150}-d{2,3}-s{1,2,3}` and immutable build `reload-checkpoint-v1`.
+No native pass or fixed bundle is claimed yet. Source has the proposed guard,
+and no product changes followed the successful focused checks.
+
+77ba9186 integrates the permanent three-device dirty-reload case on both
+versions, requiring `--negative-reload` and validating after shutdown too:
+22 cases total. c8870013 requires explicit exact-build twelve-reload and
+six-drawing proofs plus all 22 cases before release qualification, with
+`--iteration 2 --date 20261105` selecting this fresh campaign. All other suite
+checks and full counts remain required.
+
+The guarded successor chain is active as waiters: `yaos-drawing-after-reload-
+proof-v1` waits for all twelve reload cases, then reruns six drawing cases with
+new labels `rld1-*` and stopped-vault checks. The eleven services
+`yaos-post-drawing-{native-gate,tab-close,safety,offline,key-survival,plugin-
+and-triple,full-prefilters,switch-matrix,edit-matrix,fileops-matrix,release-
+soak}-v2` follow serially. Snapshots are fresh `post-drawing-*-20261105-v2.sh`
+and results use v2; device labels are pdn2/pdt2/pds2/pdo2/pdk2/pdt4/pdp2/
+pdsm2/pdem2/pdfm2. Mixed validation uses `post-drawing-validation-v2` and
+release sessions `post-drawing-release-v2`, preserving old failed states.
+No successor can start an experiment before its predecessor exits 0; failures
+remain preserved. All scripts were individually syntax checked.
+
+The release successor passes both explicit integrity-proof directories to the
+qualifier, then starts at least 24 actual random-session hours only if the
+entire v2 suite qualifies. The heartbeat watches all new phase statuses and
+nested mixed/release summaries. Fifteen current immutable scripts/configs
+are backed up privately as `linux-reload-proof-and-campaign-queues-20261105.tar`,
+61440 bytes, verified GitHub SHA256
+`eca4a94722105e059d8dbb2e54e1ca96825d1ba809d3f21a35da6c53a8fe050d`.
+The independent stored-prefix forensic JSON is separately backed up as
+`linux-three-device-reload-prefix-forensics-20261105.json`.
+
+At 14:41 unrelated load was about 14; the bench has no apps open and is waiting
+at admission. Other processes have not been touched. The old v1 broad campaign
+remains a failed/incomplete historical run; the owner-week draft is not an
+installation approval. Continue the active v3 reload proof and waiting v2
+campaign, root-causing any actual violation before proceeding.
