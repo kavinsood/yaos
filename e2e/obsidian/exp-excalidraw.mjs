@@ -81,7 +81,7 @@ try{
  }
  if(concurrent)result.concurrent=await concurrentDrawing({devs,expected,path,baseToken:token,out});
  result.status='passed';
-}catch(e){result.status='failed';result.harnessError=String(e.stack??e);process.exitCode=1}
+}catch(e){result.status='failed';result.harnessError=String(e.stack??e);if(e.drawingOracle)result.violations.push({kind:'independent-concurrent-drawing-oracle',message:String(e.message??e)});process.exitCode=1}
 finally{
  for(const[k,d]of Object.entries(devs)){await d.shot(join(out,'screenshot-'+k+'.png'));writeFileSync(join(out,'drawing-'+k+'.md'),d.disk().get(path)??'');writeFileSync(join(out,'disk-'+k+'.json'),JSON.stringify([...d.disk()]));writeFileSync(join(out,'trace-'+k+'.json'),JSON.stringify(await d.traceEvents()));if(result.status==='failed')await saveIndexedDB(d.o.c,join(out,'indexeddb-'+k+'.json'));d.o.close()}
  writeFileSync(join(out,'result.json'),JSON.stringify(result,null,2));
