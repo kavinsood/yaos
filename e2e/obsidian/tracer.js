@@ -122,15 +122,25 @@
 	}
 	// CodeMirror: every document-changing transaction, with the file of the view it belongs to.
 	const cmProto = Object.getPrototypeOf(mv.editor.cm);
-	patch(cmProto, "dispatch", (orig) => function (...specs) {
+	// Obsidian binds dispatch in the EditorView constructor. Wrapping its
+	// prototype later misses native keyboard input; update receives the actual
+	// transactions even for a dispatch callback captured before installation.
+	patch(cmProto, "update", (orig) => function (transactions) {
 		const before = this.state.doc.length;
-		const r = orig.apply(this, specs);
+		const r = orig.call(this, transactions);
 		const after = this.state.doc.length;
-		if (before !== after || specs.some((s) => s?.changes)) {
+		if (transactions.some((t) => t.docChanged)) {
 			let file = "?"; app.workspace.iterateAllLeaves((l) => { if (l.view?.editor?.cm === this) file = `${l.id}:${l.view.file?.path}`; });
-			const ue = specs.map((s) => s?.annotations ? "ann" : s?.userEvent ?? "").join(",");
-			rec("cm.dispatch", { view: file, before, after, ue, head: head(this.state.doc.sliceString(0, 40)), stack: stack() });
+			const ue = transactions.map((t) => t.isUserEvent("input") ? "input" : t.isUserEvent("delete") ? "delete" : "").join(",");
+			rec("cm.update", { view: file, before, after, ue, transactions: transactions.length, head: head(this.state.doc.sliceString(0, 40)), stack: stack() });
 		}
+		return r;
+	});
+	patch(cmProto, "setState", (orig) => function (state) {
+		const before = this.state?.doc.length ?? null;
+		const r = orig.call(this, state);
+		let file = "?"; app.workspace.iterateAllLeaves((l) => { if (l.view?.editor?.cm === this) file = `${l.id}:${l.view.file?.path}`; });
+		rec("cm.setState", { view: file, before, after: this.state.doc.length, head: head(this.state.doc.sliceString(0, 40)), stack: stack() });
 		return r;
 	});
 	for (const ev of ["file-open", "active-leaf-change", "layout-change"]) {
