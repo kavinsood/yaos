@@ -28,8 +28,10 @@ for(const version of ['1.14.5','1.15.0'])for(const plugins of [...EXTRA_PLUGINS.
  const result=JSON.parse(readFileSync(join(dir,'result.json'),'utf8'));
  assert.equal(result.harnessError,null);assert.equal(result.violations.length,0);assert.equal(result.steps,4);
  const trace=JSON.parse(readFileSync(join(dir,"trace-a.json"),"utf8"));
+ const nativeInputTransactions=trace.filter(e=>e.kind==='cm.update'&&e.ue?.includes('input')).length;
+ assert.ok(nativeInputTransactions>=100,'tracer must actually observe native keyboard transactions');
  const timing=checkNativeSaveTiming(trace);
- writeFileSync(join(dir,"native-save-timing.json"),JSON.stringify({version,...timing},null,2));
+ writeFileSync(join(dir,"native-save-timing.json"),JSON.stringify({version,nativeInputTransactions,...timing},null,2));
  const inventories={};
  for(const key of ['a','b']){
   const d=await new Dev(name+'-'+key).connect();
