@@ -13,7 +13,7 @@ import {snapshotHarness} from "./source-snapshot.mjs";
 //   node e2e/obsidian/exp-edit.mjs --scenario <name> --orig <dir> [--a ea --b eb] [--seed 1] [--secs 60] [--out dir]
 //        [--note <path>] [--list]
 // Scenarios: see SCENARIOS below. The plan (notes, text, delays) is a function of the seed: the same arguments replay it.
-import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { device, drive } from "./bench.mjs";
 import { readNotes, restoreFiles } from "./restore.mjs";
@@ -78,10 +78,11 @@ async function input(d, fn) {
 	inputTail = new Promise((resolve) => { release = resolve; });
 	await previous;
 	try {
-		const hadFocus = await d.ev("document.hasFocus()");
+		const nativeFocus = "document.hasFocus() && window.electron.remote.getCurrentWindow().isFocused()";
+		const hadFocus = await d.ev(nativeFocus);
 		await d.o.c.send("Page.bringToFront");
 		const deadline = Date.now() + 5000;
-		while (!(await d.ev("document.hasFocus()"))) {
+		while (!(await d.ev(nativeFocus))) {
 			if (Date.now() >= deadline) throw new Error(`${d.name}: window manager did not focus the input window`);
 			await sleep(20);
 		}
@@ -162,6 +163,15 @@ class Dev {
 		return this.current();
 	}
 	async ensureTracer() {
+		if (OUT && !this.traceBindingInstalled) {
+			this.traceFile = join(OUT, `trace-live-${this.name}.ndjson`);
+			await this.o.c.send("Runtime.enable");
+			await this.o.c.send("Runtime.addBinding", { name: "__yaosTrace" });
+			this.o.c.on((m) => {
+				if (m.method === "Runtime.bindingCalled" && m.params.name === "__yaosTrace") appendFileSync(this.traceFile, m.params.payload + "\n");
+			});
+			this.traceBindingInstalled = true;
+		}
 		const r = await this.ev(tracerSrc);
 		this.tracer = r !== "no markdown view open: open a note first";
 	}
@@ -542,7 +552,9 @@ if (OUT) {
 	if (problems.length) {
 		for (const d of devs) {
 			await saveIndexedDB(d.o.c, join(OUT, `indexeddb-${d.name}.json`));
-			const ev = await d.ev("JSON.stringify(window.__yt?.events ?? [])").catch(() => "[]");
+			const ev = d.traceFile && existsSync(d.traceFile)
+				? JSON.stringify(readFileSync(d.traceFile, "utf8").split("\n").filter(Boolean).map(JSON.parse))
+				: await d.ev("JSON.stringify(window.__yt?.events ?? [])").catch(() => "[]");
 			writeFileSync(join(OUT, `trace-${d.name}.json`), ev);
 			const diff = diskDiff(new Map([...orig.keys()].map((p) => [p, finalText(p)])), d.vault, orig);
 			writeFileSync(join(OUT, `disk-diff-${d.name}.json`), JSON.stringify(diff, null, 1));
