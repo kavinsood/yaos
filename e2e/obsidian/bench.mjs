@@ -56,10 +56,13 @@ function requireBenchKeyring() {
 	if (process.env.YAOS_BENCH_KEYRING_ISOLATED !== "1") throw new Error("kwallet6 requires a separately isolated daemon and bus");
 	// GetConnectionUnixProcessID does not activate a missing service. Never let Electron activate a daemon
 	// with the desktop's default storage paths merely because its bus is private.
-	const pid = execFileSync("qdbus6", ["org.freedesktop.DBus", "/", "org.freedesktop.DBus.GetConnectionUnixProcessID", "org.kde.kwalletd6"], { encoding: "utf8" }).trim();
-	if (!/^[1-9][0-9]*$/.test(pid)) throw new Error("cannot verify the bench wallet daemon");
-	const env = Object.fromEntries(readFileSync(`/proc/${pid}/environ`, "utf8").split(String.fromCharCode(0)).map(s => { const i = s.indexOf("="); return [s.slice(0, i), s.slice(i + 1)]; }));
-	for (const key of ["XDG_DATA_HOME", "XDG_CONFIG_HOME"]) if (!env[key]?.startsWith(`${ROOT}/keyrings/`)) throw new Error(`wallet daemon ${key} is not isolated under bench/keyrings`);
+	const services = ["org.kde.kwalletd6", "org.kde.ksecretd", "org.freedesktop.secrets"];
+	for (const service of services) {
+		const pid = execFileSync("qdbus6", ["org.freedesktop.DBus", "/", "org.freedesktop.DBus.GetConnectionUnixProcessID", service], { encoding: "utf8" }).trim();
+		if (!/^[1-9][0-9]*$/.test(pid)) throw new Error("cannot verify the bench wallet daemon");
+		const env = Object.fromEntries(readFileSync(`/proc/${pid}/environ`, "utf8").split(String.fromCharCode(0)).map(s => { const i = s.indexOf("="); return [s.slice(0, i), s.slice(i + 1)]; }));
+		for (const key of ["XDG_DATA_HOME", "XDG_CONFIG_HOME"]) if (!env[key]?.startsWith(`${ROOT}/keyrings/`)) throw new Error(`wallet daemon ${key} is not isolated under bench/keyrings`);
+	}
 }
 
 async function waitPage(port, timeoutMs = 30_000) {
