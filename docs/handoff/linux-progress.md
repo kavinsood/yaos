@@ -1411,3 +1411,30 @@ The mixed-validation summary explicitly remains `qualifies24h: false`.
 
 The three-device validation is waiting for load below 7.5. No bench apps are
 needed while waiting. The full phase and later suite remain incomplete.
+
+### 2026-11-05 14:10 IST — mixed validation stopped on a new integrity failure
+
+The three-device validation failed after five groups/nine input actions. B
+edited offline, A deleted that note, B rejoined (the concurrent edit restored
+the note), then B typed and invoked native Reload app without saving. A
+spurious conflict copy appeared on B. Frozen disk states show every peer had
+the same canonical text missing the last four characters, with the full latest
+text in the conflict copy. The pre-reload trace records that full text was
+already written by Obsidian before reload. This is an integrity failure, not
+a permitted discard of unsaved input. No root cause or fix is claimed yet.
+
+All three apps were frozen, full profiles/vaults/XDG/IDB dumps/traces/recovery
+key/candidate and original replay were captured and uploaded privately, with
+stored digest verified: `linux-three-device-delete-reload-conflict-20261105.tar`,
+46233600 bytes, SHA256
+`01e833660e453ff006c1bce164fb52ac86111dab8a1efad57c0e261dec5235be`.
+Only after verification were the frozen apps killed without normal quit. The
+serial campaign is stopped; its native gate phase is exit 1, all later phases
+blocked/not run. The first mixed case remains a valid backed-up pass, not a
+passing validation phase or release qualification. Resume by minimizing this
+actual failure, root-causing, repairing, and proving a permanent real-app
+regression. The 24-hour gate has not started.
+
+The separate successful open-peer capture is off-machine as
+`linux-post-drawing-open-peer-20261105.tar`, 55971840 bytes, verified SHA256
+`ff730e1d9af77ca7ad0b9b49917830d5ecbe07ae19652ec9b0991f96d76b3534`.
