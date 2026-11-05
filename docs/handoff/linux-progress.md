@@ -1787,3 +1787,21 @@ client-prefilter backup is verified privately as
 `linux-client-prefilters-green-20261106.tar`, 40,960 bytes, SHA256
 `ec9409e19807ff9dadc9f625adef05a295feb25b7361204295ae76c84155da1c`.
 No 24-hour clock or owner trial has started.
+
+
+Fresh services `yaos-post-drawing-{full-prefilters,switch-matrix,edit-matrix,
+fileops-matrix,release-soak}-v5` are active in the same strict predecessor order,
+with pdsm5/pdem5/pdfm5 and post-drawing-release-v5 labels. The full-prefilter
+source guard accepted the new preserved byte-identity proof and rejected the
+stale four-file proof. Qualification accepted all completed native evidence and
+stopped at unfinished v5 full prefilters, without producing a preflight. The
+heartbeat was observed watching the new chain. Typecheck, full lint, dependencies,
+clock guard and oracle tests passed again; full client tests are running.
+
+Failed v4 logs, exact before/after replay evidence, both hostile sweeps, build
+identity proof, preserved rebuilt bytes and immutable v5 queues are privately
+backed up as `linux-hostile-generator-contract-repair-20261106.tar`, 1,177,600
+bytes, verified GitHub SHA256
+`1fd05afb003af6747ddc10afcc7f8280948afabb1561acb2cce0938336fe7c60`.
+The old v4 failed/blocked services were killed without rewriting historical
+statuses. No actual Obsidian test is running concurrently with prefilters.
