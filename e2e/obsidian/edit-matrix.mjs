@@ -1,3 +1,4 @@
+import {freezeDevices} from "./freeze.mjs";
 import {snapshotHarness} from "./source-snapshot.mjs";
 // Sequential confirmation of the editing scenarios on fresh, paired, real Obsidian devices.
 // node e2e/obsidian/edit-matrix.mjs --label edit --build DIR --relay URL --out DIR [--asar 1.14.5] [--secs 60]
@@ -28,6 +29,7 @@ const scenarios = ["concurrent", "solo-other", "solo-idle", "solo-open", "pauses
 const rows = [];
 mkdirSync(out, { recursive: true });
 snapshotHarness(out);
+let completed = false;
 try {
 	await writeVault(orig, 1, { extraPlugins: arg("--extra-plugins", "").split(",").filter(Boolean) });
 	await writeVault(plain, 1, { plugins: false });
@@ -59,7 +61,8 @@ try {
 			if (problems.length) { process.exitCode = 1; break matrix; }
 		}
 	}
+	completed = rows.every((r) => r.problems.length === 0);
 } finally {
-	await down(a);
-	await down(b);
+	if (!completed) freezeDevices([a, b], join(out, "frozen-processes.json"));
+	else { await down(a); await down(b); }
 }

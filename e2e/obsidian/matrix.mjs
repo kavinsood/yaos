@@ -1,3 +1,4 @@
+import {freezeDevices} from "./freeze.mjs";
 import {snapshotHarness} from "./source-snapshot.mjs";
 // Runs an experiment over seeds x gaps on fresh bench devices, one run at a time, and tabulates the results.
 //
@@ -49,6 +50,7 @@ const A = `${LABEL}-a`;
 const B = `${LABEL}-b`;
 const log = (s) => { console.log(s); writeFileSync(join(OUT, "matrix.log"), `${new Date().toISOString()} ${s}\n`, { flag: "a" }); };
 
+let completed = false;
 try {
 log(`setup ${A}${PEER ? ` + ${B}` : ""}: vault g${VSEED} (hub ${manifest.hub}), build ${BUILD}, exp ${EXP}${START_ARG ? `, start ${START_ARG}` : ""}${STRESS ? `, stress ${STRESS}` : ""}`);
 await down(B).catch(() => {});
@@ -102,8 +104,9 @@ const md = ["| exp | seed | gap | problems | kinds | loads | load gaps | openDoc
 	...rows.map((r) => `| ${r.exp} | ${r.seed} | ${r.gap} | ${r.problems} | ${r.kinds.join(", ")} | ${r.loads ?? ""} | ${r.loadsWithAnEventInTheGap ?? ""} | ${r.openDocsInTheGap ?? ""} | ${r.attaches ?? ""} |`)];
 writeFileSync(join(OUT, "summary.md"), `${md.join("\n")}\n`);
 log(`done: ${rows.filter((r) => r.problems).length} of ${rows.length} runs with problems; ${OUT}/summary.md`);
-process.exitCode = rows.some((r) => r.problems) ? 1 : 0;
+completed = rows.every((r) => r.problems === 0);
+process.exitCode = completed ? 0 : 1;
 } finally {
-	await down(A);
-	await down(B);
+	if (!completed) freezeDevices(PEER ? [A, B] : [A], join(OUT, "frozen-processes.json"));
+	else { await down(A); await down(B); }
 }
