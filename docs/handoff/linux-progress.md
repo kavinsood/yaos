@@ -492,3 +492,21 @@ The isolated overwrite-recovery branch is now `67cc796e`; its seventh
 filesystem test covers long Unicode recovery filenames. Focused tests,
 typecheck/lint and production/worker bundle smoke pass. The waiting real proof
 still uses `builds/local-undo`, updated before any of its app runs began.
+
+Bench teardown is now available as `e2e/obsidian/relay-cleanup.mjs`. After a
+successful dry run and verification that all three relevant proof archives
+exist in the private release, **30 completed Linux proof vaults** (all `qv-`,
+`brg-`, and `wq-` cases) were deleted from the dedicated bench relay. Their
+local profiles/captures and private backups remain. Do not reuse those profiles
+against the server; make fresh pairs. The script validates both device/profile
+paths, matching vault identities, stopped processes and exact registered run
+names, then verifies absence after deletion. Before/after inventories prove
+every unselected vault remained registered (172 entries became 142). The
+inventories and dry-run/deletion records are private files under
+`~/yaos-bench/evidence`. No other relay or vault was changed.
+
+The costliest committed slow sim plan passed (363.6 s); the remaining 62-unit
+slow suite is still running sequentially. No full sim or release gate pass is
+claimed yet. `yaos-local-undo-proof` still waits for the full baseline gate.
+Its worktree HEAD is `c56a6a2a`, product tree from `67cc796e`, incorporating
+staged harness/startup verification without changing that compiled product.

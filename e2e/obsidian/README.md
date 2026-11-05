@@ -76,3 +76,11 @@ The release gate remains the entire real-app suite plus 24 hours of mixed
 random sessions across the plugin/version matrix with zero violations, followed
 by the owner's week on a copy. Any actual integrity failure stops gate work
 until root cause, correction, and a real-app regression prove it resolved.
+
+After a passing run's evidence is backed up and both devices are stopped,
+`node e2e/obsidian/relay-cleanup.mjs --label RUN` previews relay teardown.
+Add `--apply` to delete that synthetic vault. It verifies both isolated device
+paths, matching relay/vault identities, stopped processes, and the exact
+registered test label. `--labels` accepts a comma-separated batch. It refuses
+other relays and verifies each deletion against the registry. Once deleted,
+start a fresh run; its old profiles intentionally cannot reconnect.
