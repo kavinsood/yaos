@@ -384,7 +384,8 @@ async function pluginCycle(w, d, a) {
 	await waitFor(() => d.ev(`!app.plugins.plugins.yaos`), { what: "YAOS disabled" });
 	w.cover("plugin.disabled");
 	if (a.after) {
-		await d.o.press("Escape");
+		// From a plugin toggle, the first native Escape focuses Settings' search input. The next closes it.
+		for (let i = 0; i < 4 && await d.ev('!!document.querySelector(".mod-settings")'); i++) await d.o.press("Escape");
 		await waitFor(() => d.ev('!document.querySelector(".mod-settings")'), { what: "settings closed while plugin disabled" });
 		await typeText(w, d, { ...a.after, delay: 0 });
 		await openSettings();
