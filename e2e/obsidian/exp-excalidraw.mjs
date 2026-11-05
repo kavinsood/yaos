@@ -1,0 +1,89 @@
+// Real drawing input with an independent semantic oracle for generated scene metadata.
+import assert from 'node:assert/strict';
+import {cpSync,mkdirSync,readFileSync,writeFileSync} from 'node:fs';
+import {join} from 'node:path';
+import {ROOT,up,down,createVault,pair} from './bench.mjs';
+import {writeVault} from './gen-vault.mjs';
+import {readNotes} from './restore.mjs';
+import {Dev,waitFor} from './fileops.mjs';
+import {saveIndexedDB} from './indexeddb.mjs';
+const arg=(k,d)=>{const i=process.argv.indexOf(k);return i<0?d:process.argv[i+1]};
+const label=arg('--label'),out=arg('--out'),build=arg('--build'),relay=arg('--relay'),version=arg('--asar','1.14.5');
+assert.ok(label&&out&&build&&relay&&out.startsWith(ROOT+'/results/'));mkdirSync(out,{recursive:true});
+const orig=join(ROOT,'originals',label),empty=orig+'-empty',path='qa drawing.excalidraw.md';
+const token='YAOS Excalidraw exact proof 74239';
+const scene={type:'excalidraw',version:2,source:'https://excalidraw.com',elements:[],appState:{gridSize:null,viewBackgroundColor:'#ffffff'},files:{}};
+const initial='---\nexcalidraw-plugin: parsed\n---\n\n# Excalidraw Data\n\n## Text Elements\n\n%%\n## Drawing\n```json\n'+JSON.stringify(scene,null,2)+'\n```\n%%\n';
+const result={version,status:'running',drawingEdits:0,peerSceneChecks:0,violations:[],harnessError:null};
+const devs={};let expected;
+function parse(text,final=false){
+ if(text===initial&&!final)return null;
+ assert.ok(/^---\n[\s\S]*?excalidraw-plugin: parsed\n/.test(text),'drawing retains its native frontmatter');
+ const matches=[...text.matchAll(/```json\n([\s\S]*?)\n```/g)];assert.equal(matches.length,1,'exactly one independently parsed scene');
+ const value=JSON.parse(matches[0][1]);assert.equal(value.type,'excalidraw');assert.equal(value.version,2);
+ assert.deepEqual(value.files,{},'no unexplained attachment was introduced');
+ if(value.elements.length===0&&!final)return null; // native formatting of the known empty fixture
+ assert.equal(value.elements.length,1,'only the intended text element exists');
+ const element=value.elements[0];assert.equal(element.type,'text');assert.equal(element.isDeleted,false);
+ assert.ok(typeof element.id==='string'&&element.id.length>0,'native-generated element identity');
+ assert.ok(token.startsWith(element.text),'only a prefix of the predetermined typing is allowed');
+ assert.equal(element.originalText,element.text);
+ if(final)assert.equal(element.text,token);
+ return {id:element.id,text:element.text};
+}
+async function check(final=false){
+ for(const d of Object.values(devs)){
+  const disk=d.disk();assert.equal(disk.size,expected.size,'no extra or missing file');
+  for(const[p,t]of expected){assert.ok(disk.has(p));if(p===path)parse(disk.get(p),final);else assert.equal(disk.get(p),t,'unrelated note stays byte exact: '+p)}
+  for(const l of await d.leaves())if(l.type==='markdown'&&l.path&&l.text!==null&&!l.working)assert.equal(l.text,expected.get(l.path),'unrelated editor identity stays correct');
+ }
+}
+async function settle(final=false){let since=0;await waitFor(async()=>{
+ await check(final);
+ const a=devs.a.disk(),b=devs.b.disk();if([...a].some(([p,t])=>b.get(p)!==t)||!/YAOS: synced/.test(await devs.a.status())||!/YAOS: synced/.test(await devs.b.status())){since=0;return false}
+ since ||= Date.now();return Date.now()-since>=2500;
+},{timeoutMs:120000,pollMs:150,what:'exact drawing bytes and all unrelated notes converge'})}
+try{
+ await writeVault(orig,1,{extraPlugins:['obsidian-excalidraw-plugin']});
+ writeFileSync(join(orig,path),initial);
+ writeFileSync(join(orig,'.obsidian/plugins/obsidian-excalidraw-plugin/data.json'),JSON.stringify({compress:false,autosaveIntervalDesktop:2000}));
+ expected=readNotes(orig);
+ await up(label+'-a',{port:9461,from:orig,build,asar:version});await createVault(label+'-a',{relay,vaultName:label+'-'+Date.now().toString(36)});
+ mkdirSync(empty,{recursive:true});cpSync(join(orig,'.obsidian'),join(empty,'.obsidian'),{recursive:true});
+ await up(label+'-b',{port:9462,from:empty,build,asar:version});await pair(label+'-a',label+'-b');
+ for(const k of ['a','b'])devs[k]=await new Dev(label+'-'+k).connect();
+ await settle();
+ for(const d of Object.values(devs)){
+  await d.clickRow('buffer/relay/training version.md');
+  await waitFor(async()=> (await d.recent())?.path==='buffer/relay/training version.md',{what:'native markdown view before tracing'});
+  d.traceFile=join(out,'trace-live-'+(d===devs.a?'a':'b')+'.ndjson');
+  await d.ensureTracer(readFileSync(new URL('./tracer.js',import.meta.url),'utf8'));await check();
+  await d.clickRow(path);
+  await waitFor(()=>d.ev(`app.workspace.getMostRecentLeaf()?.view.file?.path===${JSON.stringify(path)}&&!!app.workspace.getMostRecentLeaf().view.excalidrawAPI`),{timeoutMs:60000,what:'actual native drawing view loads'});
+  assert.deepEqual(await d.ev('app.workspace.getMostRecentLeaf().view.excalidrawAPI.getSceneElements()'),[]);
+  await check();
+ }
+ const a=devs.a;await a.front();
+ const point=await a.ev(`(()=>{const el=app.workspace.getMostRecentLeaf().view.containerEl.querySelector('.excalidraw canvas'),r=el?.getBoundingClientRect();return r?{x:r.left+r.width*.45,y:r.top+r.height*.45}:null})()`);
+ assert.ok(point,'actual drawing canvas is visible');
+ await a.o.clickAt(point.x,point.y);await a.o.press('t');await a.o.clickAt(point.x,point.y);
+ await waitFor(()=>a.ev('document.activeElement?.tagName==="TEXTAREA"'),{what:'native drawing text editor receives focus'});
+ await a.o.type(token,{delayMs:40});await check();await a.o.press('Escape');await check();await a.o.press('s',a.o.MOD);
+ await waitFor(()=>{try{return parse(a.disk().get(path),true)}catch{return false}},{timeoutMs:15000,what:'actual native save contains the predetermined drawing text'});
+ result.drawingEdits++;
+ // B may still hold its previous bytes until the remote write arrives; the final
+ // semantic assertion starts only after both literal files match the new scene.
+ await waitFor(()=>devs.b.disk().get(path)===a.disk().get(path),{timeoutMs:120000,what:'peer receives the exact drawing bytes'});
+ await settle(true);
+ for(const d of Object.values(devs)){
+  const actual=await waitFor(()=>d.ev(`(()=>{let v;app.workspace.iterateRootLeaves(l=>{if(l.view.file?.path===${JSON.stringify(path)})v=l.view});const es=v?.excalidrawAPI?.getSceneElements();return es?.length===1&&es[0].text===${JSON.stringify(token)}?es:null})()`),{timeoutMs:30000,what:'actual peer drawing scene shows the exact text'});
+  assert.equal(actual[0].text,token);result.peerSceneChecks++;
+ }
+ result.status='passed';
+}catch(e){result.status='failed';result.harnessError=String(e.stack??e);process.exitCode=1}
+finally{
+ for(const[k,d]of Object.entries(devs)){await d.shot(join(out,'screenshot-'+k+'.png'));writeFileSync(join(out,'drawing-'+k+'.md'),d.disk().get(path)??'');writeFileSync(join(out,'disk-'+k+'.json'),JSON.stringify([...d.disk()]));writeFileSync(join(out,'trace-'+k+'.json'),JSON.stringify(await d.traceEvents()));if(result.status==='failed')await saveIndexedDB(d.o.c,join(out,'indexeddb-'+k+'.json'));d.o.close()}
+ writeFileSync(join(out,'result.json'),JSON.stringify(result,null,2));
+ if(result.status==='passed'){await down(label+'-a');await down(label+'-b')}
+}
+console.log(JSON.stringify(result,null,2));

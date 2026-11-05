@@ -59,4 +59,9 @@ for(const version of ['1.14.5','1.15.0']){
   {encoding:'utf8',env:{...process.env,OBSIDIAN_APP:join(process.env.HOME,'yaos-bench/apps',version,'obsidian')},timeout:20*60000,maxBuffer:64<<20});
  writeFileSync(join(out,name+'.log'),(child.stdout??'')+'\n'+(child.stderr??''));
  assert.equal(child.status,0,'actual plugin workflow failed; profiles preserved');
+ const drawing=spawnSync(process.execPath,[new URL('./exp-excalidraw.mjs',import.meta.url).pathname,
+  '--label',name+'-drawing','--out',join(out,name+'-drawing'),'--build',build,'--relay',relay,'--asar',version],
+  {encoding:'utf8',env:{...process.env,OBSIDIAN_APP:join(process.env.HOME,'yaos-bench/apps',version,'obsidian')},timeout:20*60000,maxBuffer:64<<20});
+ writeFileSync(join(out,name+'-drawing.log'),(drawing.stdout??'')+'\n'+(drawing.stderr??''));
+ assert.equal(drawing.status,0,'actual drawing workflow failed; profiles preserved');
 }
