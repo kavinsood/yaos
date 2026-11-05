@@ -1372,3 +1372,15 @@ automatically. The same detached queue is now running open-peer/folder/large-not
 operations, followed by the two-/three-device mixed validation and its actual
 backup/pruning cycle. These and all later phases remain unproven. No release
 qualification or 24-hour clock has started.
+
+All forty permanent-regression vaults were independently re-read with Node fs
+after shutdown. File sets and SHA256s match every settled model; the drawing
+cases match their exact captured disk maps. Zero unload-time changes. Full
+stopped-device evidence (forty profiles/vaults/XDG, twenty exact recovery keys,
+all traces and candidate) is stored privately as
+`linux-post-drawing-permanent-gate-20261105.tar`, 522485760 bytes, with verified
+GitHub digest `764772da5211d9e306050bd979d5efba62c2a7cadd6e05838b2484734d1b861b`.
+The separate `linux-post-drawing-permanent-gate-20261105-proof.json` includes
+the later post-shutdown oracle and confirmation. Of 48 native worker failures,
+47 met the strict saved/editor-straddling risky-window predicate; the validators
+require and verified positive risky coverage for every case.
