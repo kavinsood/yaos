@@ -85,3 +85,15 @@ paths, matching relay/vault identities, stopped processes, and the exact
 registered test label. `--labels` accepts a comma-separated batch. It refuses
 other relays and verifies each deletion against the registry. Once deleted,
 start a fresh run; its old profiles intentionally cannot reconnect.
+
+
+`soak.mjs` prepares the long-running mixed profile across the owner setup,
+each pinned extra plugin, and all extras together, on both public versions.
+A release run requires `--preflight` with the passing real-suite evidence and
+exact build SHA256. It counts group execution time toward 24 hours, requires
+all action families and confirmed risky windows, uploads each full passing
+capture to the private release before pruning it, and deletes only its own
+stopped synthetic relay pair. Any failure preserves the devices and invalidates
+the clock. Run it under an immutable systemd queue. `--validation --case-limit 1`
+is a short harness check and always reports `qualifies24h: false`. The long
+runner has not yet completed an actual validation run or a release gate.

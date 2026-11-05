@@ -560,3 +560,49 @@ run on both versions. `yaos-resume-suite1-after-worker-quit-fix` will thaw the
 old encrypted sweep only after this entire queue succeeds AND no bench apps
 remain. On another actual failure, keep it frozen and resolve the integrity
 failure first. No release clock has started.
+
+The first `worker-quit-confirmation-20261105` attempt passed the durable-prefix
+case (six genuine faults/quit-relaunches, zero violations). The uncommitted case
+also completed six cycles with zero oracle violations, but its validator
+correctly rejected it: only one fault occurred after binding. Four restarts
+were faulted before the surviving editor had bound at all. This is insufficient
+coverage, **not** a new integrity failure. The fixture now waits read-only for
+the active editor to bind before typing its next prefix (`8e30f323`), keeping
+its 20 ms crash window and requiring at least four actual hits. The rapid-start
+quit case retains its original early typing. That first candidate attempt,
+checks and build are backed up as `linux-worker-quit-first-confirmation-20261105.tar`.
+
+The replacement `worker-quit-confirmation-20261105-v2` completed the full
+expanded permanent gate on `06f124f4`: **10 cases across both public versions,
+48 native worker failures, 24 worker replacements, 36 native quit/relaunches,
+48 risky-window hits, zero violations**. The fresh old-build control still
+created the false conflict. `fast-regressions/confirmation.json` aggregates
+validated rows. The worker-fatal→native-quit integrity failure is now proven
+resolved for both durable and uncommitted windows on both public versions.
+
+The following targeted open-peer case passed a note rename and peer typing,
+then hit a harness failure on the folder note's explorer row. The screenshot
+and active leaf show that the folder note DID open; folder-notes consumes the
+ordinary click before the document-level recorder sees it. `6150c746` observes
+the actual window-level pointer-down/up and click targets, rejecting press or
+release on a different row. A real retry on the preserved pair recorded both
+pointer targets and the opened folder note correctly with zero misses.
+The failed pair was stopped through bench down before stopping its queue.
+
+Current actual queue: `yaos-targeted-coverage`, results
+`targeted-coverage-20261105`, runs open-peer/folder/large-note and exact external
+branch cases on both public versions using the same `worker-quit-fixed` build.
+The real folder rename is now in progress. `yaos-resume-suite1-after-targeted`
+will thaw the exact frozen encrypted-sim state after the entire targeted queue
+passes and both apps are down. Old resume units failed conservatively and never
+thawed it. The broad matrices remain held; the 24-hour clock has not started.
+
+Staged, unproven additions: `soak.mjs` (with a seeded all-family `soak` profile,
+private per-case backup before pruning, source/build guards, own-vault teardown,
+24 actual random hours and risk coverage, and no release qualification in
+validation mode); `replays/plugin-dirty.json` (real disable, type while disabled,
+re-enable, with a measured unsaved durable-prefix window). Do not count staged
+code as actual coverage. The plugin replay still needs an actual run, and
+`typeText`'s await-bound ordering should be checked for reading-mode use before
+that scenario is generalized. A static identity/write map is in
+`docs/client-remake/identity-write-audit.md`; combined stress proof is pending.
