@@ -126,6 +126,7 @@ async function smokePlugin(mainJs, manifest, carrier) {
 	g.document = eventTarget({ visibilityState: "visible", hidden: false });
 	const nativeCloseListeners = new Set();
 	const nativeWindow = {
+		webContents: { session: { flushStorageData() {} } },
 		on: (_name, listener) => nativeCloseListeners.add(listener),
 		removeListener: (_name, listener) => nativeCloseListeners.delete(listener),
 	};

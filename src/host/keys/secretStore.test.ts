@@ -15,6 +15,25 @@ function key(e: number, seed: number): EpochKey {
 }
 const record = (n: number): Uint8Array => new Uint8Array([0xa0, n, 1, 2, 3]);
 
+test("native flush follows SecretStorage readback before a key write succeeds, and also flushes forgetting", () => {
+	const fake = new FakeSecretStorage(), clock = new VirtualClock();
+	let flushes = 0;
+	const store = new VaultKeyStore(fake, testVaultId("native-flush"), clock, undefined, () => {
+		assert.equal(fake.writes, flushes + 1);
+		assert.notEqual(fake.getSecret(store.id), null);
+		flushes++;
+	});
+	store.merge({ keys: [key(1, 1)], records: [record(1)] });
+	assert.equal(flushes, 1);
+	store.forget();
+	assert.equal(flushes, 2);
+});
+
+test("a native flush failure cannot acknowledge the key write or expose its error text", () => {
+	const store = new VaultKeyStore(new FakeSecretStorage(), testVaultId("bad-flush"), new VirtualClock(), undefined, () => { throw new Error("private native error"); });
+	assert.throws(() => store.merge({ keys: [key(1, 1)], records: [record(1)] }), (e: unknown) => e instanceof KeyStoreError && e.reason === "write-failed" && !e.message.includes("private"));
+});
+
 test("secretIdFor: \"yaos-\" + the vaultId's 16 bytes in lowercase hex (37 chars, no hash), one per vault", () => {
 	assert.equal(secretIdFor("AAECAwQFBgcICQoLDA0ODw"), "yaos-000102030405060708090a0b0c0d0e0f");
 	assert.equal(secretIdFor("_____________________w"), "yaos-ffffffffffffffffffffffffffffffff");

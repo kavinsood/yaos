@@ -73,6 +73,9 @@ export default class YaosPlugin extends Plugin {
 		const vaultApi: VaultApi = app.vault;
 		const pluginDir = this.manifest.dir ?? `${app.vault.configDir}/plugins/${this.manifest.id}`;
 		const clock = browserClock();
+		const desktop = window as unknown as { electron: { remote: { getCurrentWindow(): NativeQuitWindow & { webContents: { session: { flushStorageData(): void } } } } } };
+		const nativeWindow = Platform.isDesktopApp ? desktop.electron.remote.getCurrentWindow() : null;
+		if (nativeWindow && typeof nativeWindow.webContents?.session?.flushStorageData !== "function") throw new Error("YAOS: desktop secret persistence is unavailable; sync was not started");
 		if (Platform.isDesktopApp) {
 			const desktopAdapter = app.vault.adapter as unknown as { fsPromises: NativeFiles; getBasePath(): string };
 			for (const method of ["stat", "mkdir", "copyFile", "open", "rename", "unlink", "readdir", "readFile", "writeFile"] as const) {
@@ -121,12 +124,12 @@ export default class YaosPlugin extends Plugin {
 			clock,
 			// obsidian.d.ts :458 (@since 1.11.4); undefined on an older app, which then holds no key (fail closed).
 			secrets: (app as { secretStorage?: typeof app.secretStorage }).secretStorage ?? null,
+			flushSecrets: nativeWindow ? () => nativeWindow.webContents.session.flushStorageData() : undefined,
 			localStorage,
 			stateDirs: { pluginDir, storeDirs: () => sideFiles.storeDirs() },
 		});
 		this.controller = controller;
-		const desktop = window as unknown as { electron: { remote: { getCurrentWindow(): NativeQuitWindow } } };
-		const quitGuard = Platform.isDesktopApp ? new DesktopQuitGuard(desktop.electron.remote.getCurrentWindow(), window) : null;
+		const quitGuard = nativeWindow ? new DesktopQuitGuard(nativeWindow, window) : null;
 		this.register(() => quitGuard?.dispose());
 		// Obsidian does not await Plugin.onunload, but its quit Tasks explicitly keep the window alive. Complete
 		// the editor saves and worker checkpoint there, before Electron destroys the worker's pending IDB writes.

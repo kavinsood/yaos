@@ -154,6 +154,7 @@ export class VaultKeyStore {
 		readonly vaultId: string,
 		private readonly clock: ClockPort,
 		private readonly waitMs = KEY_STORE_WAIT_MS,
+		private readonly flush?: () => void,
 	) {
 		this.id = secretIdFor(vaultId);
 	}
@@ -258,6 +259,9 @@ export class VaultKeyStore {
 			back = null;
 		}
 		if (back !== value) throw new KeyStoreError("write-failed");
+		// Native desktop SecretStorage writes Chromium DOMStorage, whose default commit can lag minutes.
+		// Request its native disk flush before the worker is told it may use/publish these keys.
+		try { this.flush?.(); } catch { throw new KeyStoreError("write-failed"); }
 		return { keys: keys.length, records: records.length };
 	}
 
@@ -266,6 +270,7 @@ export class VaultKeyStore {
 		try {
 			if (this.store.getSecret(this.id) === null) return;
 			this.store.setSecret(this.id, "");
+			this.flush?.();
 		} catch {
 			// Best effort: a store that cannot write also holds nothing new.
 		}
