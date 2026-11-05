@@ -1,0 +1,111 @@
+// Read-only qualification of the complete post-drawing suite. Never accepts a partial queue.
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {execFileSync} from 'node:child_process';
+import {existsSync,mkdirSync,readFileSync,readdirSync,writeFileSync} from 'node:fs';
+import {dirname,join,resolve} from 'node:path';
+import {ROOT} from './bench.mjs';
+const arg=(key,fallback)=>{const i=process.argv.indexOf(key);return i<0?fallback:process.argv[i+1]};
+const build=resolve(arg('--build','')),out=resolve(arg('--out',''));
+assert.ok(build.startsWith(ROOT+'/builds/')&&out.startsWith(ROOT+'/results/'),'isolated build and result paths required');
+assert.ok(!existsSync(out),'qualification output must be fresh');
+const hash=file=>createHash('sha256').update(readFileSync(file)).digest('hex');
+const buildHash=hash(join(build,'main.js')),source=readFileSync(join(build,'source'),'utf8').trim();
+const git=(...args)=>execFileSync('git',args,{encoding:'utf8'}).trim();
+assert.equal(git('rev-parse','HEAD:src'),git('rev-parse',source+':src'),'product source differs from the tested candidate');
+git('diff','--exit-code','--','src','e2e/obsidian','scripts','package.json','package-lock.json');
+git('merge-base','--is-ancestor','HEAD','@{upstream}');
+const proofs=[];
+const json=file=>{const value=JSON.parse(readFileSync(file,'utf8'));proofs.push({path:file,sha256:hash(file)});return value};
+const versions=['1.14.5','1.15.0'];
+function phase(name){
+ const dir=join(ROOT,'results',name);
+ assert.equal(readFileSync(join(dir,'status'),'utf8').trim(),'exit 0','incomplete phase: '+name);
+ assert.equal(readFileSync(join(dir,'product-source'),'utf8').trim(),source,'different candidate in '+name);
+ assert.equal(readFileSync(join(dir,'build.sha256'),'utf8').trim().split(/\s+/)[0],buildHash);
+ return dir;
+}
+function fileops(file,steps,devices=2){
+ const r=json(file);assert.equal(r.harnessError,null);assert.deepEqual(r.violations,[]);assert.equal(r.steps,steps);
+ assert.equal(Object.keys(r.trace).length,devices);
+ for(const t of Object.values(r.trace))assert.equal(t.openDocInGap,0);
+ return r;
+}
+const draw=join(ROOT,'results/drawing-content-proof-20261105-v3');
+assert.equal(readFileSync(join(draw,'status'),'utf8').trim(),'exit 0');
+const drawing=json(join(draw,'confirmation.json'));
+assert.equal(drawing.drawingIntegrityGreen,true);assert.equal(drawing.buildSha256,buildHash);
+assert.equal(drawing.cases,6);assert.equal(drawing.postShutdownDeviceChecks,12);assert.equal(drawing.violations,0);
+const native=phase('post-drawing-native-gate-20261105-v1');
+const rows=json(join(native,'fast-regressions/summary.json'));
+assert.equal(rows.length,20);assert.equal(new Set(rows.map(r=>r.version+'/'+r.case)).size,20);
+for(const r of rows){assert.equal(r.status,'passed');assert.equal(r.proof.violations,0)}
+for(const version of versions){assert.equal(rows.filter(r=>r.version===version).length,10);fileops(join(native,'pdn1-open-'+version.replaceAll('.','')+'/result.json'),9)}
+const mixed=json(join(native,'mixed-validation/summary.json'));
+assert.equal(mixed.status,'passed');assert.equal(mixed.validation,true);assert.equal(mixed.qualifies24h,false);
+assert.equal(mixed.cases.length,2);assert.deepEqual(mixed.cases.map(c=>c.devices),[2,3]);
+for(const c of mixed.cases)assert.ok(c.backup.sha256&&c.backup.bytes>0,'verified full backup is required');
+const tabs=phase('post-drawing-tab-close-20261105-v1');
+for(const version of versions){
+ const comparison=json(join(tabs,version+'-comparison.json'));assert.equal(comparison.violations,0);
+ for(const c of comparison.comparison)assert.ok(c.yaosStuck<=c.vanillaStuck);
+ for(const mode of ['vanilla','yaos']){
+  const r=json(join(tabs,'pdt1-'+version.replaceAll('.','')+'-'+mode+'/result.json'));
+  assert.equal(r.harnessError,null);assert.deepEqual(r.violations,[]);assert.equal(r.rows.length,18);
+  for(const kind of ['mod-w','x','palette'])assert.equal(r.rows.filter(row=>row.mode===kind).length,6);
+ }
+}
+const safety=phase('post-drawing-safety-20261105-v1');
+for(const version of versions)for(const family of ['local-undo','binary-undo']){
+ const r=json(join(safety,'pds1-'+version.replaceAll('.','')+'-'+family+'/result.json'));
+ assert.equal(r.status,'passed');assert.deepEqual(r.violations,[]);assert.equal(r.recoveredCopies,1);
+ if(family==='local-undo'){assert.equal(r.nativePreimages,4);assert.equal(r.killedProcesses,1);assert.equal(r.blockedOverwrites,1)}
+ else{assert.equal(r.peerOverwrites,3);assert.equal(r.exactRawPreimages,3);assert.equal(r.processKills,1)}
+}
+const offline=phase('post-drawing-offline-20261105-v1');
+for(const version of versions){
+ const r=json(join(offline,'pdo1-'+version.replaceAll('.','')+'/confirmation.json'));
+ assert.equal(r.obsidianVersion,version);assert.equal(r.offlinePeerEdits,1);assert.ok(r.remoteConfirmedPushes>=601);assert.ok(r.observedVersionSpan>=600);assert.equal(r.violations,0);
+}
+const keys=phase('post-drawing-key-survival-20261105-v1');
+for(const version of versions)for(const backend of ['basic','kwallet6'])for(const seed of [1,2,3]){
+ const label='pdk1-'+version.replaceAll('.','')+'-'+backend+'-'+seed;
+ fileops(join(keys,label+'/result.json'),1);
+ const r=json(join(keys,label+'-validation.json'));
+ assert.equal(r.obsidianVersion,version);assert.equal(r.backend,backend==='basic'?'basic_text':'kwallet6');
+ assert.equal(r.firstSessionKill9,1);assert.equal(r.unsavedDurablePrefixes,1);assert.equal(r.violations,0);
+ const setup=json(join(keys,label+'/setup-lifecycle.json'));assert.equal(setup.warmSetupQuit,false);
+}
+const plugins=phase('post-drawing-plugin-and-triple-20261105-v1');
+for(const version of versions){
+ const dir=join(plugins,'pdt3-'+version.replaceAll('.',''));
+ const r=fileops(join(dir,'result.json'),3,3);assert.equal(r.devices,3);
+ const actions=json(join(dir,'actions.json'));
+ for(const key of ['a','b','c'])assert.ok(r.nativeFocus[key].checks>0&&actions.some(a=>a.dev===key&&a.op==='type'));
+ const base=join(plugins,'plugin-matrix/pdp1-workflows-'+version.replaceAll('.',''));
+ const f=json(join(base,'result.json'));assert.equal(f.status,'passed');assert.deepEqual(f.violations,[]);assert.equal(f.commands.length,3);assert.equal(f.renderedLists,1);assert.equal(f.searchSelections,1);
+ const d=json(join(base+'-drawing','result.json'));assert.equal(d.status,'passed');assert.deepEqual(d.violations,[]);assert.equal(d.drawingEdits,1);assert.equal(d.peerSceneChecks,2);
+}
+const matrix=json(join(plugins,'plugin-matrix/summary.json'));assert.equal(matrix.length,12);
+assert.equal(new Set(matrix.map(r=>r.version+'/'+r.plugins.join(','))).size,12);
+assert.ok(matrix.every(r=>r.status==='passed'&&r.violations===0));
+const filters=phase('post-drawing-full-prefilters-20261105-v1');
+for(const name of ['typecheck-client','lint','check-deps','guard-no-real-time','test-obsidian-oracle','test-client','test-sim','test-sim-suite1']){
+ assert.equal(readFileSync(join(filters,name+'-status'),'utf8').trim(),'exit 0',name+' must complete');
+ proofs.push({path:join(filters,name+'.log'),sha256:hash(join(filters,name+'.log'))});
+}
+const switches=phase('post-drawing-switch-matrix-20261105-v1');
+for(const version of versions)for(const [family,count]of [['small',40],['h2m',40],['stress',20],['hub3',20],['dirty',6],['dirty-h2m',6]]){
+ const prefix='pdsm1-'+version.replaceAll('.','')+'-'+family+'-v';
+ const dirs=readdirSync(switches,{withFileTypes:true}).filter(e=>e.isDirectory()&&e.name.startsWith(prefix));assert.equal(dirs.length,1);
+ const r=json(join(switches,dirs[0].name,'summary.json'));assert.equal(r.length,count);
+ assert.ok(r.every(row=>row.problems===0&&(row.openDocsInTheGap??0)===0));
+ assert.ok(r.reduce((sum,row)=>sum+(row.loadsWithAnEventInTheGap??0),0)>0,'native load-gap coverage required');
+}
+const edits=phase('post-drawing-edit-matrix-20261105-v1');
+for(const version of versions){const r=json(join(edits,version,'summary.json'));assert.equal(r.length,48);assert.ok(r.every(row=>row.problems.length===0))}
+const files=phase('post-drawing-fileops-matrix-20261105-v1');
+for(const version of versions)for(const family of ['mixed','rename','move','tabs','edit','dirty','disrupt','net','external','extoverlap'])for(const seed of [1,2,3])fileops(join(files,'pdfm1-'+version.replaceAll('.','')+'-'+family+'-'+seed+'/result.json'),30);
+const result={realSuiteGreen:true,buildSha256:buildHash,productSource:source,harnessSource:git('rev-parse','HEAD'),harnessTree:git('rev-parse','HEAD:e2e/obsidian'),qualifiedAt:new Date().toISOString(),versions,proofs,counts:{drawingCases:6,permanentCases:20,tabCloses:72,keySurvivalCases:12,pluginCompatibilityCases:12,switchCases:264,editCases:96,fileOperationSessions:60},violations:0};
+mkdirSync(dirname(out),{recursive:true});writeFileSync(out,JSON.stringify(result,null,2));
+console.log(JSON.stringify({realSuiteGreen:true,buildSha256:buildHash,proofs:proofs.length,out}));

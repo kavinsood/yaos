@@ -1297,3 +1297,42 @@ has twenty cases, including concurrent compound-name drawing and ordinary-name
 conversion per public version, each validated against a corrupting control.
 Resume from the updated candidate proof; never treat the earlier partial passes
 or the old sixteen-case results as proof of this new product.
+
+### 2026-11-05 13:11 IST — six drawing integrity cases green
+
+Product source `96ad0572`, immutable `builds/drawing-content-v3` (host protocol
+7, namespace rules 2), main.js SHA256
+`466d36ce1ebaa2f795b0489709de25719ab92d38fac0c50a01197b94ec9a79c3`,
+passed all six actual drawing cases: compound names, ordinary Markdown names,
+and native conversion of an already-synced Markdown note, on BOTH public
+versions. Each case exercised two real drawing writers and one offline/rejoin
+window, preserving all three declared texts in valid exact native branches.
+Native conversion retained the original Markdown and caused no transient file
+delete or spurious copy before concurrent input. Twelve stopped-device vaults
+also exactly match their final independent disk maps after shutdown.
+`drawing-content-proof-20261105-v3/confirmation.json` records six cases, twelve
+actual drawing writers, six offline windows, two native conversions and zero
+violations. It explicitly says `realSuiteGreen: false`.
+
+Full proof, stopped profiles/vaults/XDG, exact recovery keys, candidate and queue
+snapshots are off-machine in private asset
+`linux-drawing-integrity-proof-20261105.tar` (320686080 bytes), with stored
+GitHub SHA256 verified as
+`aa07c6d360b3749e12625b59f5c057013ef3ef6f9d0c031d894f033b6c0bc636`.
+
+The expanded twenty-case gate is running under `yaos-post-drawing-native-gate-v1`.
+It then runs the open-peer/folder/large-note replay and two-/three-device mixed
+validation with verified full backup and pruning. Ordered waiting successors
+are `yaos-post-drawing-{tab-close,safety,offline,key-survival,plugin-and-triple,
+full-prefilters,switch-matrix,edit-matrix,fileops-matrix}-v1`, each with a fresh
+immutable `post-drawing-*-20261105-v1.sh` snapshot and result directory. They
+require predecessor exit 0, idle bench, exact product source and clean code.
+They rerun all current native recovery/key/plugin/version coverage, full client
+and 62/745 simulations, then 264 switch, 96 edit and 60 file-operation cases.
+These waiting queues are not passes. The heartbeat timer is firing again.
+
+`qualify-suite.mjs` independently checks every required phase, case count,
+version, absence of violations, candidate/source hash and proof-file SHA256
+before writing a release preflight. It must refuse partial or different-build
+evidence; adding the qualifier itself is not evidence that qualification passed.
+No 24-hour clock has started and the owner-week build is not ready.
