@@ -2104,3 +2104,20 @@ with no premature open in any window; final editor, attachment and disk checks
 passed. The review is preserved as `native-loading-window-check.json` in the
 case. The full 264-row switch phase, editing/file-operation phases and actual
 24-hour clock remain incomplete. No owner trial has started.
+
+
+## 2026-11-06 05:25 IST — awake large-note family complete
+
+V7 Obsidian 1.14.5 switching with the 2M-character hub completed all forty
+rows: 1,428 measured load-gap hits, zero premature opens and zero oracle
+problems. Both stopped vaults match all fifty independently modeled files;
+both installed bundles match SHA256 968395e4…57ebfae8. The kernel suspend
+counter remains 1 and the bench inhibitor is held.
+
+Full stopped profiles, vaults, device configs, XDG, exact recovery key,
+candidate and evidence are backed up privately as
+`linux-switch-v7-1145-h2m-20261106.tar`, 69,949,440 bytes. GitHub's stored
+SHA256 was verified as
+`a7a99a361914c1eef072de9b87ff445f9f3bf52543b06fcc4a3d283d439911af`.
+The stress family is running next. The broad phases and actual 24-hour gate
+remain incomplete; no owner trial has started.
