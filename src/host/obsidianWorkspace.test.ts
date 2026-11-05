@@ -56,6 +56,7 @@ class FakeEditor {
  *  - close: onUnloadFile (save(true)), file = null, editMode.destroy (EditorView.setState of an empty state).
  */
 class FakeMarkdownView implements MarkdownViewLike {
+	isPlaintext = true;
 	editor = new FakeEditor();
 	leaf = { working: false };
 	dirty = false;
@@ -93,6 +94,25 @@ class FakeMarkdownView implements MarkdownViewLike {
 		this.log.push(`proto:${clear}:${data}`);
 		if (clear) this.editor.setState(data);
 		else this.editor.replaceAll(data);
+	}
+	/** Recorded loadFileInternal control flow; merge output in the captured overlapping append was C + E. */
+	async loadFileInternal(file: FakeFile, clear: boolean): Promise<void> {
+		const disk = this.disk.get(file.path);
+		if (disk === undefined) throw new Error("missing disk fixture");
+		await Promise.resolve(); // the real native read yields before examining the dirty editor
+		const base = this.lastSavedData;
+		this.lastSavedData = disk;
+		let incoming = disk;
+		if (!clear && base) {
+			if (base === disk) return;
+			if (this.dirty) {
+				const editor = this.getViewData();
+				if (editor === disk) return;
+				if (editor !== base && this.isPlaintext) incoming = editor + disk.slice(base.length);
+			}
+		}
+		this.data = incoming;
+		this.setViewData(incoming, clear);
 	}
 	clear(): void {
 		this.log.push("clear");
@@ -342,7 +362,51 @@ test("external reload is intercepted on the instance only; default passes throug
 	v.setViewData("external 3", false);
 	assert.equal(seen.length, 2, "unintercepted: Obsidian applies it");
 	w.dispose();
-	for (const k of ["setViewData", "getViewData", "clear", "onInternalDataChange"]) assert.equal(Object.prototype.hasOwnProperty.call(v, k), false, `${k} wrapper removed`);
+	for (const k of ["setViewData", "getViewData", "clear", "onInternalDataChange", "loadFileInternal"]) assert.equal(Object.prototype.hasOwnProperty.call(v, k), false, `${k} wrapper removed`);
+});
+
+test("recorded native dirty reload delivers original disk bytes before the worker merges", async () => {
+	const file = new FakeFile("a.md");
+	const native = new FakeMarkdownView(file, "base");
+	native.editor.doc = textOf("base editor");
+	native.dirty = true;
+	native.disk.set(file.path, "base outside");
+	await native.loadFileInternal(file, false);
+	assert.equal(native.editor.doc.toString(), "base editor outside", "recorded negative: native premerge changed D before setViewData");
+	const v = new FakeMarkdownView(file, "base");
+	v.editor.doc = textOf("base editor");
+	v.dirty = true;
+	v.disk.set(file.path, "base outside");
+	const ws = new FakeWorkspace();
+	ws.leaves = [{ view: v }];
+	const w = new ObsidianWorkspace(ws, fakeEditors([]), laterQueue().later);
+	const ref = w.listMarkdownViews()[0]!;
+	const seen: string[] = [];
+	ref.interceptExternalReload((text) => { seen.push(text); return "handled"; });
+	const pending = v.loadFileInternal(file, false);
+	assert.equal(v.isPlaintext, true, "other code never observes a temporary global flag");
+	assert.equal(v.getViewData(), "base editor", "ordinary reads still see the real editor");
+	await pending;
+	assert.deepEqual(seen, ["base outside"]);
+	assert.equal(v.lastSavedData, "base outside");
+	assert.equal(v.editor.doc.toString(), "base editor");
+	assert.equal(v.isPlaintext, true);
+	w.dispose();
+});
+
+test("unbinding during a pending native reload preserves ordinary Obsidian merge behavior", async () => {
+	const file = new FakeFile("a.md");
+	const v = new FakeMarkdownView(file, "base");
+	v.editor.doc = textOf("base editor"); v.dirty = true;
+	v.disk.set(file.path, "base outside");
+	const ws = new FakeWorkspace(); ws.leaves = [{ view: v }];
+	const w = new ObsidianWorkspace(ws, fakeEditors([]), laterQueue().later);
+	const off = w.listMarkdownViews()[0]!.interceptExternalReload(() => "handled");
+	const pending = v.loadFileInternal(file, false);
+	off();
+	await pending;
+	assert.equal(v.editor.doc.toString(), "base editor outside");
+	w.dispose();
 });
 
 test("loading another file into a bound view (clear=true) unbinds before Obsidian replaces the editor text", () => {

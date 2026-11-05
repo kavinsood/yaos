@@ -60,6 +60,8 @@ export interface MarkdownViewLike {
 	getViewType(): string;
 	getMode(): string;
 	getViewData(): string;
+	/** TextFileView's native async read/reload boundary (recorded on both supported desktop versions). */
+	loadFileInternal(file: FileRefLike, clear: boolean): Promise<void>;
 	setViewData(data: string, clear: boolean): void;
 	/** MarkdownView.clear: empties the editor (TextFileView.save(true), before writing a dirty file it unloads). */
 	clear?(): void;
@@ -84,7 +86,7 @@ export interface EditorAdapter {
 /** Runs `fn` later (a timer): a view first seen mid-load is looked at again once its leaf is done. */
 export type Later = (fn: () => void) => void;
 
-type Wrapped = "setViewData" | "getViewData" | "clear" | "onInternalDataChange";
+type Wrapped = "setViewData" | "getViewData" | "clear" | "onInternalDataChange" | "loadFileInternal";
 
 /** The view whose MarkdownView.onInternalDataChange is running (it fires quick-preview into its siblings synchronously). */
 let previewFrom: number | null = null;
@@ -233,11 +235,28 @@ class ObsidianViewRef implements EditorViewRef {
 		const getViewData = keep("getViewData") as MarkdownViewLike["getViewData"];
 		const clear = keep("clear") as MarkdownViewLike["clear"];
 		const onInternalDataChange = keep("onInternalDataChange") as MarkdownViewLike["onInternalDataChange"];
+		const loadFileInternal = keep("loadFileInternal") as MarkdownViewLike["loadFileInternal"];
 		// The wrappers below need two receivers: Obsidian calls them as view methods (dynamic `this` = the view, which
 		// the originals must be re-invoked on), and they act on this workspace binding. Arrow functions would lose the
 		// former, so the binding is captured by name.
 		// eslint-disable-next-line @typescript-eslint/no-this-alias -- two receivers (view and binding), see above
 		const self = this;
+		v.loadFileInternal = function (this: MarkdownViewLike, file: FileRefLike, clearing: boolean): Promise<void> {
+			if (clearing) return loadFileInternal.call(this, file, clearing);
+			// Native loadFileInternal reads D, updates lastSavedData, then premerges B/editor/D when
+			// isPlaintext is true. Our worker must receive the original D, not that premerged result.
+			// Scope this flag to this one native invocation, across its await. Other callers (including
+			// overlapping reads, saves and third-party setViewData) keep the real receiver and behavior.
+			const receiver = new Proxy(this, {
+				get(target, key) {
+					if (key === "isPlaintext" && self.handler && self.loaded === file && target.file === file) return false;
+					const value: unknown = Reflect.get(target, key, target);
+					// Native calls stay on the real view: its identity must never escape as the proxy.
+					return typeof value === "function" ? value.bind(target) : value;
+				},
+			});
+			return loadFileInternal.call(receiver, file, clearing);
+		};
 		v.setViewData = function (this: MarkdownViewLike, data: string, clearing: boolean): void {
 			if (!clearing) {
 				if (self.handler && self.handler(data, previewFrom !== self.viewId ? previewFrom : null) === "handled") return;
@@ -304,7 +323,7 @@ interface Known {
 
 function isMarkdownView(v: unknown): v is MarkdownViewLike {
 	const x = v as Partial<MarkdownViewLike> | null;
-	return !!x && typeof x.getViewType === "function" && x.getViewType() === "markdown" && typeof x.setViewData === "function" && typeof x.getViewData === "function" && !!x.editor;
+	return !!x && typeof x.getViewType === "function" && x.getViewType() === "markdown" && typeof x.setViewData === "function" && typeof x.getViewData === "function" && typeof x.loadFileInternal === "function" && !!x.editor;
 }
 
 export class ObsidianWorkspace implements WorkspacePort {
