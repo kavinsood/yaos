@@ -22,7 +22,7 @@ const token='YAOS Excalidraw exact proof 74239';
 const scene={type:'excalidraw',version:2,source:'https://excalidraw.com',elements:[],appState:{gridSize:null,viewBackgroundColor:'#ffffff'},files:{}};
 const initial='---\nexcalidraw-plugin: parsed\n---\n\n# Excalidraw Data\n\n## Text Elements\n\n%%\n## Drawing\n```json\n'+JSON.stringify(scene,null,2)+'\n```\n%%\n';
 const beforeConversion='YAOS Markdown before drawing conversion 8621\n';
-const result={version,status:'running',drawingEdits:0,peerSceneChecks:0,conversions:0,violations:[],harnessError:null};
+const result={version,drawingPath:path,status:'running',drawingEdits:0,peerSceneChecks:0,conversions:0,violations:[],harnessError:null};
 const devs={};let expected;
 const parse=(text,final=false)=>{
  if(convert){assert.ok(text.includes(beforeConversion.trim()),'all pre-conversion Markdown survives');if(text===beforeConversion&&!final)return null;}

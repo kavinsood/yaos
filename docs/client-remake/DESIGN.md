@@ -371,6 +371,12 @@ Ordinary `.md` names with an `excalidraw-plugin` YAML frontmatter key are also
 classified as blob from their bytes in the worker, including when making and
 verifying snapshots. Namespace rules v2 permit blob entries at Markdown paths;
 other kind/path mismatches remain invalid. Frontmatter parsing runs off main.
+Changing an existing file's content classification replaces its namespace identity
+before publishing the new format. Pending local body frames drain first. A change
+in the old text body's `remoteSeq` (other devices only), or the old blob's revision,
+retains the old document under a conflict name; otherwise the old identity is
+deleted. The new file is created with its new kind. A content-job read that finds
+an opaque drawing after its plan was made refuses the text merge and re-scans.
 
 ### c.3 Frame-level rules
 
@@ -451,7 +457,7 @@ entry.
 
 Checks, in order:
 1. The docId already exists, in any state → `ignored/duplicate-docid`.
-2. The path is invalid → `invalid-path`. `kind ≠ kindOfPath(path)` → `kind-mismatch`.
+2. The path is invalid → `invalid-path`. `!kindAllowedAtPath(kind, path)` → `kind-mismatch`.
 3. Call `place(path, mode=create)`.
 
 Results:
@@ -474,7 +480,7 @@ identical-loser collapse handles that (§c.13).
 
 1. Redirect if the entry is merged (target = `aliasOf`).
 2. The docId is unknown → `unknown-docid`.
-3. The path is invalid → `invalid-path`. `kind ≠ kindOfPath(path)` → `kind-mismatch`.
+3. The path is invalid → `invalid-path`. `!kindAllowedAtPath(kind, path)` → `kind-mismatch`.
 4. **Target is deleted.**
    - If `authorNsSeq < deletedSeq`, the author had not seen the delete, so the rename wins: **revive** with `place(path,
      revive)`. Set `state = live`, `deletedSeq = deleteBaseBodySeq = 0`, `lastTouchSeq = seq`. Outcome `revived`.
