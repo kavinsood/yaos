@@ -38,6 +38,7 @@ const OUT = arg("--out", join(homedir(), "yaos-bench", "results", `${LABEL}-${PR
 const TRACE = !flag("--no-trace");
 const REPLAY = arg("--replay", null) ? JSON.parse(readFileSync(arg("--replay"), "utf8")) : null;
 const ROOT = join(homedir(), "yaos-bench");
+let sessionVaultName = null;
 
 // Action mixes (weights). Every profile can plan every action; the disruptions need a profile that asks for them.
 const PROFILES = {
@@ -85,7 +86,8 @@ async function setupFresh(buildDir, relay) {
 	for (let i = 0; i < DEVICE_COUNT; i++) await ensureProxy(PORT + 9 + i * 10);
 	const A = `${LABEL}-a`;
 	await up(A, { port: PORT, from: origDir, build: buildDir, proxy: PORT + 9, asar: ASAR, passwordStore });
-	await createVault(A, { relay, vaultName: `${LABEL}-${Date.now().toString(36)}` });
+	sessionVaultName = `${LABEL}-${Date.now().toString(36)}`;
+	await createVault(A, { relay, vaultName: sessionVaultName });
 	for (let i = 1; i < DEVICE_COUNT; i++) {
 		const name = `${LABEL}-${DEVICE_KEYS[i]}`;
 		await up(name, { port: PORT + i, from: obDir, build: buildDir, proxy: PORT + 9 + i * 10, asar: ASAR, passwordStore });
@@ -248,7 +250,7 @@ async function main() {
 	const traceSrc = TRACE ? readFileSync(new URL("./tracer.js", import.meta.url), "utf8") : null;
 	const w = new World({ devs, orig, rng: rngOf(SEED), out: OUT, traceSrc, label: LABEL });
 	// Fresh sessions stay fresh. A preparatory graceful quit would hide the native SecretStorage commit gap.
-	writeFileSync(join(OUT, "setup-lifecycle.json"), JSON.stringify({ warmSetupQuit: false, firstSession: !flag("--reuse") }, null, 2));
+	writeFileSync(join(OUT, "setup-lifecycle.json"), JSON.stringify({ warmSetupQuit: false, firstSession: !flag("--reuse"), vaultName: sessionVaultName }, null, 2));
 	// The start state: every device holds the originals and reads synced.
 	for (const k of DEVICE_KEYS) {
 		const end = Date.now() + 180_000;
@@ -259,7 +261,7 @@ async function main() {
 	// A note open on each device, so the tracer can be installed from the first action (setup, as the other experiments do).
 	const smallest = [...orig].filter(([x]) => !isFolderNote(x)).sort((x, y) => x[1].length - y[1].length)[0][0];
 	for (const d of Object.values(devs)) { if (!(await d.leaves()).some((l) => l.type === "markdown")) await d.clickRow(rowOf(smallest)); await sleep(1500); await d.ensureTracer(traceSrc); }
-	const result = { devices: DEVICE_COUNT, label: LABEL, seed: SEED, profile: PROFILE, obsidianVersion: ASAR, vaultSeed: VSEED, steps: 0, groups: [], violations: w.violations, harnessError: null };
+	const result = { devices: DEVICE_COUNT, vaultName: sessionVaultName, label: LABEL, seed: SEED, profile: PROFILE, obsidianVersion: ASAR, vaultSeed: VSEED, steps: 0, groups: [], violations: w.violations, harnessError: null };
 	const next = planner(w);
 	const groups = [];
 	try {

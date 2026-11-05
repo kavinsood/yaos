@@ -500,7 +500,7 @@ export async function saveEvidence(w, result, dir) {
 	writeFileSync(join(dir, "result.json"), JSON.stringify(result, null, 1));
 	writeFileSync(join(dir, "actions.json"), JSON.stringify(w.actions, null, 1));
 	writeFileSync(join(dir, "expected-copies.json"), JSON.stringify(w.expectedCopies, null, 1));
-	writeFileSync(join(dir, "model.json"), JSON.stringify([...w.model].map(([p, e]) => ({ path: p, len: e.text.length, par: [...e.par], may: e.may })), null, 1));
+	writeFileSync(join(dir, "model.json"), JSON.stringify([...w.model].map(([p, e]) => ({ path: p, len: e.text.length, sha256: createHash("sha256").update(e.text).digest("hex"), par: [...e.par], may: e.may })), null, 1));
 	for (const [k, dev] of Object.entries(w.devs)) {
 		if (w.violations.length || result.harnessError) await saveIndexedDB(dev.o.c, join(dir, `indexeddb-${k}.json`));
 		writeFileSync(join(dir, `trace-${k}.json`), JSON.stringify(await dev.traceEvents()));

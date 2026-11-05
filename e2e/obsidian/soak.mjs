@@ -4,12 +4,13 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { loadavg } from "node:os";
 import { join, resolve } from "node:path";
 import { ROOT, device, down } from "./bench.mjs";
 import { EXTRA_PLUGINS } from "./plugin-matrix.mjs";
 import { sleep } from "./ui.mjs";
+import { readNotes } from "./restore.mjs";
 const arg = (key, fallback) => { const i = process.argv.indexOf(key); return i < 0 ? fallback : process.argv[i + 1]; };
 const build = resolve(arg("--build", "")), relay = arg("--relay"), out = resolve(arg("--out", ""));
 const validation = process.argv.includes("--validation"), hours = Number(arg("--hours", "24"));
@@ -46,14 +47,44 @@ mkdirSync(out, { recursive: true });
 writeFileSync(join(out, "preflight.json"), JSON.stringify(preflight ?? { validation: true }, null, 2));
 const save = () => writeFileSync(join(out, "summary.json"), JSON.stringify(state, null, 2));
 const release = arg("--backup-release", "linux-bench-progress-2026-11-05");
-function backup(name, dir, bootstrap = false) {
+let githubToken, releaseId;
+function github(args) {
+ return execFileSync("gh", args, { encoding: "utf8", maxBuffer: 16 << 20,
+  env: { ...process.env, GH_TOKEN: githubToken, DBUS_SESSION_BUS_ADDRESS: process.env.YAOS_GITHUB_DBUS_ADDRESS ?? process.env.DBUS_SESSION_BUS_ADDRESS } });
+}
+function backup(name, dir, { bootstrap = false, devices = [], vaultName } = {}) {
  const archive = join(ROOT, "archives", `${label}-${name}.tar`);
  const args = ["-cf", archive, "-C", dir, "."];
  if (bootstrap) args.push("-C", build, "main.js", "manifest.json");
+ for (const name of devices) {
+  const d = device(name);
+  assert.equal(resolve(d.vault), join(ROOT, "vaults", name));
+  assert.equal(resolve(d.profile), join(ROOT, "profiles", name));
+  args.push("-C", ROOT, `vaults/${name}`, `profiles/${name}`, `devices/${name}.json`);
+  if (existsSync(join(ROOT, "xdg", name))) args.push("-C", ROOT, `xdg/${name}`);
+ }
+ if (devices.length) {
+  const run = devices[0].slice(0, -2);
+  assert.ok(typeof vaultName === "string" && vaultName.startsWith(run + "-") && /^[a-z0-9]+$/.test(vaultName.slice(run.length + 1)));
+  const key = `keys/recovery-${new URL(relay).host}-${vaultName}`;
+  assert.ok(existsSync(join(ROOT, key)), "this exact synthetic vault's recovery key must be backed up");
+  args.push("-C", ROOT, key);
+ }
  execFileSync("tar", args);
+ chmodSync(archive, 0o600);
  assert.ok(statSync(archive).size < 1_900_000_000, "artifact exceeds single release asset limit; preserved locally");
- writeFileSync(`${archive}.sha256`, `${sha(archive)}  ${archive}\n`);
- execFileSync("gh", ["release", "upload", release, archive, `${archive}.sha256`, "--repo", "kavinsood/yaos-real-app"], { stdio: "inherit" });
+ const digest = sha(archive), asset = archive.split("/").pop();
+ writeFileSync(`${archive}.sha256`, `${digest}  ${archive}\n`, { mode: 0o600 });
+ github(["release", "upload", release, archive, `${archive}.sha256`, "--repo", "kavinsood/yaos-real-app"]);
+ const assets = github(["api", `repos/kavinsood/yaos-real-app/releases/${releaseId}/assets?per_page=100`, "--paginate", "--jq", ".[] | [.name,.size,.digest] | @json"])
+  .split("\n").filter(Boolean).map(line => JSON.parse(line));
+ for (const file of [archive, `${archive}.sha256`]) {
+  const found = assets.filter(a => a[0] === file.split("/").pop());
+  assert.equal(found.length, 1, "uploaded private asset must exist exactly once");
+  assert.equal(found[0][1], statSync(file).size);
+  assert.equal(found[0][2], `sha256:${sha(file)}`, "GitHub's stored digest must match before pruning");
+ }
+ return { asset, bytes: statSync(archive).size, sha256: digest, release };
 }
 function child(file, args, env, log, timeout = 45 * 60_000) {
  const r = spawnSync(process.execPath, [new URL(file, import.meta.url).pathname, ...args], { env, encoding: "utf8", timeout, maxBuffer: 64 << 20 });
@@ -66,7 +97,17 @@ function requireIdleBench() {
 }
 try {
  requireIdleBench();
- save(); backup("bootstrap", out, true);
+ // Read the existing GitHub credential once on its ordinary desktop bus. Keep
+ // it only in this supervisor's memory and GH child environments, never in
+ // archives, files, argv, or the Obsidian/experiment environment.
+ if (process.platform === "linux") assert.ok(process.env.YAOS_GITHUB_DBUS_ADDRESS, "capture the ordinary GitHub session bus before sourcing the private bench display");
+ const authEnv = { ...process.env, DBUS_SESSION_BUS_ADDRESS: process.env.YAOS_GITHUB_DBUS_ADDRESS ?? process.env.DBUS_SESSION_BUS_ADDRESS };
+ githubToken = execFileSync("gh", ["auth", "token"], { env: authEnv, encoding: "utf8" }).trim();
+ assert.ok(githubToken);
+ assert.equal(JSON.parse(github(["repo", "view", "kavinsood/yaos-real-app", "--json", "isPrivate"])).isPrivate, true);
+ const ids = github(["api", "repos/kavinsood/yaos-real-app/releases?per_page=100", "--paginate", "--jq", `.[] | select(.tag_name==${JSON.stringify(release)}) | .id`]).trim().split("\n");
+ assert.equal(ids.length, 1); assert.ok(/^\d+$/.test(ids[0])); releaseId = ids[0];
+ save(); backup("bootstrap", out, { bootstrap: true });
  for (let i = 0; ; i++) {
   const counts = new Set(state.cases.map((c) => `${c.version}/${c.plugins}/${c.devices}`));
   if (validation && i >= caseLimit) break;
@@ -85,6 +126,7 @@ try {
   mkdirSync(dir, { recursive: true }); state.status = `running ${name}`; save();
   requireIdleBench();
   const env = { ...process.env, OBSIDIAN_APP: join(ROOT, "apps", config.version, "obsidian"), YAOS_TEST_JOBS: "1", YAOS_SIM_JOBS: "1" };
+  for (const key of ["GH_TOKEN", "GITHUB_TOKEN", "GH_ENTERPRISE_TOKEN", "GITHUB_ENTERPRISE_TOKEN", "YAOS_GITHUB_DBUS_ADDRESS"]) delete env[key];
   const args = ["--label", name, "--build", build, "--relay", relay, "--profile", "soak", "--seed", String(seed),
    "--devices", String(config.devices), "--vault-seed", String(1 + i % 3), "--steps", String(steps), "--asar", config.version, "--port", "9461", "--out", dir];
   if (config.ids.length) args.push("--extra-plugins", config.ids.join(","));
@@ -106,7 +148,21 @@ try {
   state.cases.push({ seed, version: config.version, plugins: config.name, devices: config.devices, durationMs, nativeFocus: result.nativeFocus, dir });
   state.status = `backing up ${name}`; save();
   for (const key of deviceKeys) await down(`${name}-${key}`);
-  backup(`s${seed}`, dir);
+  const model = JSON.parse(readFileSync(join(dir, "model.json"), "utf8"));
+  const postStop = {};
+  for (const key of deviceKeys) {
+   const d = device(`${name}-${key}`);
+   assert.deepEqual([...readNotes(d.vault).keys()].sort(), model.map(e => e.path).sort(), "shutdown preserves every modeled file");
+   for (const e of model) {
+    assert.equal(e.par.length, 0); assert.equal(e.may.length, 0);
+    assert.equal(sha(join(d.vault, e.path)), e.sha256, `shutdown changed ${key}/${e.path}`);
+   }
+   postStop[key] = { files: model.length, matchesModel: true };
+  }
+  writeFileSync(join(dir, "post-stop-oracle.json"), JSON.stringify(postStop, null, 2));
+  const proof = backup(`s${seed}`, dir, { devices: deviceKeys.map(key => `${name}-${key}`), vaultName: result.vaultName });
+  state.cases[state.cases.length - 1].backup = proof;
+  writeFileSync(join(dir, "backup-proof.json"), JSON.stringify(proof, null, 2)); save();
   child("relay-cleanup.mjs", ["--label", name, "--devices", String(config.devices), "--apply"], env, join(dir, "relay-cleanup.log"), 120_000);
   // The exact full capture is off-machine before any passing artifact/profile is pruned.
   for (const suffix of deviceKeys) {
@@ -114,8 +170,9 @@ try {
    assert.equal(resolve(d.vault), join(ROOT, "vaults", `${name}-${suffix}`));
    assert.equal(resolve(d.profile), join(ROOT, "profiles", `${name}-${suffix}`));
    rmSync(d.vault, { recursive: true, force: true }); rmSync(d.profile, { recursive: true, force: true });
+   rmSync(join(ROOT, "xdg", `${name}-${suffix}`), { recursive: true, force: true });
   }
-  const keep = new Set(["result.json", "replay.json", "actions.json", "groups.json", "model.json", "log.txt", "runner.log", "relay-cleanup.log"]);
+  const keep = new Set(["result.json", "replay.json", "actions.json", "groups.json", "model.json", "log.txt", "runner.log", "relay-cleanup.log", "post-stop-oracle.json", "backup-proof.json", "harness-snapshot.json"]);
   for (const file of readdirSync(dir)) if (!keep.has(file)) rmSync(join(dir, file), { recursive: true, force: true });
   console.log(`${name}: passed; ${(state.actualRandomMs / 3_600_000).toFixed(3)} actual random hours`); save();
  }
