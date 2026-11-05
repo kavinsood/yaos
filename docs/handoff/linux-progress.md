@@ -2006,3 +2006,34 @@ queues are privately backed up as
 `linux-native-loading-candidate-proof-20261106.tar`, 58,183,680 bytes, verified
 GitHub SHA256 `e1b076000d6fa9d498a4f8a34d1f2610d3f4ae305b6f68650dab2fec2b1f793c`.
 No 24-hour clock or owner trial has started.
+
+
+## 2026-11-06 04:06 IST — KDE suspend interrupted the bench; awake guard added
+
+The v6 small-note matrix completed twenty clean rows (323 measured load-gap
+hits, zero premature opens/problems) before a setup CDP request timed out.
+The system journal identifies the interruption: PowerDevil requested suspend at
+03:36:59, the kernel entered sleep at 03:38 and resumed at 03:56:36. The heartbeat
+has the same gap. The matrix froze both apps after the timeout. All fifty files
+on each frozen vault matched the originals exactly. The full capture was backed
+up before resuming either app. Fresh CDP connections responded on both, both
+returned to synced, and normal shutdown left both vaults matching all fifty
+modeled files. No application integrity violation was observed. The interrupted
+matrix stays failed and will not be counted as complete.
+
+A bench-only `yaos-bench-inhibit.service` now holds logind block inhibitors for
+sleep, idle and lid handling. Its active logind entry was checked; no KDE
+preference or owner vault/profile was changed. The kernel's successful-suspend
+counter is readable and currently 1. Heartbeats now report that counter and the
+bench inhibitor PID. Three focused guard tests passed, including rejection of
+an advanced suspend counter and incorrect/missing inhibitor. Random-session
+group durations now use floored monotonic nanoseconds rather than wall time;
+the soak requires this clock basis and invalidates its clock if the kernel
+suspend counter changes. This prevents asleep time or a wall-clock jump from
+being credited to the actual 24-hour requirement. A short actual-app validation
+of the clock/awake path is next; it cannot qualify as the 24-hour run.
+
+Verified private frozen capture:
+`linux-native-switch-suspend-interruption-20261106.tar`, 38,420,480 bytes, SHA256
+`0e39f4aaae93391e3fa78ff9382b8b9c9ff90a30475b8a79d39ddbcdf9d84b0f`.
+No 24-hour clock or owner trial has started.

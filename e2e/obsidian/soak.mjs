@@ -12,6 +12,7 @@ import { EXTRA_PLUGINS } from "./plugin-matrix.mjs";
 import { sleep } from "./ui.mjs";
 import { readNotes } from "./restore.mjs";
 import {freezeDevices} from './freeze.mjs';
+import {awakeSnapshot,assertNoSuspend} from './linux-awake.mjs';
 const arg = (key, fallback) => { const i = process.argv.indexOf(key); return i < 0 ? fallback : process.argv[i + 1]; };
 const build = resolve(arg("--build", "")), relay = arg("--relay"), out = resolve(arg("--out", ""));
 const validation = process.argv.includes("--validation"), hours = Number(arg("--hours", "24"));
@@ -98,6 +99,7 @@ function requireIdleBench() {
 }
 try {
  requireIdleBench();
+ state.awakeBaseline=awakeSnapshot();state.clockBasis='monotonic';save();
  // Read the existing GitHub credential once on its ordinary desktop bus. Keep
  // it only in this supervisor's memory and GH child environments, never in
  // archives, files, argv, or the Obsidian/experiment environment.
@@ -110,6 +112,7 @@ try {
  assert.equal(ids.length, 1); assert.ok(/^\d+$/.test(ids[0])); releaseId = ids[0];
  save(); backup("bootstrap", out, { bootstrap: true });
  for (let i = 0; ; i++) {
+  state.awakeCurrent=assertNoSuspend(state.awakeBaseline);
   const counts = new Set(state.cases.map((c) => `${c.version}/${c.plugins}/${c.devices}`));
   if (validation && i >= caseLimit) break;
   if (!validation && state.actualRandomMs >= hours * 3_600_000 && counts.size === configs.length &&
@@ -122,6 +125,7 @@ try {
   const deviceKeys = ["a", "b", "c"].slice(0, config.devices);
   activeDevices=deviceKeys.map(key=>`${name}-${key}`);
   while (loadavg()[0] >= 7.5) { state.status = "waiting for load <7.5"; save(); await sleep(30_000); }
+  state.awakeCurrent=assertNoSuspend(state.awakeBaseline);
   assert.equal(sha(join(build, "main.js")), buildHash, "tested build changed mid-clock");
   assert.equal(execFileSync("git", ["rev-parse", "HEAD:e2e/obsidian"], { encoding: "utf8" }).trim(), harnessTree, "harness changed mid-clock");
   execFileSync("git", ["diff", "--exit-code", "--", "e2e/obsidian"]);
@@ -133,7 +137,9 @@ try {
    "--devices", String(config.devices), "--vault-seed", String(1 + i % 3), "--steps", String(steps), "--asar", config.version, "--port", "9461", "--out", dir];
   if (config.ids.length) args.push("--extra-plugins", config.ids.join(","));
   child("exp-fileops.mjs", args, env, join(dir, "runner.log"));
+  state.awakeCurrent=assertNoSuspend(state.awakeBaseline);
   const result = JSON.parse(readFileSync(join(dir, "result.json"), "utf8"));
+  assert.equal(result.clockBasis,'monotonic','actual random-session time must exclude wall-clock jumps');
   assert.equal(result.devices, config.devices);
   assert.deepEqual(Object.keys(result.trace).sort(), deviceKeys);
   assert.equal(result.harnessError, null); assert.equal(result.violations.length, 0); assert.equal(result.steps, steps);

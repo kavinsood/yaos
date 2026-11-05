@@ -2,6 +2,7 @@
 import {appendFileSync,readFileSync,readdirSync} from 'node:fs';
 import {homedir,loadavg,freemem} from 'node:os';
 import {join} from 'node:path';
+import {awakeSnapshot} from './linux-awake.mjs';
 const root=join(homedir(),'yaos-bench');
 const config=JSON.parse(readFileSync(join(root,'run/watch.json'),'utf8'));
 const statuses=Object.fromEntries(config.results.map(name=>{
@@ -22,4 +23,5 @@ for(const pid of readdirSync('/proc').filter(p=>/^\d+$/.test(p))){
   if(command.includes(' --user-data-dir='+root+'/profiles/')&&!/ --type=/.test(command)&&command.startsWith(root+'/apps/'))apps.push(Number(pid));
  }catch{/* process exited */}
 }
-appendFileSync(join(root,'run/heartbeat.ndjson'),JSON.stringify({at:new Date().toISOString(),load:loadavg(),freeMiB:Math.round(freemem()/1048576),apps,statuses,sessions})+'\n');
+let awake;try{awake=awakeSnapshot()}catch(error){awake={error:String(error)}}
+appendFileSync(join(root,'run/heartbeat.ndjson'),JSON.stringify({at:new Date().toISOString(),load:loadavg(),freeMiB:Math.round(freemem()/1048576),apps,statuses,sessions,awake})+'\n');

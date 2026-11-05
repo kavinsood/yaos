@@ -1,4 +1,5 @@
 import {snapshotHarness} from "./source-snapshot.mjs";
+import {activeElapsedMs} from './linux-awake.mjs';
 // Experiment: a seeded session of file operations and lifecycle events on two or three paired bench devices (real Obsidian, folder
 // notes and the owner's other plugins), checked by a node-fs oracle after every action and after every settle
 // (fileops.mjs). Each failure saves the action list, both devices' tracer traces, screenshots and disk diffs.
@@ -262,7 +263,7 @@ async function main() {
 	// A note open on each device, so the tracer can be installed from the first action (setup, as the other experiments do).
 	const smallest = [...orig].filter(([x]) => !isFolderNote(x)).sort((x, y) => x[1].length - y[1].length)[0][0];
 	for (const d of Object.values(devs)) { if (!(await d.leaves()).some((l) => l.type === "markdown")) await d.clickRow(rowOf(smallest)); await sleep(1500); await d.ensureTracer(traceSrc); }
-	const result = { devices: DEVICE_COUNT, vaultName: sessionVaultName, label: LABEL, seed: SEED, profile: PROFILE, obsidianVersion: ASAR, vaultSeed: VSEED, steps: 0, groups: [], violations: w.violations, harnessError: null };
+	const result = { clockBasis:'monotonic', devices: DEVICE_COUNT, vaultName: sessionVaultName, label: LABEL, seed: SEED, profile: PROFILE, obsidianVersion: ASAR, vaultSeed: VSEED, steps: 0, groups: [], violations: w.violations, harnessError: null };
 	const next = planner(w);
 	const groups = [];
 	try {
@@ -271,7 +272,7 @@ async function main() {
 			const g = REPLAY ? REPLAY[i] : await next(PROFILE);
 			groups.push(g);
 			log(`group ${i}: ${g.op}`);
-			const t0 = Date.now();
+			const t0 = process.hrtime.bigint();
 			let slow = false;
 			for (const step of g.steps) {
 				for (const d of Object.values(devs)) await d.ensureTracer(traceSrc);
@@ -284,7 +285,7 @@ async function main() {
 			}
 			if (!w.violations.length) await settle(w, { timeoutMs: slow ? 300_000 : 120_000 });
 			result.steps = i + 1;
-			result.groups.push({ i, op: g.op, ms: Date.now() - t0 });
+			result.groups.push({ i, op: g.op, ms: activeElapsedMs(t0) });
 			if (w.violations.length) break;
 		}
 	} catch (e) {
