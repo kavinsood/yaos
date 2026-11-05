@@ -667,3 +667,38 @@ as `linux-external-premerge-failure-20261105.tar` and checksum.
 The permanent regression gate now includes this external replay and requires
 `--negative-external` pointing at the v2 exact-write failure. The plugin-cycle
 proof remains unrun, and must use the latest proven product when resumed.
+
+The first candidate proof passed its first exact outside overlap, then stopped
+on the next typing action because the oracle had placed the most recent lineage
+entry on D. Subsequent typing actually extends retained C. The real trace's
+bodyPush and read-only editor show exactly C + the next token, and the copy was
+exactly original D. `9514b9aa` adds the retained C checkpoint after the temporary
+D version; seven oracle checks still reject loss, truncation, unrelated and
+duplicate copies. This was oracle bookkeeping, not a new product failure.
+
+Replacement actual proof `yaos-external-raw-proof-v2`, results
+`external-raw-proof-20261105-v2`, has **passed 1.14.5: four non-overlapping
+outside edits, eight actual dirty/confirmed/older-disk overlap windows, eight
+exact copies, zero violations**. The negative exact-write capture is accepted
+by `check-external.mjs`. 1.15.0 is running; no two-version completion claim yet.
+The installed 1.15.0 asar's native TextFileView method also has the same
+isPlaintext premerge boundary (`evidence/native-load-1.15.0.txt`).
+
+Ordered successors are installed, each requiring predecessor exit 0 and exact
+product-source checks before doing work:
+- `yaos-post-external-coverage-v2`: expanded twelve-case permanent native gate,
+  then open-peer/folder/large-note and dirty plugin cycles on both versions;
+- `yaos-resume-suite1-after-external-v2`: thaw the original encrypted process
+  only when that native queue passes and no bench apps remain;
+- `yaos-latest-host-prefilters`: after native proof AND the encrypted sweep pass,
+  run current host/client prefilters. It verifies unchanged core/engine/protocol/
+  sim trees against the older full-engine prefilter source, and records both
+  revisions instead of claiming those old runs used the new host;
+- `yaos-combined-switch-latest`: 132 switch/dirty rows per public version;
+- `yaos-combined-edit-latest`: 48 editing rows per public version;
+- `yaos-combined-fileops-latest`: ten profiles x three seeds x both versions.
+
+Snapshots are immutable `*-20261105[-v2].sh` under `run/queue-snapshots`.
+These broad matrices are **waiting, not passes**. The active product is
+`aca22dfc`, `builds/external-raw`. Any failure blocks its successors. No 24-hour
+qualification, extra-plugin actual coverage, or owner-week readiness is claimed.
