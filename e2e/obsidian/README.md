@@ -16,7 +16,7 @@ emulation. Inputs go through raw CDP mouse/key events. The oracle reads Node fs.
 ## Quit and worker regressions
 
 The permanent combined command runs each public version against the recorded
-failure families: plugin unload/reload, native outside reloads, rapid native quit/relaunch, a worker error after a durable
+failure families: first-session process death, plugin unload/reload, native outside reloads, rapid native quit/relaunch, a worker error after a durable
 prefix, a worker error before that prefix's frame commits, and native quit/relaunch after either worker-failure window. Each validator
 requires actual risky-window hits and an accepted failing control capture.
 A successful experiment without those hits fails the gate.
@@ -32,7 +32,8 @@ npm run test:obsidian-regressions -- \
   --negative-uncommitted ~/yaos-bench/results/worker-ready-20261105/negative-uncommitted \
   --negative-worker-quit ~/yaos-bench/results/worker-quit-confirmation-20261105-v2/negative \
   --negative-external ~/yaos-bench/results/isolated-controls-20261105/external \
-  --negative-plugin ~/yaos-bench/results/plugin-ancestry-proof-20261105/negative
+  --negative-plugin ~/yaos-bench/results/plugin-ancestry-proof-20261105/negative \
+  --negative-key ~/yaos-bench/results/first-session-basic-20261105-v3/fsb3-1145
 ```
 
 Default versions are 1.14.5 and 1.15.0. `--versions` can select a subset. The
