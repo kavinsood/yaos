@@ -52,6 +52,16 @@ const KEYS = join(ROOT, "keys");
 const devFile = (name) => join(ROOT, "devices", `${name}.json`);
 export function device(name) { return JSON.parse(readFileSync(devFile(name), "utf8")); }
 
+function requireBenchKeyring() {
+	if (process.env.YAOS_BENCH_KEYRING_ISOLATED !== "1") throw new Error("kwallet6 requires a separately isolated daemon and bus");
+	// GetConnectionUnixProcessID does not activate a missing service. Never let Electron activate a daemon
+	// with the desktop's default storage paths merely because its bus is private.
+	const pid = execFileSync("qdbus6", ["org.freedesktop.DBus", "/", "org.freedesktop.DBus.GetConnectionUnixProcessID", "org.kde.kwalletd6"], { encoding: "utf8" }).trim();
+	if (!/^[1-9][0-9]*$/.test(pid)) throw new Error("cannot verify the bench wallet daemon");
+	const env = Object.fromEntries(readFileSync(`/proc/${pid}/environ`, "utf8").split("\0").map(s => { const i = s.indexOf("="); return [s.slice(0, i), s.slice(i + 1)]; }));
+	for (const key of ["XDG_DATA_HOME", "XDG_CONFIG_HOME"]) if (!env[key]?.startsWith(`${ROOT}/keyrings/`)) throw new Error(`wallet daemon ${key} is not isolated under bench/keyrings`);
+}
+
 async function waitPage(port, timeoutMs = 30_000) {
 	const end = Date.now() + timeoutMs;
 	for (;;) {
@@ -73,7 +83,7 @@ export async function drive(name) {
 export async function up(name, { port, from, empty, build, asar = "1.14.5", proxy = null, passwordStore = "basic" }) {
 	if (!port) throw new Error("--port required");
 	if (process.platform === "linux" && !["basic", "kwallet6"].includes(passwordStore)) throw new Error("bench password store must be explicit: basic or kwallet6");
-	if (process.platform === "linux" && passwordStore === "kwallet6" && process.env.YAOS_BENCH_KEYRING_ISOLATED !== "1") throw new Error("kwallet6 requires a separately verified, isolated daemon and bus");
+	if (process.platform === "linux" && passwordStore === "kwallet6") requireBenchKeyring();
 	const profile = join(ROOT, "profiles", name);
 	const vault = join(ROOT, "vaults", name);
 	await down(name).catch(() => {});
@@ -161,7 +171,7 @@ export function launch(name) {
 	const args = [...PLATFORM.args, `--user-data-dir=${d.profile}`, `--remote-debugging-port=${d.port}`];
 	if (process.platform === "linux") {
 		if (!["basic", "kwallet6"].includes(d.passwordStore)) throw new Error("legacy bench profile lacks an explicit password store; create a fresh isolated profile");
-		if (d.passwordStore === "kwallet6" && process.env.YAOS_BENCH_KEYRING_ISOLATED !== "1") throw new Error("isolated keyring bus required for relaunch");
+		if (d.passwordStore === "kwallet6") requireBenchKeyring();
 		args.push(`--password-store=${d.passwordStore}`);
 	}
 	// proxy: every connection of the app goes through this local proxy (netproxy.mjs), which is how the harness cuts a device's network.
