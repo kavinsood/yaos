@@ -1,4 +1,4 @@
-// Detached real-app mixed-session runner. Fresh synthetic pairs; stop on the first failure, preserve it.
+// Detached real-app mixed-session runner. Fresh synthetic pairs/triples; stop on the first failure, preserve it.
 // --build DIR --relay URL --out DIR --preflight JSON [--hours 24] [--steps 200] [--seed 1]
 // --validation bypasses release preflight and NEVER qualifies as the 24-hour gate.
 import assert from "node:assert/strict";
@@ -37,7 +37,7 @@ const harnessTree = execFileSync("git", ["rev-parse", "HEAD:e2e/obsidian"], { en
 const upstream = execFileSync("git", ["rev-parse", "--abbrev-ref", "@{upstream}"], { encoding: "utf8" }).trim();
 execFileSync("git", ["merge-base", "--is-ancestor", source, upstream]);
 const configs = [{ name: "owner", ids: [] }, ...EXTRA_PLUGINS.map((p) => ({ name: p.id, ids: [p.id] })),
- { name: "all", ids: EXTRA_PLUGINS.map((p) => p.id) }].flatMap((p) => ["1.14.5", "1.15.0"].map((version) => ({ ...p, version })));
+ { name: "all", ids: EXTRA_PLUGINS.map((p) => p.id) }].flatMap((p) => ["1.14.5", "1.15.0"].map((version) => ({ ...p, version }))).flatMap((p) => [2, 3].map((devices) => ({ ...p, devices })));
 const required = ["open", "type", "rename", "move", "create", "delete", "newtab", "closetab", "nexttab", "split", "back", "forward",
  "togglemode", "undo", "paste", "replace", "reload", "restart", "plugin", "net", "external", "workerCrash", "engineRestart"];
 const state = { label, source, harnessTree, buildSha256: buildHash, validation, hours, steps, firstSeed,
@@ -68,15 +68,16 @@ try {
  requireIdleBench();
  save(); backup("bootstrap", out, true);
  for (let i = 0; ; i++) {
-  const counts = new Set(state.cases.map((c) => `${c.version}/${c.plugins}`));
+  const counts = new Set(state.cases.map((c) => `${c.version}/${c.plugins}/${c.devices}`));
   if (validation && i >= caseLimit) break;
   if (!validation && state.actualRandomMs >= hours * 3_600_000 && counts.size === configs.length &&
    required.every((k) => (state.coverage[k] ?? 0) > 0) && (state.risky["workerCrash.detected"] ?? 0) >= 24 &&
    (state.risky["workerCrash.savedAndEditorStraddleReplica"] ?? 0) >= 24 &&
    (state.risky["external.overlap-window"] ?? 0) >= 16 && (state.risky["external.expected-copy"] ?? 0) >= 16) break;
   const config = configs[i % configs.length], seed = firstSeed + i;
-  const name = `${label}-${config.version.replaceAll(".", "")}-${config.name}-s${seed}`;
-  const dir = join(out, `s${seed}-${config.version}-${config.name}`);
+  const name = `${label}-${config.version.replaceAll(".", "")}-${config.name}-d${config.devices}-s${seed}`;
+  const dir = join(out, `s${seed}-${config.version}-${config.name}-d${config.devices}`);
+  const deviceKeys = ["a", "b", "c"].slice(0, config.devices);
   while (loadavg()[0] >= 7.5) { state.status = "waiting for load <7.5"; save(); await sleep(30_000); }
   assert.equal(sha(join(build, "main.js")), buildHash, "tested build changed mid-clock");
   assert.equal(execFileSync("git", ["rev-parse", "HEAD:e2e/obsidian"], { encoding: "utf8" }).trim(), harnessTree, "harness changed mid-clock");
@@ -85,25 +86,30 @@ try {
   requireIdleBench();
   const env = { ...process.env, OBSIDIAN_APP: join(ROOT, "apps", config.version, "obsidian"), YAOS_TEST_JOBS: "1", YAOS_SIM_JOBS: "1" };
   const args = ["--label", name, "--build", build, "--relay", relay, "--profile", "soak", "--seed", String(seed),
-   "--vault-seed", String(1 + i % 3), "--steps", String(steps), "--asar", config.version, "--port", "9461", "--out", dir];
+   "--devices", String(config.devices), "--vault-seed", String(1 + i % 3), "--steps", String(steps), "--asar", config.version, "--port", "9461", "--out", dir];
   if (config.ids.length) args.push("--extra-plugins", config.ids.join(","));
   child("exp-fileops.mjs", args, env, join(dir, "runner.log"));
   const result = JSON.parse(readFileSync(join(dir, "result.json"), "utf8"));
+  assert.equal(result.devices, config.devices);
+  assert.deepEqual(Object.keys(result.trace).sort(), deviceKeys);
   assert.equal(result.harnessError, null); assert.equal(result.violations.length, 0); assert.equal(result.steps, steps);
 	for (const trace of Object.values(result.trace)) assert.equal(trace.openDocInGap, 0, "document opened during the native load gap");
   const durationMs = result.groups.reduce((sum, g) => sum + g.ms, 0);
   assert.ok(durationMs > 0 && Object.values(result.nativeFocus).reduce((n, d) => n + d.checks, 0) > 0);
   const actions = JSON.parse(readFileSync(join(dir, "actions.json"), "utf8"));
+  for (const key of deviceKeys) {
+   assert.ok(result.nativeFocus[key].checks > 0 && actions.some((a) => a.dev === key && ["type", "paste", "replace"].includes(a.op)), `${key} must actually receive editing input`);
+  }
   for (const action of actions) state.coverage[action.op] = (state.coverage[action.op] ?? 0) + 1;
   for (const [key, count] of Object.entries(result.coverage)) if (!key.includes("@")) state.risky[key] = (state.risky[key] ?? 0) + count;
   state.actualRandomMs += durationMs;
-  state.cases.push({ seed, version: config.version, plugins: config.name, durationMs, nativeFocus: result.nativeFocus, dir });
+  state.cases.push({ seed, version: config.version, plugins: config.name, devices: config.devices, durationMs, nativeFocus: result.nativeFocus, dir });
   state.status = `backing up ${name}`; save();
-  await down(`${name}-a`); await down(`${name}-b`);
+  for (const key of deviceKeys) await down(`${name}-${key}`);
   backup(`s${seed}`, dir);
-  child("relay-cleanup.mjs", ["--label", name, "--apply"], env, join(dir, "relay-cleanup.log"), 120_000);
+  child("relay-cleanup.mjs", ["--label", name, "--devices", String(config.devices), "--apply"], env, join(dir, "relay-cleanup.log"), 120_000);
   // The exact full capture is off-machine before any passing artifact/profile is pruned.
-  for (const suffix of ["a", "b"]) {
+  for (const suffix of deviceKeys) {
    const d = device(`${name}-${suffix}`);
    assert.equal(resolve(d.vault), join(ROOT, "vaults", `${name}-${suffix}`));
    assert.equal(resolve(d.profile), join(ROOT, "profiles", `${name}-${suffix}`));

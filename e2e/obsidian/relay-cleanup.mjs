@@ -8,10 +8,12 @@ import { join, resolve } from "node:path";
 import { ROOT, device } from "./bench.mjs";
 const arg = (key) => { const i = process.argv.indexOf(key); return i < 0 ? null : process.argv[i + 1]; };
 const labels = (arg("--labels") ?? arg("--label") ?? "").split(",");
+const count = Number(arg("--devices") ?? 2);
+assert.ok([2, 3].includes(count), "--devices must be 2 or 3");
 const selected = labels.map((label) => {
 assert.ok(label && /^[a-z0-9][a-z0-9-]+$/.test(label), "--label/--labels must name synthetic runs");
 const identities = [];
-for (const suffix of ["a", "b"]) {
+for (const suffix of ["a", "b", "c"].slice(0, count)) {
  const name = `${label}-${suffix}`, d = device(name);
  assert.equal(resolve(d.vault), join(ROOT, "vaults", name), "device must be the isolated bench vault");
  assert.equal(resolve(d.profile), join(ROOT, "profiles", name), "device must be the isolated bench profile");
@@ -21,8 +23,8 @@ for (const suffix of ["a", "b"]) {
  assert.equal(running, false, `${name} must be stopped before relay deletion`);
  identities.push(JSON.parse(readFileSync(join(d.vault, ".obsidian/plugins/yaos/data.json"), "utf8")).identity);
 }
-const [identity, peer] = identities;
-assert.equal(identity.vaultId, peer.vaultId); assert.equal(identity.host, peer.host);
+const [identity] = identities;
+for (const peer of identities.slice(1)) { assert.equal(identity.vaultId, peer.vaultId); assert.equal(identity.host, peer.host); }
 assert.equal(new URL(identity.host).origin, "https://yaos-relay2-obsidian-bench.kavinsood.workers.dev", "cleanup is restricted to the dedicated bench relay");
 return { label, identity };
 });

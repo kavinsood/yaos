@@ -1,10 +1,10 @@
-// Experiment: a seeded session of file operations and lifecycle events on two paired bench devices (real Obsidian, folder
+// Experiment: a seeded session of file operations and lifecycle events on two or three paired bench devices (real Obsidian, folder
 // notes and the owner's other plugins), checked by a node-fs oracle after every action and after every settle
 // (fileops.mjs). Each failure saves the action list, both devices' tracer traces, screenshots and disk diffs.
 //
 //   node e2e/obsidian/exp-fileops.mjs --label fo --build <plugin dir> --relay <url> [--seed 1] [--steps 25]
 //        [--profile mixed|rename|move|tabs|edit|dirty|disrupt|net|external] [--vault-seed 1] [--port 9401]
-//        [--out <dir>] [--no-trace] [--replay <actions.json>] [--reuse] [--asar 1.14.5]
+//        [--out <dir>] [--no-trace] [--replay <actions.json>] [--reuse] [--asar 1.14.5] [--devices 2|3]
 //   Fresh by default: both devices are made anew (vault generated from --vault-seed, a new YAOS vault on the relay, the
 //   second device paired). --reuse: the devices <label>-a and <label>-b are up and settled on that vault (replay).
 //   --profile: the mix of actions (PROFILES). --steps: groups of actions (each group ends with a settle).
@@ -29,6 +29,9 @@ const STEPS = Number(arg("--steps", 25));
 const PROFILE = arg("--profile", "mixed");
 const VSEED = Number(arg("--vault-seed", 1));
 const PORT = Number(arg("--port", 9401));
+const DEVICE_COUNT = Number(arg("--devices", 2));
+if (![2, 3].includes(DEVICE_COUNT)) throw new Error("--devices must be 2 or 3");
+const DEVICE_KEYS = ["a", "b", "c"].slice(0, DEVICE_COUNT);
 const ASAR = arg("--asar", "1.14.5");
 const OUT = arg("--out", join(homedir(), "yaos-bench", "results", `${LABEL}-${PROFILE}-s${SEED}`));
 const TRACE = !flag("--no-trace");
@@ -76,13 +79,17 @@ async function setupFresh(buildDir, relay) {
 	rmSync(obDir, { recursive: true, force: true });
 	mkdirSync(obDir, { recursive: true });
 	cpSync(join(origDir, ".obsidian"), join(obDir, ".obsidian"), { recursive: true });
-	const [A, B] = [`${LABEL}-a`, `${LABEL}-b`];
-	await down(B).catch(() => {});
-	await ensureProxy(PORT + 9); await ensureProxy(PORT + 19);
-	await up(A, { port: PORT, from: origDir, build: buildDir, proxy: PORT + 9, asar: ASAR, passwordStore: arg("--password-store", "basic") });
+	const passwordStore = arg("--password-store", "basic");
+	for (const key of DEVICE_KEYS.slice(1)) await down(`${LABEL}-${key}`).catch(() => {});
+	for (let i = 0; i < DEVICE_COUNT; i++) await ensureProxy(PORT + 9 + i * 10);
+	const A = `${LABEL}-a`;
+	await up(A, { port: PORT, from: origDir, build: buildDir, proxy: PORT + 9, asar: ASAR, passwordStore });
 	await createVault(A, { relay, vaultName: `${LABEL}-${Date.now().toString(36)}` });
-	await up(B, { port: PORT + 1, from: obDir, build: buildDir, proxy: PORT + 19, asar: ASAR, passwordStore: arg("--password-store", "basic") });
-	await pair(A, B);
+	for (let i = 1; i < DEVICE_COUNT; i++) {
+		const name = `${LABEL}-${DEVICE_KEYS[i]}`;
+		await up(name, { port: PORT + i, from: obDir, build: buildDir, proxy: PORT + 9 + i * 10, asar: ASAR, passwordStore });
+		await pair(A, name);
+	}
 	return origDir;
 }
 
@@ -91,6 +98,7 @@ async function setupFresh(buildDir, relay) {
 function planner(w) {
 	const r = w.rng;
 	const pick = (xs) => xs[Math.floor(r() * xs.length)];
+	const peer = (d) => { const others = DEVICE_KEYS.filter((k) => k !== d); return others.length === 1 ? others[0] : pick(others); };
 	const name = (p) => `${p}${w.n++} ${pick(WORDS)}`;
 	const token = () => ` zq${w.n++}x${Math.floor(r() * 1e6)}`;
 	const notes = () => [...w.model.keys()].filter((p) => !isFolderNote(p) && !/conflict/i.test(p));
@@ -120,7 +128,7 @@ function planner(w) {
 			const via = pick(["explorer", "title", "palette"]);
 			return via === "explorer" ? [{ dev: d, op: "rename", path: p, newName: name("rn"), via }] : [...ensure(st, d, p), { dev: d, op: "rename", path: p, newName: name("rn"), via }];
 		},
-		renameOpen: (st, d) => { const o = d === "a" ? "b" : "a"; const p = recentPath(st, o) ?? recentPath(st, d); if (!p || isFolderNote(p) || !clean(p)) return null; const via = pick(["explorer", "title", "palette"]); return [...(via === "explorer" ? [] : ensure(st, d, p)), { dev: d, op: "rename", path: p, newName: name("ro"), via }]; },
+		renameOpen: (st, d) => { const o = peer(d); const p = recentPath(st, o) ?? recentPath(st, d); if (!p || isFolderNote(p) || !clean(p)) return null; const via = pick(["explorer", "title", "palette"]); return [...(via === "explorer" ? [] : ensure(st, d, p)), { dev: d, op: "rename", path: p, newName: name("ro"), via }]; },
 		move: (st, d) => {
 			const isF = r() < 0.2;
 			const src = isF ? pick(dirs().filter((x) => [...w.model.keys()].some((k) => k.startsWith(`${x}/`)))) : pick(notes());
@@ -132,7 +140,7 @@ function planner(w) {
 			const via = to === "" ? pick(["menu", "palette"]) : pick(["drag", "drag", "menu", "palette"]);
 			return [...(via === "palette" && !isF ? ensure(st, d, src) : []), { dev: d, op: "move", path: src, to, via: via === "palette" && isF ? "menu" : via }];
 		},
-		moveOpen: (st, d) => { const o = d === "a" ? "b" : "a"; const p = recentPath(st, o); if (!p || isFolderNote(p) || !clean(p)) return null; const to = pick(dirs().filter((x) => x !== dirOf(p) && !w.model.has(`${x}/${p.split("/").pop()}`) && !p.endsWith(`/${x.split("/").pop()}.md`))); if (to === undefined) return null; return [{ dev: d, op: "move", path: p, to, via: "drag" }]; },
+		moveOpen: (st, d) => { const o = peer(d); const p = recentPath(st, o); if (!p || isFolderNote(p) || !clean(p)) return null; const to = pick(dirs().filter((x) => x !== dirOf(p) && !w.model.has(`${x}/${p.split("/").pop()}`) && !p.endsWith(`/${x.split("/").pop()}.md`))); if (to === undefined) return null; return [{ dev: d, op: "move", path: p, to, via: "drag" }]; },
 		create: (st, d) => { const dir = r() < 0.4 ? "" : pick(dirs()); const n = name("nn"); return [{ dev: d, op: "create", dir, name: n, via: dir ? "menu" : "palette" }, { dev: d, op: "type", path: dir ? `${dir}/${n}.md` : `${n}.md`, text: `body of ${n}\n${token()}` }]; },
 		mkdir: (st, d) => { const parent = r() < 0.5 ? "" : pick(dirs()); return [{ dev: d, op: "mkdir", parent, name: name("nd") }]; },
 		delete: (st, d) => { if (notes().length < 25) return null; if (r() < 0.15) { const f = pick(dirs().filter((x) => [...w.model.keys()].every((k) => !k.startsWith(`${x}/`) || clean(k)))); if (!f || f.split("/").length > 1) return null; return [{ dev: d, op: "delete", path: f, via: "menu" }]; } const p = pick(notes().filter((x) => clean(x) && !isFolderNote(x))); return r() < 0.5 ? [{ dev: d, op: "delete", path: p, via: "menu" }] : [...ensure(st, d, p), { dev: d, op: "delete", path: p, via: "palette" }]; },
@@ -165,16 +173,16 @@ function planner(w) {
 				{ dev: d, op: "restart", how: "quit" }];
 		},
 		netSame: (st, d) => {
-			const o = d === "a" ? "b" : "a", p = pick(notes().filter(clean)); if (!p) return null;
+			const o = peer(d), p = pick(notes().filter(clean)); if (!p) return null;
 			return [...ensure(st, d, p), ...ensure(st, o, p), { dev: d, op: "net", up: false },
 				{ dev: d, op: "type", path: p, text: token(), how: "par" },
 				{ dev: o, op: "type", path: p, text: token(), how: "par" }, { dev: d, op: "net", up: true }];
 		},
 		// network loss on one device while both edit, then back
-		netCycle: (st, d) => { const o = d === "a" ? "b" : "a"; const cand = notes().filter(clean); const p = pick(cand); const q = pick(cand.filter((x) => x !== p)); return [[{ dev: d, op: "net", up: false }], ...[...ensure(st, d, p), { dev: d, op: "type", path: p, text: token() }].map((x) => [x]), ...[...ensure(st, o, q), { dev: o, op: "type", path: q, text: token() }].map((x) => [x]), [{ dev: d, op: "net", up: true }]]; },
-		netRename: (st, d) => { const o = d === "a" ? "b" : "a"; const p = pick(notes().filter((x) => clean(x) && !isFolderNote(x))); return [[{ dev: d, op: "net", up: false }], ...ensure(st, d, p).map((x) => [x]), [{ dev: d, op: "type", path: p, text: token(), how: "must" }], [{ dev: o, op: "rename", path: p, newName: name("nr"), via: "explorer" }], [{ dev: d, op: "net", up: true }]]; },
-		netDelete: (st, d) => { if (notes().length < 25) return null; const o = d === "a" ? "b" : "a"; const p = pick(notes().filter((x) => clean(x) && !isFolderNote(x))); return [[{ dev: d, op: "net", up: false }], ...ensure(st, d, p).map((x) => [x]), [{ dev: d, op: "type", path: p, text: token() }], [{ dev: o, op: "delete", path: p, via: "menu", expectRestore: true }], [{ dev: d, op: "net", up: true }]]; },
-		netMove: (st, d) => { const o = d === "a" ? "b" : "a"; const p = pick(notes().filter((x) => clean(x) && !isFolderNote(x))); const to = pick(dirs().filter((x) => x !== dirOf(p) && !w.model.has(`${x}/${p.split("/").pop()}`) && !p.endsWith(`/${x.split("/").pop()}.md`))); if (to === undefined) return null; return [[{ dev: d, op: "net", up: false }], ...ensure(st, d, p).map((x) => [x]), [{ dev: d, op: "type", path: p, text: token() }], [{ dev: o, op: "move", path: p, to, via: "drag" }], [{ dev: d, op: "net", up: true }]]; },
+		netCycle: (st, d) => { const o = peer(d); const cand = notes().filter(clean); const p = pick(cand); const q = pick(cand.filter((x) => x !== p)); return [[{ dev: d, op: "net", up: false }], ...[...ensure(st, d, p), { dev: d, op: "type", path: p, text: token() }].map((x) => [x]), ...[...ensure(st, o, q), { dev: o, op: "type", path: q, text: token() }].map((x) => [x]), [{ dev: d, op: "net", up: true }]]; },
+		netRename: (st, d) => { const o = peer(d); const p = pick(notes().filter((x) => clean(x) && !isFolderNote(x))); return [[{ dev: d, op: "net", up: false }], ...ensure(st, d, p).map((x) => [x]), [{ dev: d, op: "type", path: p, text: token(), how: "must" }], [{ dev: o, op: "rename", path: p, newName: name("nr"), via: "explorer" }], [{ dev: d, op: "net", up: true }]]; },
+		netDelete: (st, d) => { if (notes().length < 25) return null; const o = peer(d); const p = pick(notes().filter((x) => clean(x) && !isFolderNote(x))); return [[{ dev: d, op: "net", up: false }], ...ensure(st, d, p).map((x) => [x]), [{ dev: d, op: "type", path: p, text: token() }], [{ dev: o, op: "delete", path: p, via: "menu", expectRestore: true }], [{ dev: d, op: "net", up: true }]]; },
+		netMove: (st, d) => { const o = peer(d); const p = pick(notes().filter((x) => clean(x) && !isFolderNote(x))); const to = pick(dirs().filter((x) => x !== dirOf(p) && !w.model.has(`${x}/${p.split("/").pop()}`) && !p.endsWith(`/${x.split("/").pop()}.md`))); if (to === undefined) return null; return [[{ dev: d, op: "net", up: false }], ...ensure(st, d, p).map((x) => [x]), [{ dev: d, op: "type", path: p, text: token() }], [{ dev: o, op: "move", path: p, to, via: "drag" }], [{ dev: d, op: "net", up: true }]]; },
 		extAppend: (st, d) => { const p = pick(notes().filter(clean)); return [{ dev: d, op: "external", kind: "append", path: p, text: token() }]; },
 		extAppendDirty: (st, d) => { const p = recentPath(st, d); if (!p || !clean(p)) return null; return [{ dev: d, op: "type", path: p, text: token(), delay: 0, gap: 50 }, { dev: d, op: "external", kind: "append", path: p, text: token(), expectOverlap: true }]; },
 		extPrepend: (st, d) => { const p = pick(notes().filter(clean)); return [{ dev: d, op: "external", kind: "prepend", path: p, text: `ext line ${w.n++}` }]; },
@@ -186,12 +194,12 @@ function planner(w) {
 		extCreate: (st, d) => { const dir = r() < 0.5 ? "" : pick(dirs()); return [{ dev: d, op: "external", kind: "create", path: dir ? `${dir}/${name("xc")}.md` : `${name("xc")}.md`, seed: w.n++, size: pick([300, 5000]) }]; },
 	};
 	return async function next(profile) {
-		const st = { a: await w.devs.a.leaves(), b: await w.devs.b.leaves() };
+		const st = Object.fromEntries(await Promise.all(Object.entries(w.devs).map(async ([k, dev]) => [k, await dev.leaves()])));
 		const weights = Object.entries(PROFILES[profile]);
 		for (let tries = 0; tries < 30; tries++) {
 			let x = r() * weights.reduce((s, [, v]) => s + v, 0);
 			const op = weights.find(([, v]) => (x -= v) < 0)[0];
-			const d = r() < 0.5 ? "a" : "b";
+			const d = pick(DEVICE_KEYS);
 			actor = d;
 			const g = gen[op](st, d);
 			if (!g) continue;
@@ -207,7 +215,7 @@ function planner(w) {
 async function runAction(w, a) {
 	const d = w.devs[a.dev];
 	const leaves = await d.leaves().catch(() => []);
-	const other = await w.devs[a.dev === "a" ? "b" : "a"].leaves().catch(() => []);
+	const other = (await Promise.all(Object.entries(w.devs).filter(([k]) => k !== a.dev).map(([, peer]) => peer.leaves().catch(() => [])))).flat();
 	const target = a.path;
 	const ctx = [leaves.some((l) => l.dirty) ? "dirty-self" : null, target && leaves.some((l) => l.path === target) ? "open-self" : null, target && other.some((l) => l.path === target) ? "open-peer" : null, target && other.some((l) => l.dirty && l.path === target) ? "dirty-peer" : null].filter(Boolean);
 	w.cover(`${a.op}${a.via ? `.${a.via}` : ""}`);
@@ -228,7 +236,8 @@ async function main() {
 			try { origDir = await setupFresh(build, relay); break; } catch (e) { log(`setup attempt ${attempt} failed: ${String(e.message).slice(0, 200)}`); if (attempt >= 3) throw e; }
 		}
 	} else origDir = join(homedir(), "yaos-bench", "originals", `fo-g${VSEED}`);
-	const devs = { a: await new Dev(`${LABEL}-a`).connect(), b: await new Dev(`${LABEL}-b`).connect() };
+	const devs = {};
+	for (const k of DEVICE_KEYS) devs[k] = await new Dev(`${LABEL}-${k}`).connect();
 	for (const [k, d] of Object.entries(devs)) {
 		const running = await d.ev(`document.title.match(/Obsidian v?([0-9.]+)/)?.[1] ?? null`);
 		if (running !== ASAR) throw new HarnessError(`${k}: asked for Obsidian ${ASAR}, running ${running}`);
@@ -239,7 +248,7 @@ async function main() {
 	// Fresh sessions stay fresh. A preparatory graceful quit would hide the native SecretStorage commit gap.
 	writeFileSync(join(OUT, "setup-lifecycle.json"), JSON.stringify({ warmSetupQuit: false, firstSession: !flag("--reuse") }, null, 2));
 	// The start state: every device holds the originals and reads synced.
-	for (const k of ["a", "b"]) {
+	for (const k of DEVICE_KEYS) {
 		const end = Date.now() + 180_000;
 		while (diffNotes(origDir, devs[k].vault).length && Date.now() < end) await sleep(500);
 		if (diffNotes(origDir, devs[k].vault).length) { log(`start: ${k} does not hold the originals: ${diffNotes(origDir, devs[k].vault).slice(0, 5)}`); process.exit(3); }
@@ -248,7 +257,7 @@ async function main() {
 	// A note open on each device, so the tracer can be installed from the first action (setup, as the other experiments do).
 	const smallest = [...orig].filter(([x]) => !isFolderNote(x)).sort((x, y) => x[1].length - y[1].length)[0][0];
 	for (const d of Object.values(devs)) { if (!(await d.leaves()).some((l) => l.type === "markdown")) await d.clickRow(rowOf(smallest)); await sleep(1500); await d.ensureTracer(traceSrc); }
-	const result = { label: LABEL, seed: SEED, profile: PROFILE, obsidianVersion: ASAR, vaultSeed: VSEED, steps: 0, groups: [], violations: w.violations, harnessError: null };
+	const result = { devices: DEVICE_COUNT, label: LABEL, seed: SEED, profile: PROFILE, obsidianVersion: ASAR, vaultSeed: VSEED, steps: 0, groups: [], violations: w.violations, harnessError: null };
 	const next = planner(w);
 	const groups = [];
 	try {
@@ -265,7 +274,7 @@ async function main() {
 				if (step.some((a) => ["reload", "restart", "net"].includes(a.op))) slow = true;
 				const gap = Math.max(0, ...step.map((a) => a.gap ?? 0));
 				if (gap) await sleep(gap);
-				for (const k of ["a", "b"]) await transientCheck(w, k, { disk: devs[k].disk(), leaves: await devs[k].leaves().catch(() => null) });
+				for (const k of DEVICE_KEYS) await transientCheck(w, k, { disk: devs[k].disk(), leaves: await devs[k].leaves().catch(() => null) });
 				if (w.violations.length) break;
 			}
 			if (!w.violations.length) await settle(w, { timeoutMs: slow ? 300_000 : 120_000 });
@@ -279,13 +288,13 @@ async function main() {
 		w.violate({ kind: "harness-error", message: result.harnessError.message });
 	}
 	// Bring every device's network back and settle before judging the end state.
-	for (const k of ["a", "b"]) rmSync(devs[k].blockFile, { force: true });
+	for (const k of DEVICE_KEYS) rmSync(devs[k].blockFile, { force: true });
 	// The risky moments actually exercised: the tracer's file loads with a workspace event in the gap, per device.
 	const traceStats = {};
 	for (const [k, d] of Object.entries(devs)) { const ev = await d.traceEvents(); const t = checkTrace(ev, () => undefined); traceStats[k] = { events: ev.length, loads: t.loads, loadGaps: t.gaps, openDocInGap: t.gapOpens, attaches: t.attaches, wsLayoutChange: ev.filter((e) => e.kind === "ws.layout-change").length, wsFileOpen: ev.filter((e) => e.kind === "ws.file-open").length, adapterRename: ev.filter((e) => e.kind === "adapter.rename" || e.kind === "vault.rename").length }; }
 	result.coverage = w.cov;
 	result.nativeFocus = Object.fromEntries(Object.entries(devs).map(([key, d]) => [key, { checks: d.nativeFocusChecks ?? 0, switches: d.nativeFocusSwitches ?? 0, editModeSwitches: d.editModeSwitches ?? 0 }]));
-	result.misclicks = { a: devs.a.misclicks ?? 0, b: devs.b.misclicks ?? 0 };
+	result.misclicks = Object.fromEntries(Object.entries(devs).map(([key, d]) => [key, d.misclicks ?? 0]));
 	result.trace = traceStats;
 	result.violations = w.violations;
 	writeFileSync(join(OUT, "groups.json"), JSON.stringify(groups, null, 1));
