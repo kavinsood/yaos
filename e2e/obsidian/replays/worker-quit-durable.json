@@ -17,7 +17,8 @@
           "path": "buffer/relay/training version.md",
           "text": " zq0prefix",
           "delay": 0,
-          "gap": 250
+          "gap": 250,
+          "awaitBound": true
         }
       ],
       [
@@ -50,7 +51,8 @@
           "path": "buffer/relay/training version.md",
           "text": " zq1prefix",
           "delay": 0,
-          "gap": 250
+          "gap": 250,
+          "awaitBound": true
         }
       ],
       [
@@ -83,7 +85,8 @@
           "path": "buffer/relay/training version.md",
           "text": " zq2prefix",
           "delay": 0,
-          "gap": 250
+          "gap": 250,
+          "awaitBound": true
         }
       ],
       [
@@ -116,7 +119,8 @@
           "path": "buffer/relay/training version.md",
           "text": " zq3prefix",
           "delay": 0,
-          "gap": 250
+          "gap": 250,
+          "awaitBound": true
         }
       ],
       [
@@ -149,7 +153,8 @@
           "path": "buffer/relay/training version.md",
           "text": " zq4prefix",
           "delay": 0,
-          "gap": 250
+          "gap": 250,
+          "awaitBound": true
         }
       ],
       [
@@ -182,7 +187,8 @@
           "path": "buffer/relay/training version.md",
           "text": " zq5prefix",
           "delay": 0,
-          "gap": 250
+          "gap": 250,
+          "awaitBound": true
         }
       ],
       [

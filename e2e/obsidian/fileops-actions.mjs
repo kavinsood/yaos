@@ -72,6 +72,13 @@ async function onPath(d, path) {
 async function typeText(w, d, a) {
 	await d.front();
 	await onPath(d, a.path);
+	if (a.awaitBound) await waitFor(() => d.ev(`(() => {
+		const r = app.plugins.plugins.yaos?.controller?.runtime;
+		if (!r?.engine.isReady) return false;
+		const v = app.workspace.getMostRecentLeaf()?.view;
+		const s = [...r.bindings.slots.values()].find(s => s.view.view === v);
+		return s?.state === "bound" && !s.client.pending;
+	})()`), { timeoutMs: 30_000, what: "active editor bound before the next worker-fault window" });
 	await focusEditor(d);
 	await d.o.press("End", d.o.MOD);
 	if (d.relaunchReadyAt !== undefined) {
