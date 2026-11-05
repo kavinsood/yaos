@@ -1088,3 +1088,91 @@ head, but later serial cases can load newer committed harness files; a queue
 head alone must not be claimed as the exact source of every later case.
 All referenced harness revisions remain in the private repo. The product's
 source and bundle remain the same pinned `93f7ea75` throughout these proofs.
+
+
+## 2026-11-05 11:17 IST — trace fidelity, plugin workflows, and soak backup corrections
+
+The three corrected-isolation mutation controls completed with actual original-
+build disk corruption: loads 50/56/48, load gaps 13/15/18, bad opens 13/15/18,
+287/476/357 problems. The subsequent updated-tracer control also caught actual
+disk changes (50 loads, two measured gaps/two bad opens, 271 problems).
+`linux-three-peers-mutation-timing-20261105.tar` is uploaded and its GitHub
+stored SHA256 was independently checked against the local 182,661,120-byte tar.
+
+The native timer probe initially looked for wrapped `save()` calls. Obsidian
+binds that callback in its constructor, before instrumentation, so those calls
+were invisible to a later wrapper. Actual intercepted save reads and their
+`vault.modify`/adapter writes show 2,003 ms to the first write during continuous
+typing and 617 ms to the new file's write after switching. The corrected checker
+requires paired matching read/write observations. The fresh repeated Templater
+case measured 2,003/600 ms with **162 actual native input transactions**.
+
+`504f9be1` + `1b62b9e7` correct only SimWorkspace: later edits do not reset the
+pending timer, and manual/unload saves or reloads do not cancel it. A committed
+measured fixture backs two virtual-clock tests; all nineteen workspace contract
+tests passed. Strict type/lint/deps/clock/build checks passed in
+`native-fidelity-prefilter-20261105-v2`. Rebuilt `builds/native-fidelity` records
+source `98435d95` but its main.js is **byte-identical** to product `93f7ea75`:
+`9bad587c5fabc116fbe87748399d7fd158f422ebc1b69fdafe67e10f22482364`.
+No production behavior changed. A new oracle-only dev dependency later also
+rebuilt/smoked to exactly these bytes (`compressed-oracle-check-20261105`).
+
+The tracer now observes `EditorView.update()` and `setState()`; wrapping the
+pre-bound dispatch function also missed native typing. Calibration on the
+corrupting build still failed, and each new plugin timing case requires >=100
+observed input transactions. The editing runner now streams complete traces
+outside the renderer instead of relying on its 20,000-event ring. Native input
+requires both document focus and Electron native-window focus; a recorded X11
+active-window PID matches the actual focused app, with the other app unfocused
+(`evidence/native-window-focus-20261105.json`).
+
+Completed plugin compatibility results: all five individual extras on 1.14.5 in
+`plugin-native-proof-20261105-v2/plugin-matrix`, plus the combined all-five case
+in `plugin-native-proof-20261105-v3/1.14.5`: six cases, zero violations. The
+combined setup originally hit Excalidraw's informational welcome modal; its
+Close button was below the viewport. Setup now scrolls, hit-tests and actually
+clicks that exact known Close button. It does not dismiss arbitrary warnings.
+
+`plugin-native-proof-20261105-v4/1145-plugin-workflows/result.json` **passed**:
+literal Templater replacement, deterministic Linter cleanup, a visible Dataview
+list of exactly the two predetermined files and a clicked result, then an
+Omnisearch selection and real edit, all checked against known expected bytes
+and peer editors. The predecessor's Dataview timeout counted four DOM list
+items: two in the hidden Live Preview and two in the visible reading-mode
+preview. The screenshot/visibility records prove the actual UI showed two;
+the selector was corrected without changing the data oracle.
+
+The following Excalidraw case stopped before any drawing text input because
+startup converted the empty fixture to compressed-json. An independent upstream
+`lz-string@1.5.0` decoder is a pinned dev dependency, not a plugin API used as an
+oracle. Both captured scenes decode to exactly zero elements; all fifty other
+files are unchanged on both peers. A recorded compressed fixture and ten oracle
+tests include rejection of lost text, duplicate elements, unrelated content,
+invalid packed data and duplicate scene fences. The actual drawing edit is
+still unproven. Current `yaos-plugin-native-proof-v5` runs that compressed
+1.14.5 drawing case, then all six 1.15.0 compatibility cases and its actual
+command/drawing workflows. Earlier source/results remain preserved as failed
+harness attempts; retained compatibility passes are checked explicitly.
+
+The staged soak's backup had omitted profiles/vaults before pruning. It now
+checks raw post-shutdown SHA256 against the already-settled model, archives full
+vaults/profiles/XDG/device metadata and the exact session recovery key, and
+verifies GitHub's stored digest/size for both archive and checksum before any
+pruning or relay deletion. Exp-fileops records the exact vault name so setup
+retries cannot select the wrong recovery key. GitHub auth is read once on the
+ordinary desktop bus and kept only in supervisor memory/GH child environments;
+Native experiment environments omit those tokens and the GitHub bus variable.
+An actual isolated-bus auth + private-repo + stored-digest read check passed in
+`evidence/soak-github-auth-digest-20261105.json`. **Full archive/cleanup/pruning
+validation has not run yet.** On Linux, capture YAOS_GITHUB_DBUS_ADDRESS before
+sourcing display.env and pass it into the detached soak supervisor.
+
+Current broad successors are full prefilters / switch / edit / fileops **v9**.
+They deliberately wait for `results/native-prerequisites-20261105/status exit 0`,
+which has NOT been created. Finish the actual native prerequisites (remaining
+plugin workflows, drawing coverage including concurrent/offline drawing edits,
+mixed-runner validation with verified full backup/pruning, and a fresh permanent
+regression gate on the final harness) before writing that gate's result. Then
+complete the full current client + slow/745 encrypted sim prefilters and both-
+version combined matrices, and only afterward qualify a 24-hour mixed run.
+No 24-hour clock has started, and no owner-week build is ready.
