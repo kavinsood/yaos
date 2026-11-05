@@ -105,7 +105,19 @@ async function typeName(d, name) {
 	await sleep(250);
 	await d.o.press("a", d.o.MOD);
 	await d.o.type(name, { delayMs: 25 });
+	await d.ev(`(() => {
+		window.__renameCommitKeys = [];
+		if (!window.__renameCommitListener) {
+			window.__renameCommitListener = true;
+			for (const type of ['keydown', 'keyup']) window.addEventListener(type, e => {
+				if (e.key !== 'Enter') return;
+				const record = {type,key:e.key,composing:e.isComposing,ctrl:e.ctrlKey,alt:e.altKey,shift:e.shiftKey,target:e.target.className,editable:e.target.isContentEditable};
+				window.__renameCommitKeys.push(record);window.__yt?.rec('input.rename-key',record);
+			},true);
+		}
+	})()`);
 	await d.o.press("Enter");
+	await d.ev(`window.__yt?.rec('input.rename-after-enter',{active:document.activeElement?.className,editable:document.activeElement?.isContentEditable,text:document.activeElement?.isContentEditable?document.activeElement.textContent:null})`);
 }
 
 async function rename(w, d, a) {
