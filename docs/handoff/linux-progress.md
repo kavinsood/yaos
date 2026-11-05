@@ -1805,3 +1805,10 @@ bytes, verified GitHub SHA256
 `1fd05afb003af6747ddc10afcc7f8280948afabb1561acb2cce0938336fe7c60`.
 The old v4 failed/blocked services were killed without rewriting historical
 statuses. No actual Obsidian test is running concurrently with prefilters.
+
+
+At 00:54 IST, v5 full client tests passed: all 214 files, exit 0, 636.9 seconds,
+including the new one-action hostile-generator regression. The other five early
+prefilter tasks also passed. The complete 62-unit sweep restarted with the
+corrected generator, still jobs=1 and full default seed counts. The 745 encrypted
+runs and broad real-app matrices remain waiting. Candidate bytes are unchanged.
