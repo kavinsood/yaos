@@ -12,7 +12,7 @@ export function snapshotHarness(out){
  const walk=(dir,prefix='')=>{for(const entry of readdirSync(dir,{withFileTypes:true})){
   const rel=prefix+entry.name,path=join(dir,entry.name);
   if(entry.isDirectory())walk(path,rel+'/');
-  else if(/\.(?:mjs|js|json|sh)$/.test(entry.name)){
+  else if(/\.(?:mjs|js|json|sh|md|css|ts)$/.test(entry.name)){
    const bytes=readFileSync(path),target=join(destination,'harness',rel);mkdirSync(dirname(target),{recursive:true});writeFileSync(target,bytes);
    files[rel]=createHash('sha256').update(bytes).digest('hex');
   }
