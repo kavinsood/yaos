@@ -1,0 +1,175 @@
+[
+  {
+    "op": "rename-open-peer",
+    "steps": [
+      [
+        {
+          "dev": "a",
+          "op": "open",
+          "path": "buffer/relay/training version.md",
+          "via": "explorer"
+        }
+      ],
+      [
+        {
+          "dev": "b",
+          "op": "open",
+          "path": "buffer/relay/training version.md",
+          "via": "explorer"
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "rename",
+          "path": "buffer/relay/training version.md",
+          "newName": "peer rename proof",
+          "via": "explorer"
+        }
+      ]
+    ]
+  },
+  {
+    "op": "type-after-peer-rename",
+    "steps": [
+      [
+        {
+          "dev": "b",
+          "op": "type",
+          "path": "buffer/relay/peer rename proof.md",
+          "text": " zq-peer-rename",
+          "delay": 0
+        }
+      ]
+    ]
+  },
+  {
+    "op": "rename-folder-note-open-peer",
+    "steps": [
+      [
+        {
+          "dev": "a",
+          "op": "open",
+          "path": "replica (skill)/replica (skill).md",
+          "via": "explorer"
+        }
+      ],
+      [
+        {
+          "dev": "b",
+          "op": "open",
+          "path": "replica (skill)/replica (skill).md",
+          "via": "explorer"
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "rename",
+          "path": "replica (skill)",
+          "newName": "replica renamed proof",
+          "via": "explorer"
+        }
+      ]
+    ]
+  },
+  {
+    "op": "type-after-folder-note-rename",
+    "steps": [
+      [
+        {
+          "dev": "b",
+          "op": "type",
+          "path": "replica renamed proof/replica renamed proof.md",
+          "text": " zq-folder-rename",
+          "delay": 0
+        }
+      ]
+    ]
+  },
+  {
+    "op": "rename-big-open-peer",
+    "steps": [
+      [
+        {
+          "dev": "a",
+          "op": "open",
+          "path": "skill's tool/paper & state search.md",
+          "via": "explorer"
+        }
+      ],
+      [
+        {
+          "dev": "b",
+          "op": "open",
+          "path": "skill's tool/paper & state search.md",
+          "via": "explorer"
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "rename",
+          "path": "skill's tool/paper & state search.md",
+          "newName": "big rename proof",
+          "via": "explorer"
+        }
+      ]
+    ]
+  },
+  {
+    "op": "edit-big-after-rename",
+    "steps": [
+      [
+        {
+          "dev": "b",
+          "op": "type",
+          "path": "skill's tool/big rename proof.md",
+          "text": " zq-big-rename",
+          "delay": 0
+        }
+      ]
+    ]
+  },
+  {
+    "op": "move-big-open-peer",
+    "steps": [
+      [
+        {
+          "dev": "a",
+          "op": "move",
+          "path": "skill's tool/big rename proof.md",
+          "to": "buffer/relay",
+          "via": "palette"
+        }
+      ]
+    ]
+  },
+  {
+    "op": "edit-big-after-move",
+    "steps": [
+      [
+        {
+          "dev": "b",
+          "op": "type",
+          "path": "buffer/relay/big rename proof.md",
+          "text": " zq-big-move",
+          "delay": 0
+        }
+      ]
+    ]
+  },
+  {
+    "op": "delete-big-open-peer",
+    "steps": [
+      [
+        {
+          "dev": "a",
+          "op": "delete",
+          "path": "buffer/relay/big rename proof.md",
+          "via": "menu"
+        }
+      ]
+    ]
+  }
+]
