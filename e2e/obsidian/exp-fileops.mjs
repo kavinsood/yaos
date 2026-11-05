@@ -18,6 +18,7 @@ import { join } from "node:path";
 import { createVault, down, pair, up } from "./bench.mjs";
 import { writeVault } from "./gen-vault.mjs";
 import { diffNotes, readNotes } from "./restore.mjs";
+import {freezeDevices} from "./freeze.mjs";
 import { checkTrace } from "./trace-check.mjs";
 import { Dev, World, dirOf, isFolderNote, rngOf, rowOf, saveEvidence, settle, sleep, transientCheck } from "./fileops.mjs";
 import { HarnessError, OPS } from "./fileops-actions.mjs";
@@ -306,6 +307,10 @@ async function main() {
 	writeFileSync(join(OUT, "replay.json"), JSON.stringify(groups, null, 1));
 	log(`done: ${result.steps} groups, ${w.actions.length} actions, ${w.violations.length} violations ${JSON.stringify(w.violations.map((v) => v.kind))}`);
 	for (const d of Object.values(devs)) d.o.close();
+	if (w.violations.length && process.platform === "linux") {
+		try { freezeDevices(Object.values(devs).map(d => d.name), join(OUT, "frozen-processes.json")); }
+		catch (error) { writeFileSync(join(OUT, "freeze-error.json"), JSON.stringify({error:String(error)})); }
+	}
 	process.exit(w.violations.length ? 1 : 0);
 }
 await main();

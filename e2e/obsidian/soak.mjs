@@ -11,6 +11,7 @@ import { ROOT, device, down } from "./bench.mjs";
 import { EXTRA_PLUGINS } from "./plugin-matrix.mjs";
 import { sleep } from "./ui.mjs";
 import { readNotes } from "./restore.mjs";
+import {freezeDevices} from './freeze.mjs';
 const arg = (key, fallback) => { const i = process.argv.indexOf(key); return i < 0 ? fallback : process.argv[i + 1]; };
 const build = resolve(arg("--build", "")), relay = arg("--relay"), out = resolve(arg("--out", ""));
 const validation = process.argv.includes("--validation"), hours = Number(arg("--hours", "24"));
@@ -47,7 +48,7 @@ mkdirSync(out, { recursive: true });
 writeFileSync(join(out, "preflight.json"), JSON.stringify(preflight ?? { validation: true }, null, 2));
 const save = () => writeFileSync(join(out, "summary.json"), JSON.stringify(state, null, 2));
 const release = arg("--backup-release", "linux-bench-progress-2026-11-05");
-let githubToken, releaseId;
+let githubToken, releaseId, activeDevices=[];
 function github(args) {
  return execFileSync("gh", args, { encoding: "utf8", maxBuffer: 16 << 20,
   env: { ...process.env, GH_TOKEN: githubToken, DBUS_SESSION_BUS_ADDRESS: process.env.YAOS_GITHUB_DBUS_ADDRESS ?? process.env.DBUS_SESSION_BUS_ADDRESS } });
@@ -119,6 +120,7 @@ try {
   const name = `${label}-${config.version.replaceAll(".", "")}-${config.name}-d${config.devices}-s${seed}`;
   const dir = join(out, `s${seed}-${config.version}-${config.name}-d${config.devices}`);
   const deviceKeys = ["a", "b", "c"].slice(0, config.devices);
+  activeDevices=deviceKeys.map(key=>`${name}-${key}`);
   while (loadavg()[0] >= 7.5) { state.status = "waiting for load <7.5"; save(); await sleep(30_000); }
   assert.equal(sha(join(build, "main.js")), buildHash, "tested build changed mid-clock");
   assert.equal(execFileSync("git", ["rev-parse", "HEAD:e2e/obsidian"], { encoding: "utf8" }).trim(), harnessTree, "harness changed mid-clock");
@@ -181,6 +183,7 @@ try {
 } catch (e) {
  state.status = "failed"; state.qualifies24h = false; state.clockResetRequired = true;
  state.error = String(e?.stack ?? e); save(); console.error(state.error); process.exitCode = 1;
+ if(process.platform==='linux'&&activeDevices.length){try{freezeDevices(activeDevices,join(out,'frozen-failure-processes.json'))}catch(error){writeFileSync(join(out,'freeze-error.json'),JSON.stringify({error:String(error)}))}}
  // Failed devices and raw captures remain intact. Stop them explicitly before stopping the systemd service.
  if (process.env.INVOCATION_ID) for (;;) await sleep(60_000);
 }

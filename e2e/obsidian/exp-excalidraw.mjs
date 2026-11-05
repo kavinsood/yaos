@@ -10,6 +10,7 @@ import {writeVault} from './gen-vault.mjs';
 import {readNotes} from './restore.mjs';
 import {Dev,waitFor} from './fileops.mjs';
 import {saveIndexedDB} from './indexeddb.mjs';
+import {freezeDevices} from './freeze.mjs';
 const arg=(k,d)=>{const i=process.argv.indexOf(k);return i<0?d:process.argv[i+1]};
 const label=arg('--label'),out=arg('--out'),build=arg('--build'),relay=arg('--relay'),version=arg('--asar','1.14.5');
 const concurrent=process.argv.includes('--concurrent');
@@ -114,5 +115,6 @@ finally{
  for(const[k,d]of Object.entries(devs)){await d.shot(join(out,'screenshot-'+k+'.png'));writeFileSync(join(out,'drawing-'+k+'.md'),d.disk().get(path)??'');writeFileSync(join(out,'disk-'+k+'.json'),JSON.stringify([...d.disk()]));writeFileSync(join(out,'trace-'+k+'.json'),JSON.stringify(await d.traceEvents()));if(result.status==='failed')await saveIndexedDB(d.o.c,join(out,'indexeddb-'+k+'.json'));d.o.close()}
  writeFileSync(join(out,'result.json'),JSON.stringify(result,null,2));
  if(result.status==='passed'){await down(label+'-a');await down(label+'-b')}
+ else if(process.platform==='linux'&&Object.keys(devs).length){try{freezeDevices(Object.values(devs).map(d=>d.name),join(out,'frozen-processes.json'))}catch(error){writeFileSync(join(out,'freeze-error.json'),JSON.stringify({error:String(error)}))}}
 }
 console.log(JSON.stringify(result,null,2));
