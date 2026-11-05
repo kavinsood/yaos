@@ -357,7 +357,7 @@ export async function waitStatus(o, pred, timeoutMs = 60_000) {
 async function main() {
 	const [cmd, name, name2] = process.argv.slice(2);
 	const arg = (n, d) => { const i = process.argv.indexOf(n); return i >= 0 ? process.argv[i + 1] : d; };
-	if (cmd === "up") await up(name, { port: Number(arg("--port")), from: arg("--from"), empty: process.argv.includes("--empty"), build: arg("--build"), asar: arg("--asar", "1.14.5"), proxy: arg("--proxy") ? Number(arg("--proxy")) : null });
+	if (cmd === "up") await up(name, { port: Number(arg("--port")), from: arg("--from"), empty: process.argv.includes("--empty"), build: arg("--build"), asar: arg("--asar", "1.14.5"), proxy: arg("--proxy") ? Number(arg("--proxy")) : null, passwordStore: arg("--password-store", "basic") });
 	else if (cmd === "down") await down(name);
 	else if (cmd === "create-vault") console.log(JSON.stringify(await createVault(name, { relay: arg("--relay"), vaultName: arg("--vault-name", name) })));
 	else if (cmd === "pair") console.log(JSON.stringify(await pair(name, name2)));
