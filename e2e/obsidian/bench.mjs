@@ -58,7 +58,7 @@ function requireBenchKeyring() {
 	// with the desktop's default storage paths merely because its bus is private.
 	const pid = execFileSync("qdbus6", ["org.freedesktop.DBus", "/", "org.freedesktop.DBus.GetConnectionUnixProcessID", "org.kde.kwalletd6"], { encoding: "utf8" }).trim();
 	if (!/^[1-9][0-9]*$/.test(pid)) throw new Error("cannot verify the bench wallet daemon");
-	const env = Object.fromEntries(readFileSync(`/proc/${pid}/environ`, "utf8").split("\0").map(s => { const i = s.indexOf("="); return [s.slice(0, i), s.slice(i + 1)]; }));
+	const env = Object.fromEntries(readFileSync(`/proc/${pid}/environ`, "utf8").split(String.fromCharCode(0)).map(s => { const i = s.indexOf("="); return [s.slice(0, i), s.slice(i + 1)]; }));
 	for (const key of ["XDG_DATA_HOME", "XDG_CONFIG_HOME"]) if (!env[key]?.startsWith(`${ROOT}/keyrings/`)) throw new Error(`wallet daemon ${key} is not isolated under bench/keyrings`);
 }
 
@@ -155,6 +155,10 @@ export async function up(name, { port, from, empty, build, asar = "1.14.5", prox
 		info.passwordStore = await c.evaluate("window.require('electron').remote.safeStorage.getSelectedStorageBackend()");
 		const expectedStore = passwordStore === "basic" ? "basic_text" : "kwallet6";
 		if (info.passwordStore !== expectedStore) throw new Error(`${name}: expected password store ${expectedStore}, observed ${info.passwordStore}`);
+		info.xdgPaths = await c.evaluate("Object.fromEntries(['XDG_DATA_HOME','XDG_CONFIG_HOME','XDG_CACHE_HOME','XDG_RUNTIME_DIR'].map(k => [k, window.require('electron').remote.process.env[k]]))");
+		for (const [key, path] of Object.entries(info.xdgPaths)) {
+			if (typeof path !== "string" || !path.startsWith(`${ROOT}/`)) throw new Error(`${name}: ${key} escaped bench isolation`);
+		}
 	}
 	c.close();
 	if (missingPlugins.length) throw new Error(`${name}: requested plugins did not load: ${missingPlugins.join(", ")}`);
