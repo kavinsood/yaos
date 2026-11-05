@@ -1,0 +1,53 @@
+// Permanent native regression gate for the three reproduced quit/worker integrity failures.
+// npm run test:obsidian-regressions -- --build DIR --relay URL --out DIR
+//   --negative-quit DIR --negative-worker DIR --negative-uncommitted DIR [--versions 1.14.5,1.15.0]
+// Negative directories must be real failing captures accepted by each validator. Re-prove controls when the bench changes.
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { homedir, loadavg } from "node:os";
+import { join } from "node:path";
+import { down } from "./bench.mjs";
+import { sleep } from "./ui.mjs";
+const arg = (key, fallback) => { const i = process.argv.indexOf(key); return i < 0 ? fallback : process.argv[i + 1]; };
+const build = arg("--build"), relay = arg("--relay"), out = arg("--out");
+const versions = arg("--versions", "1.14.5,1.15.0").split(",");
+const label = arg("--label", `regress-${Date.now().toString(36)}`);
+const port = arg("--port", "9451"), rows = [];
+assert.ok(build && relay && out, "--build, --relay, --out are required");
+const cases = [
+ { name: "quit", replay: "rapid-quit-fast.json", negative: arg("--negative-quit"), validator: "check-relaunch.mjs", mode: "700" },
+ { name: "worker", replay: "worker-recovery.json", negative: arg("--negative-worker"), validator: "check-worker-recovery.mjs", mode: "durable" },
+ { name: "uncommitted", replay: "worker-uncommitted.json", negative: arg("--negative-uncommitted"), validator: "check-worker-recovery.mjs", mode: "uncommitted" },
+];
+for (const test of cases) assert.ok(test.negative, `--negative-${test.name} is required`);
+mkdirSync(out, { recursive: true });
+function run(file, args, log, env) {
+ const child = spawnSync(process.execPath, [new URL(file, import.meta.url).pathname, ...args], {
+  encoding: "utf8", timeout: 25 * 60_000, maxBuffer: 64 << 20, env,
+ });
+ writeFileSync(log, `${child.stdout ?? ""}\n${child.stderr ?? ""}`);
+ assert.equal(child.status, 0, `${file} failed: ${log}; bench devices preserved`);
+ return child.stdout;
+}
+for (const version of versions) for (const test of cases) {
+ while (loadavg()[0] >= 7.5) { console.log("waiting for load <7.5"); await sleep(30_000); }
+ const name = `${label}-${version.replaceAll(".", "")}-${test.name}`;
+ const dir = join(out, `${version}-${test.name}`);
+ mkdirSync(dir, { recursive: true });
+ const env = { ...process.env, OBSIDIAN_APP: join(homedir(), "yaos-bench/apps", version, "obsidian") };
+ try {
+  run("exp-fileops.mjs", ["--label", name, "--build", build, "--relay", relay, "--out", dir,
+   "--asar", version, "--port", port, "--profile", "disrupt", "--seed", "91", "--vault-seed", "1",
+   "--replay", new URL(`./replays/${test.replay}`, import.meta.url).pathname], join(dir, "gate.log"), env);
+  const proof = JSON.parse(run(test.validator, [test.negative, dir, test.mode], join(dir, "validation.log"), env));
+  rows.push({ version, case: test.name, proof, status: "passed" });
+  await down(`${name}-a`); await down(`${name}-b`);
+ } catch (e) {
+  rows.push({ version, case: test.name, status: "failed", error: String(e?.message ?? e) });
+  writeFileSync(join(out, "summary.json"), JSON.stringify(rows, null, 2));
+  throw e;
+ }
+ writeFileSync(join(out, "summary.json"), JSON.stringify(rows, null, 2));
+ console.log(`${version} ${test.name}: passed with validated risky-window coverage`);
+}
