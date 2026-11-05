@@ -7,6 +7,11 @@ import {dirname,join,resolve} from 'node:path';
 import {ROOT} from './bench.mjs';
 const arg=(key,fallback)=>{const i=process.argv.indexOf(key);return i<0?fallback:process.argv[i+1]};
 const build=resolve(arg('--build','')),out=resolve(arg('--out',''));
+const iteration=arg('--iteration','2'),date=arg('--date','20261105');
+assert.match(iteration,/^[1-9]\d*$/);assert.match(date,/^\d{8}$/);
+const drawingProof=arg('--drawing-proof'),reloadProof=arg('--reload-proof');
+assert.ok(drawingProof&&reloadProof,'explicit drawing and reload integrity proofs required');
+for(const dir of[drawingProof,reloadProof])assert.ok(resolve(dir).startsWith(ROOT+'/results/'));
 assert.ok(build.startsWith(ROOT+'/builds/')&&out.startsWith(ROOT+'/results/'),'isolated build and result paths required');
 assert.ok(!existsSync(out),'qualification output must be fresh');
 const hash=file=>createHash('sha256').update(readFileSync(file)).digest('hex');
@@ -19,7 +24,7 @@ const proofs=[];
 const json=file=>{const value=JSON.parse(readFileSync(file,'utf8'));proofs.push({path:file,sha256:hash(file)});return value};
 const versions=['1.14.5','1.15.0'];
 function phase(name){
- const dir=join(ROOT,'results',name);
+ const dir=join(ROOT,'results','post-drawing-'+name+'-'+date+'-v'+iteration);
  assert.equal(readFileSync(join(dir,'status'),'utf8').trim(),'exit 0','incomplete phase: '+name);
  assert.equal(readFileSync(join(dir,'product-source'),'utf8').trim(),source,'different candidate in '+name);
  assert.equal(readFileSync(join(dir,'build.sha256'),'utf8').trim().split(/\s+/)[0],buildHash);
@@ -31,81 +36,97 @@ function fileops(file,steps,devices=2){
  for(const t of Object.values(r.trace))assert.equal(t.openDocInGap,0);
  return r;
 }
-const draw=join(ROOT,'results/drawing-content-proof-20261105-v3');
+const reload=json(join(reloadProof,'confirmation.json'));
+assert.equal(readFileSync(join(reloadProof,'status'),'utf8').trim(),'exit 0');
+assert.equal(readFileSync(join(reloadProof,'product-source'),'utf8').trim(),source);
+assert.equal(reload.reloadIntegrityGreen,true);assert.equal(reload.buildSha256,buildHash);
+assert.equal(reload.cases,12);assert.equal(reload.nativeReloads,12);assert.equal(reload.postShutdownDeviceChecks,30);assert.equal(reload.violations,0);
+const reloadRows=json(join(reloadProof,'summary.json'));assert.equal(reloadRows.length,12);
+assert.equal(new Set(reloadRows.map(r=>r.label)).size,12);
+for(const version of versions)for(const devices of[2,3]){
+ const group=reloadRows.filter(r=>r.version===version&&r.devices===devices);assert.equal(group.length,3);
+ for(const r of group){assert.equal(r.groups,2);assert.equal(r.completedCheckpoints,1);assert.equal(r.fullInputSurvives,true);assert.equal(r.violations,0)}
+}
+const draw=resolve(drawingProof);
 assert.equal(readFileSync(join(draw,'status'),'utf8').trim(),'exit 0');
+assert.equal(readFileSync(join(draw,'product-source'),'utf8').trim(),source);
 const drawing=json(join(draw,'confirmation.json'));
 assert.equal(drawing.drawingIntegrityGreen,true);assert.equal(drawing.buildSha256,buildHash);
 assert.equal(drawing.cases,6);assert.equal(drawing.postShutdownDeviceChecks,12);assert.equal(drawing.violations,0);
-const native=phase('post-drawing-native-gate-20261105-v1');
+const native=phase('native-gate');
 const rows=json(join(native,'fast-regressions/summary.json'));
-assert.equal(rows.length,20);assert.equal(new Set(rows.map(r=>r.version+'/'+r.case)).size,20);
+assert.equal(rows.length,22);assert.equal(new Set(rows.map(r=>r.version+'/'+r.case)).size,22);
 for(const r of rows){assert.equal(r.status,'passed');assert.equal(r.proof.violations,0)}
-for(const version of versions){assert.equal(rows.filter(r=>r.version===version).length,10);fileops(join(native,'pdn1-open-'+version.replaceAll('.','')+'/result.json'),9)}
+for(const version of versions){
+ const cases=rows.filter(r=>r.version===version);assert.deepEqual(cases.map(r=>r.case).sort(),['drawing','drawing-conversion','dirty-reload','first-session','plugin','external','quit','worker','uncommitted','worker-quit-durable','worker-quit-uncommitted'].sort());
+ const proof=cases.find(r=>r.case==='dirty-reload').proof;assert.equal(proof.completedCheckpoints,1);assert.equal(proof.devices,3);assert.equal(proof.fullInputSurvives,true);
+ fileops(join(native,'pdn'+iteration+'-open-'+version.replaceAll('.','')+'/result.json'),9);
+}
 const mixed=json(join(native,'mixed-validation/summary.json'));
 assert.equal(mixed.status,'passed');assert.equal(mixed.validation,true);assert.equal(mixed.qualifies24h,false);
 assert.equal(mixed.cases.length,2);assert.deepEqual(mixed.cases.map(c=>c.devices),[2,3]);
 for(const c of mixed.cases)assert.ok(c.backup.sha256&&c.backup.bytes>0,'verified full backup is required');
-const tabs=phase('post-drawing-tab-close-20261105-v1');
+const tabs=phase('tab-close');
 for(const version of versions){
  const comparison=json(join(tabs,version+'-comparison.json'));assert.equal(comparison.violations,0);
  for(const c of comparison.comparison)assert.ok(c.yaosStuck<=c.vanillaStuck);
  for(const mode of ['vanilla','yaos']){
-  const r=json(join(tabs,'pdt1-'+version.replaceAll('.','')+'-'+mode+'/result.json'));
+  const r=json(join(tabs,'pdt'+iteration+'-'+version.replaceAll('.','')+'-'+mode+'/result.json'));
   assert.equal(r.harnessError,null);assert.deepEqual(r.violations,[]);assert.equal(r.rows.length,18);
   for(const kind of ['mod-w','x','palette'])assert.equal(r.rows.filter(row=>row.mode===kind).length,6);
  }
 }
-const safety=phase('post-drawing-safety-20261105-v1');
+const safety=phase('safety');
 for(const version of versions)for(const family of ['local-undo','binary-undo']){
- const r=json(join(safety,'pds1-'+version.replaceAll('.','')+'-'+family+'/result.json'));
+ const r=json(join(safety,'pds'+iteration+'-'+version.replaceAll('.','')+'-'+family+'/result.json'));
  assert.equal(r.status,'passed');assert.deepEqual(r.violations,[]);assert.equal(r.recoveredCopies,1);
  if(family==='local-undo'){assert.equal(r.nativePreimages,4);assert.equal(r.killedProcesses,1);assert.equal(r.blockedOverwrites,1)}
  else{assert.equal(r.peerOverwrites,3);assert.equal(r.exactRawPreimages,3);assert.equal(r.processKills,1)}
 }
-const offline=phase('post-drawing-offline-20261105-v1');
+const offline=phase('offline');
 for(const version of versions){
- const r=json(join(offline,'pdo1-'+version.replaceAll('.','')+'/confirmation.json'));
+ const r=json(join(offline,'pdo'+iteration+'-'+version.replaceAll('.','')+'/confirmation.json'));
  assert.equal(r.obsidianVersion,version);assert.equal(r.offlinePeerEdits,1);assert.ok(r.remoteConfirmedPushes>=601);assert.ok(r.observedVersionSpan>=600);assert.equal(r.violations,0);
 }
-const keys=phase('post-drawing-key-survival-20261105-v1');
+const keys=phase('key-survival');
 for(const version of versions)for(const backend of ['basic','kwallet6'])for(const seed of [1,2,3]){
- const label='pdk1-'+version.replaceAll('.','')+'-'+backend+'-'+seed;
+ const label='pdk'+iteration+'-'+version.replaceAll('.','')+'-'+backend+'-'+seed;
  fileops(join(keys,label+'/result.json'),1);
  const r=json(join(keys,label+'-validation.json'));
  assert.equal(r.obsidianVersion,version);assert.equal(r.backend,backend==='basic'?'basic_text':'kwallet6');
  assert.equal(r.firstSessionKill9,1);assert.equal(r.unsavedDurablePrefixes,1);assert.equal(r.violations,0);
  const setup=json(join(keys,label+'/setup-lifecycle.json'));assert.equal(setup.warmSetupQuit,false);
 }
-const plugins=phase('post-drawing-plugin-and-triple-20261105-v1');
+const plugins=phase('plugin-and-triple');
 for(const version of versions){
- const dir=join(plugins,'pdt3-'+version.replaceAll('.',''));
+ const dir=join(plugins,'pdt'+(Number(iteration)+2)+'-'+version.replaceAll('.',''));
  const r=fileops(join(dir,'result.json'),3,3);assert.equal(r.devices,3);
  const actions=json(join(dir,'actions.json'));
  for(const key of ['a','b','c'])assert.ok(r.nativeFocus[key].checks>0&&actions.some(a=>a.dev===key&&a.op==='type'));
- const base=join(plugins,'plugin-matrix/pdp1-workflows-'+version.replaceAll('.',''));
+ const base=join(plugins,'plugin-matrix/pdp'+iteration+'-workflows-'+version.replaceAll('.',''));
  const f=json(join(base,'result.json'));assert.equal(f.status,'passed');assert.deepEqual(f.violations,[]);assert.equal(f.commands.length,3);assert.equal(f.renderedLists,1);assert.equal(f.searchSelections,1);
  const d=json(join(base+'-drawing','result.json'));assert.equal(d.status,'passed');assert.deepEqual(d.violations,[]);assert.equal(d.drawingEdits,1);assert.equal(d.peerSceneChecks,2);
 }
 const matrix=json(join(plugins,'plugin-matrix/summary.json'));assert.equal(matrix.length,12);
 assert.equal(new Set(matrix.map(r=>r.version+'/'+r.plugins.join(','))).size,12);
 assert.ok(matrix.every(r=>r.status==='passed'&&r.violations===0));
-const filters=phase('post-drawing-full-prefilters-20261105-v1');
+const filters=phase('full-prefilters');
 for(const name of ['typecheck-client','lint','check-deps','guard-no-real-time','test-obsidian-oracle','test-client','test-sim','test-sim-suite1']){
  assert.equal(readFileSync(join(filters,name+'-status'),'utf8').trim(),'exit 0',name+' must complete');
  proofs.push({path:join(filters,name+'.log'),sha256:hash(join(filters,name+'.log'))});
 }
-const switches=phase('post-drawing-switch-matrix-20261105-v1');
+const switches=phase('switch-matrix');
 for(const version of versions)for(const [family,count]of [['small',40],['h2m',40],['stress',20],['hub3',20],['dirty',6],['dirty-h2m',6]]){
- const prefix='pdsm1-'+version.replaceAll('.','')+'-'+family+'-v';
+ const prefix='pdsm'+iteration+'-'+version.replaceAll('.','')+'-'+family+'-v';
  const dirs=readdirSync(switches,{withFileTypes:true}).filter(e=>e.isDirectory()&&e.name.startsWith(prefix));assert.equal(dirs.length,1);
  const r=json(join(switches,dirs[0].name,'summary.json'));assert.equal(r.length,count);
  assert.ok(r.every(row=>row.problems===0&&(row.openDocsInTheGap??0)===0));
  assert.ok(r.reduce((sum,row)=>sum+(row.loadsWithAnEventInTheGap??0),0)>0,'native load-gap coverage required');
 }
-const edits=phase('post-drawing-edit-matrix-20261105-v1');
+const edits=phase('edit-matrix');
 for(const version of versions){const r=json(join(edits,version,'summary.json'));assert.equal(r.length,48);assert.ok(r.every(row=>row.problems.length===0))}
-const files=phase('post-drawing-fileops-matrix-20261105-v1');
-for(const version of versions)for(const family of ['mixed','rename','move','tabs','edit','dirty','disrupt','net','external','extoverlap'])for(const seed of [1,2,3])fileops(join(files,'pdfm1-'+version.replaceAll('.','')+'-'+family+'-'+seed+'/result.json'),30);
-const result={realSuiteGreen:true,buildSha256:buildHash,productSource:source,harnessSource:git('rev-parse','HEAD'),harnessTree:git('rev-parse','HEAD:e2e/obsidian'),qualifiedAt:new Date().toISOString(),versions,proofs,counts:{drawingCases:6,permanentCases:20,tabCloses:72,keySurvivalCases:12,pluginCompatibilityCases:12,switchCases:264,editCases:96,fileOperationSessions:60},violations:0};
+const files=phase('fileops-matrix');
+for(const version of versions)for(const family of ['mixed','rename','move','tabs','edit','dirty','disrupt','net','external','extoverlap'])for(const seed of [1,2,3])fileops(join(files,'pdfm'+iteration+'-'+version.replaceAll('.','')+'-'+family+'-'+seed+'/result.json'),30);
+const result={realSuiteGreen:true,buildSha256:buildHash,productSource:source,harnessSource:git('rev-parse','HEAD'),harnessTree:git('rev-parse','HEAD:e2e/obsidian'),qualifiedAt:new Date().toISOString(),versions,iteration,date,proofs,counts:{reloadCases:12,drawingCases:6,permanentCases:22,tabCloses:72,keySurvivalCases:12,pluginCompatibilityCases:12,switchCases:264,editCases:96,fileOperationSessions:60},violations:0};
 mkdirSync(dirname(out),{recursive:true});writeFileSync(out,JSON.stringify(result,null,2));
 console.log(JSON.stringify({realSuiteGreen:true,buildSha256:buildHash,proofs:proofs.length,out}));
