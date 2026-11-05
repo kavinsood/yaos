@@ -240,7 +240,29 @@ async function replaceAll(w, d, a) {
 
 async function external(w, d, a) {
 	const abs = (p) => join(d.vault, p);
-	if (a.kind === "append") { appendFileSync(abs(a.path), a.text); w.typed(a.path, a.text, a.how ?? "must"); }
+	let overlap = false;
+	if (a.expectOverlap) {
+		const expected = w.model.get(a.path);
+		if (!expected || expected.par.size || expected.may.length) throw new HarnessError("external overlap needs an exact modeled editor branch");
+		// Observe acknowledgement, never create it through a plugin call. Dirty editor + older disk + confirmed
+		// replica is the real overlap window; a save that already completed is an ordinary outside edit instead.
+		await waitFor(() => d.ev(`(() => {
+			const r = app.plugins.plugins.yaos.controller.runtime, v = app.workspace.getMostRecentLeaf().view;
+			const s = [...r.bindings.slots.values()].find(s => s.view.view === v);
+			return s?.state === "bound" && !s.client.pending && s.doc?.mirror?.text.toString() === ${JSON.stringify(expected.text)};
+		})()`), { what: "editor branch confirmed before overlapping outside edit" });
+		const dirty = await d.ev("app.workspace.getMostRecentLeaf().view.dirty === true");
+		overlap = dirty && readFileSync(abs(a.path), "utf8") !== expected.text;
+		if (!overlap) w.cover("external.already-saved-before-overlap");
+	}
+	if (a.kind === "append") {
+		const before = readFileSync(abs(a.path), "utf8");
+		if (!acceptable(before, w.lineage.get(a.path) ?? [])) throw new HarnessError("outside append encountered an unmodeled disk version");
+		const disk = before + a.text; // predetermined by this operation; never infer expected bytes from its result
+		appendFileSync(abs(a.path), a.text);
+		if (overlap) w.expectExternalOverlap(a.path, disk);
+		else w.typed(a.path, a.text, a.how ?? "must");
+	}
 	else if (a.kind === "prepend") {
 		// An edit far from the end (another tool's change at the top): a line before the file's first line, whatever is on disk.
 		const line = `${a.text}\n`;
@@ -250,7 +272,7 @@ async function external(w, d, a) {
 		const lin = w.lineage.get(a.path);
 		for (const v of [...lin]) lin.push({ base: line + v.base, tokens: new Set(v.tokens) });
 	}
-	else if (a.kind === "overwrite") { const t = blob(a.seed, a.size); writeFileSync(abs(a.path), t); const e = w.model.get(a.path); if (a.mayKeepTyped && e.may.length) e.text = t; else w.rebase(a.path, t); }
+	else if (a.kind === "overwrite") { const t = blob(a.seed, a.size); writeFileSync(abs(a.path), t); if (overlap) w.expectExternalOverlap(a.path, t); else w.rebase(a.path, t); }
 	else if (a.kind === "delete") { rmSync(abs(a.path)); w.remove(a.path); }
 	else if (a.kind === "rename") { const to = join2(dirOf(a.path), a.newName + ".md"); renameSync(abs(a.path), abs(to)); w.rename(a.path, to, { links: false }); /* Obsidian sees a delete and a create: no link update */ }
 	else if (a.kind === "create") { const t = blob(a.seed, a.size); mkdirSync(join(d.vault, dirOf(a.path)), { recursive: true }); writeFileSync(abs(a.path), t); w.add(a.path, t); }

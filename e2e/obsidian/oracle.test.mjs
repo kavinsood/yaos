@@ -26,3 +26,33 @@ test("mandatory typing after crash uncertainty survives every allowed crash pref
 	}
 	assert.equal(finalOk(e, "original\n mandatory mandatory"), false);
 });
+
+test("an explicit external overlap requires the full editor branch and only its exact disk copy", () => {
+	const w = model();
+	w.typed("note.md", " editor", "must");
+	w.expectExternalOverlap("note.md", "original\n outside");
+	const path = "note (conflict bench 2026-11-05 1200).md";
+	w.adoptExpectedCopies(new Map([[path, "original\n outsid"]]));
+	assert.equal(w.model.has(path), false, "a truncated copy never becomes expected");
+	w.adoptExpectedCopies(new Map([[path, "original\n outside"]]));
+	assert.equal(w.model.get(path).text, "original\n outside");
+	assert.equal(finalOk(w.model.get("note.md"), "original\n editor"), true);
+	assert.equal(finalOk(w.model.get("note.md"), "original\n outside"), false, "the editor branch cannot disappear");
+	assert.equal(w.expectedCopies[0].copyPath, path);
+	const duplicate = "note (conflict bench 2026-11-05 1200 2).md";
+	w.adoptExpectedCopies(new Map([[duplicate, "original\n outside"]]));
+	assert.equal(w.model.has(duplicate), false, "duplicate copies remain violations");
+});
+
+test("expected outside conflicts never authorize another note's copy or an ordinary spurious conflict", () => {
+	const w = model();
+	const copy = "note (conflict bench 2026-11-05 1200).md";
+	w.adoptExpectedCopies(new Map([[copy, "original\n"]]));
+	assert.equal(w.model.has(copy), false);
+	w.expectExternalOverlap("note.md", "outside");
+	for (const p of ["other (conflict bench 2026-11-05 1200).md", "folder/note (conflict bench 2026-11-05 1200).md"]) {
+		w.adoptExpectedCopies(new Map([[p, "outside"]]));
+		assert.equal(w.model.has(p), false);
+	}
+	assert.equal(w.expectedCopies[0].copyPath, null, "a missing required copy cannot be silently accepted");
+});

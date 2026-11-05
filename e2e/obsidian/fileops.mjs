@@ -272,6 +272,7 @@ export class World {
 		this.cov = {};
 		this.n = 0;
 		this.trashed = []; // { path, text } deleted by a device
+		this.expectedCopies = []; // exact whole-disk branches of deliberate overlapping external edits
 		for (const [p, t] of orig) this.add(p, t);
 	}
 	cover(k, n = 1) { this.cov[k] = (this.cov[k] ?? 0) + n; }
@@ -295,6 +296,27 @@ export class World {
 		const e = this.model.get(p);
 		e.text = text; e.par = new Set(); e.may = [];
 		this.lineage.get(p).push({ base: text, tokens: new Set() });
+	}
+	/** The contract keeps the independently modeled editor branch at p and the whole external disk branch in a copy. */
+	expectExternalOverlap(path, disk) {
+		const e = this.model.get(path);
+		if (!e || e.par.size || e.may.length) throw new Error("overlap requires an exact modeled editor branch");
+		this.lineage.get(path).push({ base: disk, tokens: new Set() }); // the external writer put this at p temporarily
+		this.expectedCopies.push({ path, disk, copyPath: null });
+		this.cover("external.overlap-window");
+	}
+	/** Learn only the generated copy NAME. Its folder, original name, and every byte are predetermined. */
+	adoptExpectedCopies(disk) {
+		for (const [path, text] of disk) {
+			if (this.model.has(path)) continue;
+			const expected = this.expectedCopies.find((e) => e.copyPath === null &&
+				path.startsWith(`${e.path.slice(0, -3)} (conflict `) && path.endsWith(").md") &&
+				dirOf(path) === dirOf(e.path) && text === e.disk);
+			if (!expected) continue;
+			expected.copyPath = path;
+			this.add(path, expected.disk);
+			this.cover("external.expected-copy");
+		}
 	}
 	rename(from, to, { links = true } = {}) {
 		const moved = [...this.model.keys()].filter((p) => p === from || p.startsWith(`${from}/`));
@@ -352,6 +374,7 @@ async function observe(dev) {
 /** Transient check: nothing on disk or in an editor is something no version of the file ever was. Violations are confirmed by a re-read. */
 export async function transientCheck(w, devKey, obs) {
 	const dev = w.devs[devKey];
+	w.adoptExpectedCopies(obs.disk);
 	const bad = [];
 	for (const [p, t] of obs.disk) {
 		const lin = w.lineage.get(p);
@@ -412,6 +435,7 @@ export async function settle(w, { timeoutMs = 120_000, settleMs = 2500, pollMs =
 		for (const k of keys) { obs[k] = await observe(w.devs[k]); await transientCheck(w, k, obs[k]); }
 		if (w.violations.length) return false;
 		const diffs = keys.flatMap((k) => finalDiff(w, k, obs[k]).map((d) => ({ dev: k, ...d })));
+		for (const copy of w.expectedCopies) if (copy.copyPath === null) diffs.push({ kind: "expected-conflict-copy-missing", path: copy.path });
 		// The devices agree with each other on every open choice: the first device's text is the truth for the others.
 		const okStatus = keys.every((k) => /YAOS: synced/.test(obs[k].status));
 		last = { diffs, status: Object.fromEntries(keys.map((k) => [k, obs[k].status])) };
@@ -422,6 +446,7 @@ export async function settle(w, { timeoutMs = 120_000, settleMs = 2500, pollMs =
 				const differ = [...w.model].filter(([p, e]) => (e.par.size || e.may.length) && keys.some((k) => obs[k].disk.get(p) !== obs.a.disk.get(p))).map(([p]) => p);
 				if (!differ.length) {
 					for (const [p, e] of w.model) if (e.par.size || e.may.length) w.collapse(p, obs.a.disk.get(p));
+					w.expectedCopies = [];
 					return true;
 				}
 				last.differ = differ.map((p) => ({ path: p, lens: keys.map((k) => obs[k].disk.get(p)?.length) }));
