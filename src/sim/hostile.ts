@@ -309,7 +309,8 @@ export class HostileDevice {
 		const fresh = (): DocId => newDocId(this.random);
 		const ops: NsOp[] = [
 			{ t: "create", docId: fresh(), kind: "markdown", path: "../outside.md" as VaultPath, contentHash: hash, size: 20 },
-			{ t: "create", docId: fresh(), kind: "blob", path: "notes/hostile.md" as VaultPath, contentHash: hash, size: 20 },
+			// Opaque drawings may use .md; markdown at a binary path remains a guaranteed kind mismatch.
+			{ t: "create", docId: fresh(), kind: "markdown", path: "notes/hostile.png" as VaultPath, contentHash: hash, size: 20 },
 			{ t: "rename", docId: fresh(), path: "notes/hostile-unknown.md" as VaultPath },
 		];
 		// Only entries whose create row the relay holds now: after an epoch reset the devices re-create their docs, and
