@@ -702,3 +702,20 @@ Snapshots are immutable `*-20261105[-v2].sh` under `run/queue-snapshots`.
 These broad matrices are **waiting, not passes**. The active product is
 `aca22dfc`, `builds/external-raw`. Any failure blocks its successors. No 24-hour
 qualification, extra-plugin actual coverage, or owner-week readiness is claimed.
+
+**Two-version native outside-reload proof is green:**
+`external-raw-proof-20261105-v2/confirmation.json` validates both real versions
+against the exact-write failing control: eight non-overlapping edits, sixteen
+actual overlap windows, sixteen exact copies, zero violations. The full
+capture, candidate build and immutable queue are uploaded privately as
+`linux-external-raw-proof-20261105.tar` plus checksum. The native premerge
+integrity failure is proven resolved on product `aca22dfc` for these scenarios.
+The twelve-case permanent regression gate is now actually running under
+`yaos-post-external-coverage-v2`; later native/plugin and broad queues still wait.
+
+A new standalone `exp-tab-close.mjs` stages six native X, six Mod+W and six
+palette closes, with same-row real explorer reopen attempts and byte-exact
+full-vault/editor checks after every action. `--vanilla` uses no community
+plugins; YAOS mode uses a real paired device and relay. A stuck row is explicitly
+recorded and photographed, then recovery uses a real click on another file.
+Comparison and actual runs are still pending: do not count this as coverage.
