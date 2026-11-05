@@ -60,7 +60,7 @@ try {
  await relaunch(`${label}-a`);
  await devs.a.connect();
  await devs.a.ensureTracer(readFileSync(new URL("./tracer.js", import.meta.url), "utf8"));
- await waitFor(() => devs.a.ev('!!app.plugins.plugins.yaos?.controller?.runtime?.engine?.ready'), { timeoutMs: 60_000, what: "engine back after process crash" });
+ await waitFor(() => devs.a.ev('!!app.plugins.plugins.yaos?.controller?.runtime?.engine?.isReady'), { timeoutMs: 60_000, what: "engine back after process crash" });
  const candidate = entries(devs.a.vault).filter((r) => r.path === path).sort((a, b) => b.time - a.time || b.id.localeCompare(a.id))[0];
  assert.ok(candidate);
  const before = new Set(readNotes(devs.a.vault).keys());
