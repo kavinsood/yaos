@@ -60,13 +60,19 @@ function child(file, args, env, log, timeout = 45 * 60_000) {
  writeFileSync(log, `${r.stdout ?? ""}\n${r.stderr ?? ""}`);
  assert.equal(r.status, 0, `${file} failed (${r.signal ?? r.status}); inspect ${log}`);
 }
+function requireIdleBench() {
+ const p = spawnSync("pgrep", ["-f", "--", `--user-data-dir=${ROOT}/profiles/`], { encoding: "utf8" });
+ assert.equal(p.status, 1, `another bench app is still running (${p.stdout?.trim() ?? "pgrep failed"}); preserve/stop it before starting another experiment`);
+}
 try {
+ requireIdleBench();
  save(); backup("bootstrap", out, true);
  for (let i = 0; ; i++) {
   const counts = new Set(state.cases.map((c) => `${c.version}/${c.plugins}`));
   if (validation && i >= caseLimit) break;
   if (!validation && state.actualRandomMs >= hours * 3_600_000 && counts.size === configs.length &&
    required.every((k) => (state.coverage[k] ?? 0) > 0) && (state.risky["workerCrash.detected"] ?? 0) >= 24 &&
+   (state.risky["workerCrash.savedAndEditorStraddleReplica"] ?? 0) >= 24 &&
    (state.risky["external.overlap-window"] ?? 0) >= 16 && (state.risky["external.expected-copy"] ?? 0) >= 16) break;
   const config = configs[i % configs.length], seed = firstSeed + i;
   const name = `${label}-${config.version.replaceAll(".", "")}-${config.name}-s${seed}`;
@@ -76,6 +82,7 @@ try {
   assert.equal(execFileSync("git", ["rev-parse", "HEAD:e2e/obsidian"], { encoding: "utf8" }).trim(), harnessTree, "harness changed mid-clock");
   execFileSync("git", ["diff", "--exit-code", "--", "e2e/obsidian"]);
   mkdirSync(dir, { recursive: true }); state.status = `running ${name}`; save();
+  requireIdleBench();
   const env = { ...process.env, OBSIDIAN_APP: join(ROOT, "apps", config.version, "obsidian"), YAOS_TEST_JOBS: "1", YAOS_SIM_JOBS: "1" };
   const args = ["--label", name, "--build", build, "--relay", relay, "--profile", "soak", "--seed", String(seed),
    "--vault-seed", String(1 + i % 3), "--steps", String(steps), "--asar", config.version, "--port", "9461", "--out", dir];
