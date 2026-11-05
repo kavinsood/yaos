@@ -403,3 +403,36 @@ Six focused files pass (16.6 s), including the captured disk merge race and
 readiness only after buffered typing is acknowledged. Full typecheck, lint,
 dependency/clock guards, and production/worker smoke pass. The clean build must
 now repeat the real uncommitted-prefix replay; no release claim is made.
+
+The clean readiness candidate is `9186ebd9`, snapshot `builds/worker-ready`.
+The permanent uncommitted-prefix validator now also requires retained opaque
+recovery bytes in at least four actual risky faults; a green result without
+exercising the journal is insufficient (`1b27cf6f`). Fresh negative controls use
+`824fe22d` for the uncommitted window and `140f02ae` for the durable window.
+
+The current detached, sequential chain is:
+
+- `yaos-worker-ready`: both crash windows × both public versions, six native
+  faults each, with fresh negative controls; results `worker-ready-20261105`.
+- `yaos-worker-ready-quit`: repeat all ten quit/relaunch timing cases (60
+  restarts) on the same product; results `worker-ready-quit-20261105`.
+- `yaos-worker-ready-integrated`: light checks and full client/sim/suite-1
+  prefilters, one process at a time; results `worker-ready-integrated-20261105`.
+- `yaos-combined-switch-ready`: 132 switch/dirty cases; results
+  `combined-switch-ready-20261105`.
+- `yaos-combined-edit-ready`: 48 editing scenarios/seeds with native focus
+  handover checks; results `combined-edit-ready-20261105`.
+- `yaos-combined-fileops-ready`: ten profiles × three seeds × both public
+  versions, 30 action groups each; results `combined-fileops-ready-20261105`.
+
+Each successor waits for the prior status to be `exit 0` and checks the source
+identity before starting. These are queued work, **not completed proof**.
+Failing file-operation/quit/worker pairs remain idle for inspection; use bench
+`down` for their devices before stopping the service. The older units marked
+failed are intentionally interrupted or superseded runs, not new failures.
+
+Static durable/uncommitted-worker evidence, the journal failure capture and
+its debug patch, the clean readiness build, and queue snapshots are backed up
+in the private draft release as `linux-worker-recovery-20261105.tar` with SHA256.
+No owner profile or vault was used. The owner confirmed no insider access;
+public versions 1.14.5 and 1.15.0 remain the available version matrix.
