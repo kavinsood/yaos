@@ -65,7 +65,7 @@ async function ensureProxy(port) {
 async function setupFresh(buildDir, relay) {
 	const origDir = join(homedir(), "yaos-bench", "originals", `fo-g${VSEED}`);
 	const obDir = `${origDir}-ob`;
-	await writeVault(origDir, VSEED);
+	await writeVault(origDir, VSEED, { extraPlugins: arg("--extra-plugins", "").split(",").filter(Boolean) });
 	const appj = join(origDir, ".obsidian", "app.json");
 	writeFileSync(appj, JSON.stringify({ ...JSON.parse(readFileSync(appj, "utf8")), trashOption: "local" }, null, 2));
 	rmSync(obDir, { recursive: true, force: true });

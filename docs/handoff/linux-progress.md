@@ -446,3 +446,49 @@ queues (including the file-operation successor) are uploaded to the private
 draft release as `linux-worker-readiness-proof-20261105.tar` plus SHA256.
 The quit/relaunch successor is now running on this same candidate. This proves
 the two worker-recovery windows only; the full release gate remains incomplete.
+
+The readiness candidate has now also completed the full quit/relaunch matrix:
+`worker-ready-quit-20261105/status` is `exit 0`, and its aggregate confirms
+**10 timing cases, 60 restarts, 60 completed checkpoints, zero violations**.
+This repeats the rapid-quit proof on product `9186ebd9`, after the worker
+readiness change. The full integrated prefilters are running next.
+The proof is backed up privately as `linux-readiness-quit-proof-20261105.tar`.
+
+Before the broad switch/edit/file-operation matrices started, they were
+intentionally held (result directories contain `held-for-local-recovery`).
+The required local pre-overwrite journal is now prepared in the separate
+`pre-overwrite-safety` worktree/branch, product `ed6381fc` with real-app harness
+`ca948e18`. It has six filesystem prefilters, typecheck/lint/dependency/clock
+checks, and production bundle smoke; **no real-app proof yet**. Its design and
+limits are in that branch's `docs/client-remake/local-undo.md`.
+`yaos-local-undo-proof` waits for the baseline full gate before its negative
+missing-journal control and both public-version positive runs. It tests native
+and engine preimages, recovery after a killed process through real UI, and a
+denied backup write that must block the overwrite. Broader final-product
+matrices resume after this required safety work is proven/integrated.
+
+Baseline full client prefilter is now complete: **211 files, exit 0, 653.9 s**,
+one file process at a time (`worker-ready-integrated-20261105/client.log` and
+`client-status`). Product source remains `9186ebd9`; slow sim and suite-1 are
+still pending/running, so this is not a complete integrated gate yet.
+
+Further staged harness work on `real-obsidian` (not real-app proof):
+
+- `test:obsidian-regressions` runs the quit/durable-worker/uncommitted-worker
+  replays across both public versions and requires their coverage validators
+  and real failing control captures. This combined command still needs its
+  first actual execution, although its component experiments passed above.
+- `plugin-matrix.lock.json` pins Templater, Dataview, Excalidraw, Linter and
+  Omnisearch assets from the official community registry/release repositories.
+  The generator and matrices accept `--extra-plugins` (comma-separated IDs).
+  Generated setup with all five passed byte/hash/manifest checks. No app was
+  launched for that check. Dataview's release tag is 0.5.70 while its bundled
+  manifest says 0.5.68; both are recorded instead of asserting they agree.
+- `replays/open-peer-folder-big.json` stages note and folder-note renames while
+  open on the peer, followed by rename/move/delete of the 474,676-unit note.
+  Its original paths are checked against generator seed 1. It has not run yet.
+
+The isolated overwrite-recovery branch is now `67cc796e`; its seventh
+filesystem test covers long Unicode recovery filenames. Focused tests,
+typecheck/lint and production/worker bundle smoke pass. The waiting real proof
+still uses `builds/local-undo`, updated before any of its app runs began.

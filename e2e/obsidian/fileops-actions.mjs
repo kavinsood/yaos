@@ -363,7 +363,8 @@ async function workerCrash(w, d, a) {
 	if (before.pending) w.cover("workerCrash.pending");
 	if (before.replica !== null && before.saved !== before.replica && before.editor !== before.replica) w.cover("workerCrash.savedAndEditorStraddleReplica");
 	if (a.after) await typeText(w, d, { ...a.after, how: "must", delay: 0 });
-	await engineRestart(w, d);
+	if (a.recover === false) w.cover("workerCrash.leftStopped");
+	else await engineRestart(w, d);
 }
 
 export const OPS = { open, type: typeText, rename, move, create, mkdir, delete: del, undo: undoRedo, paste: pasteText, replace: replaceAll, external, reload, restart, net, plugin: pluginCycle, engineRestart, workerCrash, ...view };

@@ -14,6 +14,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
+import { installExtraPlugins } from "./plugin-matrix.mjs";
 
 // Note sizes in chars (UTF-16 units) of the owner's vault, rounded: the distribution every vault draws from.
 const SIZES = [
@@ -161,7 +162,7 @@ async function fetchPinned(repo, version, file, sha256) {
 	return buf;
 }
 
-export async function writeVault(dir, seed, { plugins = true, hubChars } = {}) {
+export async function writeVault(dir, seed, { plugins = true, hubChars, extraPlugins = [] } = {}) {
 	const v = generate(seed, { hubChars });
 	rmSync(dir, { recursive: true, force: true });
 	for (const [p, t] of v.notes) { mkdirSync(dirname(join(dir, p)), { recursive: true }); writeFileSync(join(dir, p), t); }
@@ -184,7 +185,8 @@ export async function writeVault(dir, seed, { plugins = true, hubChars } = {}) {
 		}
 		json("community-plugins.json", PLUGINS.map((p) => p.id));
 	}
-	const manifest = { seed, hubChars: v.notes.get(v.hub).length, hub: v.hub, big: v.big, folderNotes: v.folderNotes, notes: v.notes.size, plugins: plugins ? PLUGINS.map((p) => `${p.id}@${p.version}`) : [] };
+	const extra = extraPlugins.length ? await installExtraPlugins(dir, extraPlugins) : [];
+	const manifest = { seed, hubChars: v.notes.get(v.hub).length, hub: v.hub, big: v.big, folderNotes: v.folderNotes, notes: v.notes.size, plugins: [...(plugins ? PLUGINS.map((p) => `${p.id}@${p.version}`) : []), ...extra] };
 	writeFileSync(`${dir.replace(/\/+$/, "")}.json`, JSON.stringify(manifest, null, 1));
 	return manifest;
 }
@@ -193,5 +195,5 @@ if (import.meta.url === `file://${process.argv[1]}`) {
 	const arg = (n, d) => { const i = process.argv.indexOf(n); return i >= 0 ? process.argv[i + 1] : d; };
 	const out = arg("--out");
 	if (!out) { console.error("usage: gen-vault.mjs --seed n --out <dir> [--no-plugins]"); process.exit(2); }
-	console.log(JSON.stringify(await writeVault(out, Number(arg("--seed", 1)), { plugins: !process.argv.includes("--no-plugins"), hubChars: arg("--hub-chars") ? Number(arg("--hub-chars")) : undefined })));
+	console.log(JSON.stringify(await writeVault(out, Number(arg("--seed", 1)), { plugins: !process.argv.includes("--no-plugins"), hubChars: arg("--hub-chars") ? Number(arg("--hub-chars")) : undefined, extraPlugins: arg("--extra-plugins", "").split(",").filter(Boolean) })));
 }
