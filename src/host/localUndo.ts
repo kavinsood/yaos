@@ -144,7 +144,10 @@ export class LocalUndo {
 			if (!entry) throw new Error("Recovery copy is no longer available");
 			const slash = entry.path.lastIndexOf("/"), parent = entry.path.slice(0, slash + 1);
 			const name = entry.path.slice(slash + 1), dot = name.lastIndexOf(".");
-			const stem = (dot > 0 ? name.slice(0, dot) : name).slice(0, 160), ext = dot > 0 ? name.slice(dot) : "";
+			// Leave room for the recovery suffix within a filesystem's 255-byte component limit,
+			// including four-byte Unicode characters; do not split UTF-16 surrogate pairs.
+			const stem = Array.from(dot > 0 ? name.slice(0, dot) : name).slice(0, 32).join("");
+			const ext = dot > 0 ? Array.from(name.slice(dot)).slice(0, 12).join("") : "";
 			const path = `${parent}${stem} (YAOS recovery ${id})${ext}`;
 			if (parent) await this.fs.mkdir(`${this.root}/${parent}`, { recursive: true });
 			await this.fs.copyFile(`${this.dir}/${id}.bin`, `${this.root}/${path}`, 1);

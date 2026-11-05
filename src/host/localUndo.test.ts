@@ -113,3 +113,13 @@ test("overlapping plugin reloads share one journal and keep its hook until the l
 	second.dispose();
 	assert.equal(adapter.fsPromises, native);
 }));
+
+test("recovery names fit the native byte limit for long Unicode note names", () => bench(async (root, native) => {
+	const path = join(root, `${"🙂".repeat(50)}.md`);
+	await fs.writeFile(path, "before");
+	const store = new LocalUndo(native, root, ".obsidian/plugins/yaos", () => 1000);
+	await store.beforeWrite(path);
+	const recovered = await store.recoverCopy((await store.list())[0]!.id);
+	assert.ok(Buffer.byteLength(recovered) <= 255);
+	assert.equal(await fs.readFile(join(root, recovered), "utf8"), "before");
+}));
