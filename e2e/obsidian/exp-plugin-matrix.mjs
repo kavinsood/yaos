@@ -23,13 +23,17 @@ for(const version of ['1.14.5','1.15.0'])for(const plugins of [...EXTRA_PLUGINS.
  writeFileSync(join(out,name+'.log'),(child.stdout??'')+'\n'+(child.stderr??''));
  assert.equal(child.status,0,'native plugin compatibility run failed; profiles preserved');
  const result=JSON.parse(readFileSync(join(dir,'result.json'),'utf8'));
- assert.equal(result.harnessError,null);assert.equal(result.violations.length,0);assert.equal(result.steps,3);
+ assert.equal(result.harnessError,null);assert.equal(result.violations.length,0);assert.equal(result.steps,4);
  const trace=JSON.parse(readFileSync(join(dir,"trace-a.json"),"utf8"));
  const start=trace.find(e=>e.kind==="input.start"),end=trace.find(e=>e.kind==="input.end");
  assert.ok(start&&end&&end.t-start.t>4000,"actual continuous native typing must span multiple save intervals");
  const partial=trace.filter(e=>e.kind==="save"&&e.file===start.path&&e.t>start.t&&e.t<end.t&&Number(e.editor?.split(":")[0])>start.editorLength&&Number(e.editor?.split(":")[0])<end.editorLength);
  assert.ok(partial.length>0,"native save must occur during continuous typing; first-change timer is not reset per key");
- writeFileSync(join(dir,"native-save-timing.json"),JSON.stringify({version,start,end,partialSaves:partial},null,2));
+ const switched=trace.find(e=>e.kind==="input.start"&&e.probe==="survives-switch");
+ const switchedEnd=trace.find(e=>e.kind==="input.end"&&e.probe==="survives-switch");
+ const inheritedSave=trace.find(e=>e.kind==="save"&&e.file===switched?.path&&e.t>switched.t&&e.t<switchedEnd.t&&Number(e.editor?.split(":")[0])>switched.editorLength);
+ assert.ok(inheritedSave&&inheritedSave.t-switched.t<1800,"old pending save timer must fire on the newly loaded note before a fresh 2s timer");
+ writeFileSync(join(dir,"native-save-timing.json"),JSON.stringify({version,start,end,partialSaves:partial,switched,switchedEnd,inheritedSave},null,2));
  const inventories={};
  for(const key of ['a','b']){
   const d=await new Dev(name+'-'+key).connect();
@@ -42,7 +46,7 @@ for(const version of ['1.14.5','1.15.0'])for(const plugins of [...EXTRA_PLUGINS.
   }finally{d.o.close()}
  }
  writeFileSync(join(dir,'native-plugin-inventory.json'),JSON.stringify(inventories,null,2));
- rows.push({version,plugins,status:'passed',groups:3,violations:0,dir});
+ rows.push({version,plugins,status:'passed',groups:4,violations:0,dir});
  writeFileSync(join(out,'summary.json'),JSON.stringify(rows,null,2));
  await down(name+'-a');await down(name+'-b');
 }
