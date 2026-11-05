@@ -5,17 +5,20 @@ import {snapshotHarness} from "./source-snapshot.mjs";
 //
 //   node e2e/obsidian/exp-switch.mjs --orig <dir of the known-good files> (--device <bench device> | --vault <dir>
 //        [--title garden]) [--clicks 60] [--gap 400] [--seed 1] [--hub <path>] [--peer <device>] [--out <dir>]
-//        [--start <path>] [--replay <actions.json>]
+//        [--start <path>] [--replay <actions.json>] [--vanilla-control]
+//   --vanilla-control requires zero community plugins; it is baseline evidence, never a YAOS release proof.
 //   --hub: every other click goes to that file (a big note); --start <path>: with no note open, the note opened into
 //   the empty tab before the clicks (default the hub; its first load then happens in a new view); --peer: a paired
 //   device whose vault must end up equal to the originals too; --out: result.json, and on a failure (or a run that hit
 //   a load gap) the evidence (evidence.mjs); --replay: the clicks of a saved actions.json instead of the seeded ones.
 import { readFileSync } from "node:fs";
+import assert from "node:assert/strict";
 import { obsidian, sleep } from "./ui.mjs";
 import { device } from "./bench.mjs";
 import { diffNotes, readNotes } from "./restore.mjs";
 import { checkTrace } from "./trace-check.mjs";
 import { saveRun, target } from "./evidence.mjs";
+import { nativePendingLoad, isPreviousTextDuringNativeLoad } from "./switch-sample.mjs";
 
 const arg = (n, d) => { const i = process.argv.indexOf(n); return i >= 0 ? process.argv[i + 1] : d; };
 const ORIG = arg("--orig");
@@ -25,6 +28,7 @@ const CLICKS = Number(arg("--clicks", 60));
 const GAP = Number(arg("--gap", 400));
 const HUB = arg("--hub", null);
 const PEER = arg("--peer", null);
+const VANILLA = process.argv.includes("--vanilla-control");
 const OUT = arg("--out", null);
 if (OUT) snapshotHarness(OUT);
 const REPLAY = arg("--replay", null) ? JSON.parse(readFileSync(arg("--replay"), "utf8")) : null;
@@ -72,19 +76,22 @@ if (!(await o.ev(`app.workspace.getLeavesOfType("markdown").length > 0`))) {
 }
 await o.ev(tracerSrc);
 const hook = await o.ev(`window.__yt.hookYaos()`);
+if (VANILLA) assert.deepEqual(await o.ev("Object.keys(app.plugins.plugins)"), [], "vanilla controls require zero community plugins");
 const since = await o.ev("Math.round(performance.now() - window.__yt.t0)");
 /** The note a click in the explorer opens into: the most recent root leaf (the explorer itself takes focus). */
 // Each sample is also recorded in the trace, in the same task (where it fell relative to Obsidian's file loads).
 const viewState = (i, at) => o.ev(`(() => {
-	window.__yt.rec("sample", { i: ${i}, at: ${at} });
 	const v = app.workspace.getMostRecentLeaf()?.view;
-	return { path: v?.file?.path ?? null, viewType: v?.getViewType?.(), editor: v?.editor ? v.editor.getValue() : null, status: document.querySelector(".status-bar")?.innerText ?? "" };
+	const leaf=v?.leaf?.id, nativePending=(${nativePendingLoad.toString()})(window.__yt.events,leaf);
+	window.__yt.rec("sample", { i: ${i}, at: ${at}, leaf, path:v?.file?.path, nativePending });
+	return { path: v?.file?.path ?? null, viewType: v?.getViewType?.(), editor: v?.editor ? v.editor.getValue() : null, nativePending, status: document.querySelector(".status-bar")?.innerText ?? "" };
 })()`);
 
 const problems = [];
 // Without the YAOS hook the attach check sees no attaches and passes vacuously.
-if (!/hooked/.test(hook)) problems.push({ i: "setup", kind: "tracer-not-hooked", hook });
+if (!VANILLA && !/hooked/.test(hook)) problems.push({ i: "setup", kind: "tracer-not-hooked", hook });
 const actions = [];
+const nativePendingSamples = [];
 const short = (s) => (s == null ? String(s) : JSON.stringify(s.slice(0, 50)));
 const whose = (text) => { for (const [p, t] of orig) if (t === text) return p; return text === "" ? "<empty>" : "<no original>"; };
 const checkDisk = (i) => {
@@ -109,7 +116,10 @@ for (let i = 0; i < N; i++) {
 	if (!row.folder && s.path !== row.path) problems.push({ i, kind: "did-not-open", clicked: row.path, view: s.path });
 	if (s.path && s.editor !== null && s.editor !== want) problems.push({ i, kind: "editor-shows-wrong-text", clicked: row.path, view: s.path, editorIsOrigOf: whose(s.editor) });
 	for (const x of samples) {
-		if (x.path && x.editor !== null && x.editor !== orig.get(x.path) && x !== s) problems.push({ i, kind: "transient-wrong-text", at: x.at, view: x.path, editorIsOrigOf: whose(x.editor) });
+		if (x.path && x.editor !== null && x.editor !== orig.get(x.path) && x !== s) {
+			if(isPreviousTextDuringNativeLoad(x,orig))nativePendingSamples.push({i,at:x.at,...x.nativePending});
+			else problems.push({ i, kind: "transient-wrong-text", at: x.at, view: x.path, editorIsOrigOf: whose(x.editor) });
+		}
 	}
 	checkDisk(i);
 	console.log(problems.length > before ? `${line}  !! ${JSON.stringify(problems.slice(before))}` : line);
@@ -126,7 +136,7 @@ if (PEER) {
 const events = JSON.parse(await o.ev(`JSON.stringify(window.__yt.events.filter((e) => e.t >= ${since}))`));
 const trace = checkTrace(events, (p) => orig.get(p));
 problems.push(...trace.bad);
-const result = { seed: SEED, clicks: N, gap: GAP, hub: HUB, replay: !!REPLAY, hook, trace: { loads: trace.loads, loadsWithAnEventInTheGap: trace.gaps, openDocsInTheGap: trace.gapOpens, attaches: trace.attaches }, problems };
+const result = { vanillaControl: VANILLA, seed: SEED, clicks: N, gap: GAP, hub: HUB, replay: !!REPLAY, hook, nativePendingSamples, trace: { loads: trace.loads, loadsWithAnEventInTheGap: trace.gaps, openDocsInTheGap: trace.gapOpens, attaches: trace.attaches, nativePendingSamples:nativePendingSamples.length }, problems };
 console.log(JSON.stringify(result, null, 1));
 await saveRun(OUT, { o, result, actions, events, expected: orig, orig, vault: VAULT, keepTrace: trace.gaps > 0 });
 o.close();

@@ -1912,3 +1912,39 @@ oracle rejection proof is also privately verified as
 `64d7ba67c9ed9a968ceba700d40058a604dd04c86ad0488cb4806dca2c790512`.
 The remaining 224 switch rows, 96 edit rows, 60 file-operation sessions,
 qualification and actual 24-hour run remain outstanding.
+
+
+## 2026-11-06 03:08 IST — native load sampling failure isolated
+
+Switch v5 stopped at h2m seed 13/gap 150 after 64 passing rows and one
+`transient-wrong-text` result. At click 32, the 60 ms sample read the old 4,108-char
+note under the next note's path. Trace ordering is explicit: native onLoadFile
+1055022, sample 1055084, native setViewData 1055086, CodeMirror replacement
+1055093, YAOS openDoc 1055097. The final 150 ms sample was correct. Both frozen
+vaults match all fifty original files byte-for-byte; no disk change, bad attach
+or premature open was observed. Twelve bench processes were frozen and the
+full state backed up before they were killed without resuming. The failed
+result remains failed; it is not retroactively counted as a pass.
+
+A vanilla control with zero community plugins and a 2M note passed sixty clicks
+and did NOT reproduce this early sample. A 20M vanilla note then reproduced it
+seven times: every early old-text sample preceded setViewData by 16–28 ms;
+all final samples and disk bytes were exact. This proves the native loading
+transition, not that the simpler 2M vanilla run failed. The sampler now records
+native lifecycle state in the same renderer task. An early sample is classified
+as pending only when the current leaf has a recorded load not yet reaching
+setViewData and its editor exactly equals the previous note's independent
+expected text. Empty, truncated, unknown and post-load wrong text still fail.
+The final sample, disk, attachment and premature-open checks remain strict.
+
+All thirteen oracle tests passed. A fresh corrected vanilla 20M control passed
+twenty clicks, recorded four native pending transitions, and has exact stopped
+vault bytes. A fresh old-build corruption mutation is still pending before
+trusting the amended oracle on the candidate. No application source or bundle
+changed. The broad v5 chain is blocked; no 24-hour clock has started.
+
+Verified private captures:
+- `linux-h2m-transient-wrong-text-20261106.tar`, 63,498,240 bytes, SHA256
+  `b38ac57559eabb67803e4e3e352fed711241bcb47aeb2aeb7b743b64da399ed6`.
+- `linux-vanilla-native-loading-controls-20261106.tar`, 91,596,800 bytes, SHA256
+  `99592114c242f37de3e878e3949e7e55af5feab30b6d01f7bb8a254dfd7d242a`.

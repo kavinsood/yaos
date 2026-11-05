@@ -6,6 +6,24 @@ import { join } from "node:path";
 import { acceptable, finalOk, transientCheck, World } from "./fileops.mjs";
 import {checkModelFiles,writeExpectedText} from './stopped-oracle.mjs';
 import {readFileSync} from 'node:fs';
+import {nativePendingLoad,isPreviousTextDuringNativeLoad} from './switch-sample.mjs';
+
+test('recorded native transition permits only the previous exact note before setViewData',()=>{
+ const leaf='7c5402af2efb46f8',events=[
+  {t:1055021,kind:'onUnloadFile',leaf,file:'old.md'},
+  {t:1055022,kind:'onLoadFile',leaf,file:'large.md'},
+ ];
+ const expected=new Map([['old.md','old exact text'],['large.md','new exact text']]);
+ const sample={path:'large.md',editor:'old exact text',nativePending:nativePendingLoad(events,leaf)};
+ assert.equal(isPreviousTextDuringNativeLoad(sample,expected),true);
+ for(const editor of ['','unrelated text','old truncated'])assert.equal(isPreviousTextDuringNativeLoad({...sample,editor},expected),false);
+ assert.equal(isPreviousTextDuringNativeLoad({...sample,path:'another.md'},expected),false);
+ assert.equal(isPreviousTextDuringNativeLoad({...sample,nativePending:null},expected),false);
+ assert.equal(nativePendingLoad(events,'another-leaf'),null);
+ events.push({t:1055086,kind:'setViewData',leaf,file:'large.md',clear:true});
+ assert.equal(isPreviousTextDuringNativeLoad({...sample,nativePending:nativePendingLoad(events,leaf)},expected),false,'the same old text after loading remains a violation');
+ assert.equal(isPreviousTextDuringNativeLoad({...sample,nativePending:{path:'large.md',previousPath:'unknown.md'}},expected),false);
+});
 
 test('stopped oracle rejects shutdown edits, extra files, missing files and raw-byte changes',()=>{
  const root=mkdtempSync(join(tmpdir(),'yaos-stopped-oracle-')),modelFile=join(tmpdir(),'yaos-stopped-model-'+process.pid+'.json');
