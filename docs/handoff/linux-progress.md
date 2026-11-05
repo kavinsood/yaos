@@ -1006,3 +1006,33 @@ session; it is not a claim of agent intervention while disconnected. No 24-hour
 clock has started. Full client/sim and broad current-build matrices still need
 completion, along with plugin-specific command workflows and the remaining
 recorded-host fidelity/identity stress audit.
+
+
+## 2026-11-05 10:21 IST — current-build text and raw-byte recovery passed
+
+`final-native-safety-20261105-v3/status exit 0`: first the pre-WAL
+`worker-ready` build failed exactly after one actual peer overwrite because its
+raw preimage was missing. Then current `93f7ea75` passed on both public versions:
+eight exact text preimages, six exact raw PNG/invalid-UTF8 preimages, four
+process kills and four UI recoveries into new siblings, two actual backup
+failures blocking their attempted overwrites, zero violations. Existing files
+and independent peer byte oracles stayed correct. Complete artifacts, the
+exact candidate build and script are backed up privately as
+`linux-current-native-recovery-20261105.tar` (+ SHA256).
+
+`yaos-offline-history-v3` has started the actual 601-version run on 1.14.5;
+it is not yet a pass. Current mixed runner remains product-identical; additional
+harness commits record start/end of a deliberately slow real typing action in
+the extra-plugin matrix. Its trace must contain actual partial-editor saves
+*during* continuous typing. Read-only source inspection of both pinned native
+binaries confirms a 2s non-resetting default debounce, while SimWorkspace's
+`markDirty()` still resets its timer. That simulator fidelity mismatch needs
+correction against the upcoming measured trace before accepting its full
+prefilter result; it is not evidence of a newly reproduced product loss.
+
+The heartbeat initially split `/proc/.../cmdline` on NUL, but Electron rewrites
+its process title into one argument. `69e0a0b0` counts only matching bench app
+executables and excludes child `--type=` titles. The actual repeated timer
+capture at 10:18 IST correctly shows two main app PIDs, load below 1, about
+8.5 GiB free. Earlier empty PID arrays were a monitor parsing error and must
+not be used to claim there were no apps. The oracle/native tests are unaffected.
