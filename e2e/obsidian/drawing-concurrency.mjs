@@ -79,7 +79,7 @@ export async function concurrentDrawing({devs,expected,path,baseToken,out}){
  await check();
  assert.ok(devs.a.proxy&&devs.b.proxy,'the entire app uses the isolated network proxy');
  record({op:'net',dev:'a',up:false});writeFileSync(devs.a.blockFile,'');
- await waitFor(async()=>!/YAOS: synced/.test(await devs.a.status()),{timeoutMs:60000,what:'actual offline drawing peer disconnects'});
+ await waitFor(()=>devs.a.ev(`app.plugins.plugins.yaos.controller.runState().phase==='running'&&app.plugins.plugins.yaos.controller.status()?.relay.connected===false`),{timeoutMs:60000,what:'healthy drawing runtime actually loses its relay connection'});
  await addText('a',tokens[1],.6);
  concurrent=true;await addText('b',tokens[2],.8);
  record({op:'net',dev:'a',up:true});rmSync(devs.a.blockFile,{force:true});

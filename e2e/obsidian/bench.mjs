@@ -36,6 +36,7 @@ if (!PLATFORM) throw new Error(`bench: no Obsidian layout for ${process.platform
  */
 function deviceEnv(name) {
 	const env = { ...process.env, ...PLATFORM.env };
+	for (const key of ["GH_TOKEN", "GITHUB_TOKEN", "GH_ENTERPRISE_TOKEN", "GITHUB_ENTERPRISE_TOKEN", "YAOS_GITHUB_DBUS_ADDRESS"]) delete env[key];
 	if (process.platform === "linux") {
 		env.XDG_RUNTIME_DIR = join(ROOT, "run", name);
 		mkdirSync(env.XDG_RUNTIME_DIR, { recursive: true, mode: 0o700 });
