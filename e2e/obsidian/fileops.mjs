@@ -318,6 +318,8 @@ export class World {
 		const e = this.model.get(path);
 		if (!e || e.par.size || e.may.length) throw new Error("overlap requires an exact modeled editor branch");
 		this.lineage.get(path).push({ base: disk, tokens: new Set() }); // the external writer put this at p temporarily
+		// Subsequent typing extends the retained editor branch, not the outside branch saved to its copy.
+		this.lineage.get(path).push({ base: e.text, tokens: new Set() });
 		this.expectedCopies.push({ path, disk, copyPath: null });
 		this.cover("external.overlap-window");
 	}

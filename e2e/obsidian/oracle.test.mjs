@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { finalOk, transientCheck, World } from "./fileops.mjs";
+import { acceptable, finalOk, transientCheck, World } from "./fileops.mjs";
 
 const model = () => new World({ devs: {}, orig: new Map([["note.md", "original\n"]]), rng: () => 0, out: "", traceSrc: null, label: "oracle" });
 
@@ -42,6 +42,10 @@ test("an explicit external overlap requires the full editor branch and only its 
 	assert.equal(finalOk(w.model.get("note.md"), "original\n editor"), true);
 	assert.equal(finalOk(w.model.get("note.md"), "original\n outside"), false, "the editor branch cannot disappear");
 	assert.equal(w.expectedCopies[0].copyPath, path);
+	w.typed("note.md", " next", "must");
+	assert.equal(acceptable("original\n editor next", w.lineage.get("note.md")), true, "continued typing belongs to C, not D");
+	assert.equal(finalOk(w.model.get("note.md"), "original\n editor next"), true);
+	assert.equal(finalOk(w.model.get("note.md"), "original\n outside next"), false);
 	const duplicate = "note (conflict bench 2026-11-05 1200 2).md";
 	w.adoptExpectedCopies(new Map([[duplicate, "original\n outside"]]));
 	assert.equal(w.model.has(duplicate), false, "duplicate copies remain violations");
