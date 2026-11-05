@@ -1,3 +1,4 @@
+import {checkDrawingText} from "./excalidraw-oracle.mjs";
 import {snapshotHarness} from "./source-snapshot.mjs";
 // Real drawing input with an independent semantic oracle for generated scene metadata.
 import assert from 'node:assert/strict';
@@ -18,21 +19,8 @@ const scene={type:'excalidraw',version:2,source:'https://excalidraw.com',element
 const initial='---\nexcalidraw-plugin: parsed\n---\n\n# Excalidraw Data\n\n## Text Elements\n\n%%\n## Drawing\n```json\n'+JSON.stringify(scene,null,2)+'\n```\n%%\n';
 const result={version,status:'running',drawingEdits:0,peerSceneChecks:0,violations:[],harnessError:null};
 const devs={};let expected;
-function parse(text,final=false){
- if(text===initial&&!final)return null;
- assert.ok(/^---\n[\s\S]*?excalidraw-plugin: parsed\n/.test(text),'drawing retains its native frontmatter');
- const matches=[...text.matchAll(/```json\n([\s\S]*?)\n```/g)];assert.equal(matches.length,1,'exactly one independently parsed scene');
- const value=JSON.parse(matches[0][1]);assert.equal(value.type,'excalidraw');assert.equal(value.version,2);
- assert.deepEqual(value.files,{},'no unexplained attachment was introduced');
- if(value.elements.length===0&&!final)return null; // native formatting of the known empty fixture
- assert.equal(value.elements.length,1,'only the intended text element exists');
- const element=value.elements[0];assert.equal(element.type,'text');assert.equal(element.isDeleted,false);
- assert.ok(typeof element.id==='string'&&element.id.length>0,'native-generated element identity');
- assert.ok(token.startsWith(element.text),'only a prefix of the predetermined typing is allowed');
- assert.equal(element.originalText,element.text);
- if(final)assert.equal(element.text,token);
- return {id:element.id,text:element.text};
-}
+const parse=(text,final=false)=>checkDrawingText(text,{initial,token,final});
+
 async function check(final=false){
  try{
  for(const d of Object.values(devs)){
@@ -50,7 +38,7 @@ async function settle(final=false){let since=0;await waitFor(async()=>{
 try{
  await writeVault(orig,1,{extraPlugins:['obsidian-excalidraw-plugin']});
  writeFileSync(join(orig,path),initial);
- writeFileSync(join(orig,'.obsidian/plugins/obsidian-excalidraw-plugin/data.json'),JSON.stringify({compress:false,autosaveIntervalDesktop:2000}));
+ writeFileSync(join(orig,'.obsidian/plugins/obsidian-excalidraw-plugin/data.json'),JSON.stringify({compress:true,onceOffCompressFlagReset:true,autosaveIntervalDesktop:2000}));
  expected=readNotes(orig);
  await up(label+'-a',{port:9461,from:orig,build,asar:version});await createVault(label+'-a',{relay,vaultName:label+'-'+Date.now().toString(36)});
  mkdirSync(empty,{recursive:true});cpSync(join(orig,'.obsidian'),join(empty,'.obsidian'),{recursive:true});
