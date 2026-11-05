@@ -606,3 +606,31 @@ code as actual coverage. The plugin replay still needs an actual run, and
 `typeText`'s await-bound ordering should be checked for reading-mode use before
 that scenario is generalized. A static identity/write map is in
 `docs/client-remake/identity-write-audit.md`; combined stress proof is pending.
+
+The complete ten-case native worker/quit gate and the stopped first targeted
+run are now backed up as `linux-worker-quit-complete-20261105.tar` plus checksum
+on the private progress release. The first targeted open-peer/folder/big case
+passed all nine groups on 1.14.5. Its following outside-edit case stopped at the
+first deliberate overlap: the copy held the editor prefix plus the outside
+suffix, while the independently modeled outside append had read older bytes.
+The old action used a separate read then O_APPEND; a native save in between
+can change the branch that the append actually modifies. This is a harness
+race, pending fresh real-app confirmation, not permission to accept arbitrary
+copy bytes. `4e667bb3` writes exactly the predetermined outside branch and
+records full before/desired/editor bytes in `external-writes.ndjson`. It also
+rechecks exact expected copies after a partial native creation sample, while
+rejecting persistent truncation, unrelated/unsolicited and duplicate copies.
+Seven oracle checks pass with virtual timers; `9c031dff` covers confirmation.
+Failure captures now include the complete expected-copy branches.
+
+Fresh queue `yaos-targeted-coverage-v2`, immutable snapshot
+`targeted-coverage-20261105-v2.sh`, results with that same basename, uses product
+`06f124f4` and fresh `tc2-*` pairs. Both versions must pass all four targeted
+cases. `yaos-plugin-dirty-proof` follows only after its `exit 0`: six native
+plugin unload/type/reload cycles per version, with at least four measured
+unsaved durable-prefix windows required by `check-plugin-cycle.mjs`. Neither
+queued work nor an insufficient-window run is proof. After BOTH queues pass
+and every bench app is down, `yaos-resume-suite1-after-plugin` thaws the exact
+frozen encrypted sweep. Earlier target-only resumers were stopped before they
+could resume it. One actual experiment remains the rule. The 24-hour release
+clock has not started. No insider account exists; the owner answered once.
