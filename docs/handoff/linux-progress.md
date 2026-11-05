@@ -728,3 +728,48 @@ replaces the earlier external-only resumer; the earlier resumer was stopped.
 Encrypted sims will resume only after this native comparison also passes.
 The current immutable tab/resume snapshots are
 `tab-close-proof-20261105.sh` and `resume-suite1-after-tab-close-20261105.sh`.
+
+**Bench isolation correction (08:24 IST):** read-only backend inspection found
+that the private display bus had auto-started kwalletd6 with HOME=/home/kavin
+and no private XDG data/config paths. Electron reported `kwallet6`. A private
+D-Bus session alone did not isolate the wallet's storage. The agent inspected
+only backend/daemon environment metadata, no stored secret values; it cannot
+claim Electron never accessed that default wallet. No wallet files or entries
+were inspected, deleted or migrated. This setup mistake was disclosed to the
+owner and corrected before further gate work.
+
+The in-progress post-external gate was deliberately interrupted at four passing
+1.14.5 rows (external, quit, durable worker, uncommitted worker). Its status is
+exit 130, NOT a gate pass. The current failed-worker→quit case was interrupted,
+not classified as a new product failure. All dependent native/matrix/resume
+units from that chain were stopped. The encrypted sim state remains frozen.
+
+`fa418fda` and follow-ups give every fresh bench device private XDG data,
+config/cache/runtime directories and an explicit persisted password-store
+choice. Linux defaults to `--password-store=basic`; launch refuses old profiles
+without recorded backend metadata rather than silently changing their backend.
+Startup reads the actual Electron backend and all four actual main-process XDG
+paths and requires exact expected paths. Explicit kwallet6 requires a separate
+already-running daemon whose actual data/config environment points under
+`~/yaos-bench/keyrings`; setting an env flag alone cannot bypass that check.
+An actual setup probe rejected the old default-path daemon before device
+creation. Both public binaries reported `basic_text` in fresh core-only setup
+probes. The first ad hoc /proc path captures were empty (bad NUL splitting) and
+are NOT path proof; `evidence/actual-basic-worker-isolation.json` instead reads
+the actual running Electron process's four exact private paths and backend.
+The production guard uses explicit NUL splitting and runtime path assertions.
+
+Current actual queue: `yaos-isolated-controls`, results
+`isolated-controls-20261105`, freshly reproduces all five old failure families
+with basic storage. Quit and durable-worker controls already caught their
+expected old-build integrity failures; later controls are running. This is
+followed by `yaos-post-isolation-coverage` (fresh twelve-case gate, open-peer,
+dirty plugin cycles on both versions), then `yaos-tab-close-isolated`, then
+`yaos-resume-suite1-after-isolation`. Successor full-host and broad-matrix units
+are now `yaos-host-prefilters-isolated`, `yaos-switch-matrix-isolated`,
+`yaos-edit-matrix-isolated`, and `yaos-fileops-matrix-isolated`. Their results and
+immutable snapshots have `isolated` in their names. Nothing queued is a pass.
+The earlier file-I/O/crash proofs remain revision/backend-specific evidence;
+the new complete gate is required for the corrected setup. A separately
+isolated encrypted KWallet survival test remains to be built/run. No 24-hour
+clock or owner-week handoff has started.
