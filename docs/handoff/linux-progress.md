@@ -874,3 +874,78 @@ client/sim/encrypted checks again. The prior old-source 211-file and 62-unit
 passes remain evidence only for their recorded revision. The actual unload
 failure, stopped traces, build and queue are privately archived as
 `linux-plugin-unload-failure-20261105.tar` plus checksum. No release clock.
+
+The plugin-module ancestry fix is now **proven on both public versions**:
+`plugin-ancestry-proof-20261105/confirmation.json` records twelve actual unload/
+off-plugin-type/re-enable cycles, twelve measured durable-prefix windows,
+zero violations. The fresh previous-build control still created its false
+copy. Full capture/build/queue are private release asset
+`linux-plugin-ancestry-proof-20261105.tar` plus checksum.
+
+The very next first-session check found another real failure on `7eb20a28`:
+`first-session-basic-20261105-v3/fsb3-1145` killed A at **38,543 ms** app age,
+with a confirmed durable prefix still absent from its native saved file, no
+preparatory quit. It relaunched in `key-missing` / `no-key`. This is an actual
+stored-key survival failure, not an oracle error. All successors stopped.
+Native read-only source captures show SecretStorage.setSecret -> desktop
+adapter.save -> App.saveLocalStorage -> Chromium localStorage.setItem. A memory
+readback did not prove a disk commit. The case, IndexedDB, Native API sources,
+old build and queue are privately backed up as
+`linux-first-session-key-failure-20261105.tar` plus checksum.
+
+Product **`93f7ea75`**, immutable `builds/secret-flush`, requests the actual
+window session's native DOMStorage flush after SecretStorage readback and
+before `keyringStored` can be returned; forgetting a key requests it too.
+Missing native flush support blocks desktop sync startup, and flush errors
+refuse the acknowledgement with fixed secret-free text. No second key file,
+no keys in IndexedDB/data.json, and no change to the approved SecretStorage
+location/encryption scheme. The [Electron API](https://www.electronjs.org/docs/latest/api/session#sesflushstoragedata)
+documents this disk-flush operation; Electron 43.8.3's implementation and the
+actual installed runtime method were checked. This is a native flush request;
+the actual evidence below concerns process kills, not power-loss durability.
+Four key/controller/at-rest test files, type/lint/deps/clock and production/worker
+smoke passed with strict failure handling before building the candidate.
+
+**Real key-survival proof completed:** `secret-flush-proof-20261105/status exit 0`,
+confirmation.json: twelve independent fresh profiles (three x each public
+version x basic_text/isolated kwallet6), twelve SIGKILLs, twelve unsaved durable
+prefixes recovered and further typed text converged, zero violations. Every
+kill was under 43 seconds app age, without a setup quit. Runtime backend and
+actual encryption-available evidence was added during the sweep; later captures
+are retained for offline verification (earlier core survival captures are
+validated by their recorded harness revision). The private KWallet runtime was
+confirmed encryption-available, not merely backend-selected. Full evidence,
+source/build and queue are uploaded as `linux-secret-flush-proof-20261105.tar`.
+The separate bench-generated wallet/password/setup (NO owner wallet material)
+is backed up privately as `linux-isolated-wallet-bootstrap-20261105.tar`.
+Never print its password. GitHub auth uses the ordinary tool environment;
+private display :100 deliberately has no GitHub credentials.
+
+`9e7a2e47` deletes the general harness's preparatory quit workaround: every
+fresh file-operation run now stays in its first session. The permanent command
+has **sixteen** cases (eight per public version), with the first-session failure
+now gated by `--negative-key`. Current actual unit `yaos-post-flush-native-gate`
+uses product `93f7ea75`, results `post-flush-native-gate-20261105`; all eight
+1.14.5 rows passed and 1.15.0 is progressing. This expanded current-source gate
+is not yet complete. Old post-ancestry/first-session successors were killed.
+
+Current serial successors, all guarded and still unproven until results exist:
+- `yaos-tab-close-after-flush`: vanilla vs YAOS tab-X/Mod+W/palette comparison;
+- `yaos-final-native-safety`: old raw-preimage negative, then actual text and
+  raw-binary pre-overwrite/recovery/process-kill proofs on both versions;
+- `yaos-offline-history`: 601 confirmed remote edits while the other peer holds
+  an offline edit; actual trace version span must exceed the 512-text cap;
+- `yaos-flush-full-prefilters-v2`: full CURRENT client + slow sim + encrypted
+  sweep, serial jobs=1, no reuse of the killed earlier sweep;
+- `yaos-switch-matrix-flush-v2`, `yaos-edit-matrix-flush-v2`, and
+  `yaos-fileops-matrix-flush-v2`: both-version combined matrices.
+
+Immutable snapshots have the corresponding `*-20261105[-v2].sh` names under
+run/queue-snapshots. `exp-binary-undo.mjs` uses known raw PNG+invalid-UTF8 trailing
+bytes, actual causal peer overwrites and the real recovery UI; no app write API.
+`exp-offline-history.mjs` generates only ordinary real input/network actions and
+checks actual acknowledged bodyPush version span, not an action-count proxy.
+These two new experiments are STAGED, not proof yet. Additional plugin-command
+scenarios, mutation recalibration under the corrected setup, random-runner
+validation and remaining audit items still need work before qualifying a soak.
+The 24-hour release clock has not started, and no owner-week build is ready.
