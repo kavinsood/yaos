@@ -1,7 +1,7 @@
 # Local pre-overwrite recovery
 
-Implementation candidate on `pre-overwrite-safety`; not yet proven in real Obsidian.
-It does not change the worker-recovery candidate currently under test.
+Integrated on `real-obsidian` after real-app proof of product `55df9830`.
+`local-undo-proof-20261105-v2/confirmation.json` records both public versions: eight exact preimages, two UI recoveries after process crashes, two blocked overwrites when backup creation failed, and zero violations. The older build failed the exact-preimage control.
 
 The desktop adapter in Obsidian 1.14.5 and 1.15.0 has an instance-owned
 `fsPromises` object. Its `write`, `writeBinary`, and `process` methods call
@@ -14,8 +14,8 @@ adapters prevent sync startup.
 Before an existing vault file is overwritten, native copyFile preserves its raw
 bytes in `<pluginDir>/undo`. The blob is fsynced and renamed, then JSON metadata
 is fsynced and renamed, then the directory is fsynced before writeFile proceeds.
-Newly created parent directories are synced too. On platforms which disallow
-directory fsync, file fsync remains mandatory. Note text is never decoded,
+Newly created parent directories are synced too. Linux requires directory fsync to succeed. On Windows, unsupported directory
+fsync is tolerated; file fsync remains mandatory. Windows behavior has not been proven by this Linux bench. Note text is never decoded,
 hashed, or copied through JavaScript for this journal. New files need no
 preimage; the plugin's own files are excluded to avoid recursive journals.
 
@@ -39,7 +39,8 @@ for independent vault backups.
 
 Filesystem prefilters cover exact invalid-UTF8/binary bytes, recovery after
 reopening the store, failure before overwrite, native-write failure after the
-journal commit, retention, orphan capacity, plugin-state exclusion, and
- overlapping unload/reload. Bundle smoke checks hook setup/disposal only.
-Actual editor saves, remote writes, UI recovery, process crash, and both public
-versions still require real-app regression runs before this can be called proven.
+journal commit, retention, orphan capacity, plugin-state exclusion, overlapping unload/reload, long Unicode filenames, and failed Linux directory commits. Bundle smoke checks hook setup/disposal only.
+Actual editor saves, engine writes to a closed peer note, UI recovery after a
+process crash, and denied-backup overwrite blocking passed on 1.14.5 and 1.15.0.
+The binary-byte case is currently a filesystem prefilter; the real-app proof
+uses generated UTF-8 notes. This component proof does not complete the release gate.

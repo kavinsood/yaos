@@ -510,3 +510,53 @@ slow suite is still running sequentially. No full sim or release gate pass is
 claimed yet. `yaos-local-undo-proof` still waits for the full baseline gate.
 Its worktree HEAD is `c56a6a2a`, product tree from `67cc796e`, incorporating
 staged harness/startup verification without changing that compiled product.
+
+The required native pre-overwrite store passed both public versions on
+`55df9830`: **8 exact preimages, 2 UI recoveries after process crashes, 2 denied
+backup writes that blocked the overwrite, zero violations**. The fresh older
+build completed the same edits but failed the missing-preimage assertion.
+`local-undo-proof-20261105-v2/confirmation.json` aggregates the results; the
+private release holds `linux-native-undo-proof-20261105.tar` and checksum.
+The feature was integrated into `real-obsidian` as `2720dfc0`.
+
+Baseline prefilters completed: 211 client files passed (653.9 s), and **all 62
+slow sim units passed** (1812.8 s). The encrypted suite has 745 runs; after its
+reported 50-run milestone it was frozen using systemd's cgroup freezer, with
+exact process state retained, to prioritize real-app proof. Its status file
+still says `test:sim-suite1`; check `FreezerState`, not just ActiveState.
+`suite1-freeze.json` records the interruption. The full gate is NOT complete.
+The old waiting safety/post-safety units were intentionally superseded before
+starting; the actual safety proof used the `-v2` directory/unit.
+
+`post-safety-coverage-20261105-v2` completed the original six-case regression
+gate on the undo build (both versions, all timing coverage validated), then
+found a new actual integrity failure in `sc-1145-worker-quit-durable`: crash the
+native worker, type while stopped, quit normally without the engine restart
+command, relaunch. A false conflict copy appeared after the first restart.
+The harness error is null. The capture has saved=192, durable replica=202,
+editor=205 with a pending edit; after-fault typing and early relaunch typing
+are preserved in a 218-unit copy while the original/editor fall behind. This
+stopped all further coverage. Full IndexedDB/traces/screenshots/disk artifacts
+are preserved and backed up as `linux-worker-quit-failure-20261105.tar`.
+The failed pair was stopped through bench down before stopping its service.
+
+Root: native quit saved the editor after the worker fatal, but HostRuntime
+skipped its CRDT checkpoint because the engine was stopped. Next boot merged
+the saved tail against the older durable replica/base. Correction `06f124f4`
+recovers one fresh runtime on explicit quit when the failed carrier left
+confirmed ancestry for a still-loaded view, then uses the ordinary awaited quit
+checkpoint. Initial carrier failures with no editor ancestry do not restart.
+The failed carrier itself remains terminal. Recorded-trace controller/binding
+prefilters, full typecheck/lint/dependency/clock checks and production/worker
+smoke pass; the real case remains unproven until the current run completes.
+
+Current app queue: **yaos-worker-quit-confirmation**, immutable
+`worker-quit-confirmation-20261105.sh`, results `worker-quit-confirmation-20261105`.
+It freshly reproduced the old `55df9830` failure, and now runs the expanded
+**ten-case** permanent gate on `builds/worker-quit-fixed` (product `06f124f4`).
+Both worker windows followed by native quit are part of that gate. Only after
+success will the open-peer/folder/large-note and exact external-branch replays
+run on both versions. `yaos-resume-suite1-after-worker-quit-fix` will thaw the
+old encrypted sweep only after this entire queue succeeds AND no bench apps
+remain. On another actual failure, keep it frozen and resolve the integrity
+failure first. No release clock has started.
