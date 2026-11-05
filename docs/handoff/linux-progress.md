@@ -1825,3 +1825,12 @@ remain waiting for the final prefilter task.
 The v5 client prefilter logs are privately verified as
 `linux-client-prefilters-green-v5-20261106.tar`, 40,960 bytes, SHA256
 `2d100110466f3b0346616c3b2ad7509611eb9e615dee836b9d3c181cd91ddb73`.
+
+
+The complete green engine sweep is privately backed up and verified as
+`linux-engine-sweep-green-v5-20261106.tar`, 20,480 bytes, GitHub SHA256
+`c73482e96f5895009a6ece868ab0cd1af31550dec2280cbd93b31333c1bd511d`.
+At 01:46 IST, the encrypted runner has reported 250/745 completed seeds. It
+validates all matrix invariants and fault-hit counters after finishing the
+seeds, so that count is progress rather than a pass. No native matrix or
+24-hour run has begun. The heartbeat remains current and the machine healthy.
