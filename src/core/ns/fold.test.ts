@@ -12,6 +12,7 @@ import { checkNsInvariants, verifyNsCheckpoint, verifyNsFoldBytes, verifyNsFoldS
 import { isCandidateSeq } from "./candidate";
 import { overlayPending } from "./overlay";
 import { replayBitsToBytes } from "../replayWindow";
+import { FOLD_RULES_VERSION } from "../limits";
 
 const H = (n: number) => n.toString(16).padStart(2, "0").repeat(32) as ContentHash;
 const D = (s: string) => (s + "_".repeat(22)).slice(0, 22) as DocId;
@@ -81,6 +82,20 @@ test("opaque drawing collisions and subsequent renames preserve the compound ext
 	w.fold(3, B, 2, [rename(d2, "Drawings/Renamed.excalidraw.md")]);
 	assert.equal(w.e(d2).path, "Drawings/Renamed.excalidraw.md");
 	assert.equal(w.e(d2).blob?.hash, H(2));
+});
+
+test("v1 readers halt before an opaque Markdown create announced by a v2 writer", () => {
+	const state = newNsFoldState();
+	state.foldRulesVersion = 1;
+	const index = newNsFoldIndex();
+	const before = encodeNsFoldV1(state);
+	const events = foldNsFrameWith({ ...DEFAULT_NS_FOLD_RULES, knownRulesVersion: 1 }, state, index, {
+		seq: 1, deviceId: A, clientFrameId: F(), frameNo: 1, authorNsSeq: 0,
+		ops: [{ t: "upgradeRules", version: 2 }, create(d1, "Any drawing.md", H(1), "blob")],
+	});
+	assert.ok(nsFoldHalted(events));
+	assert.deepEqual(encodeNsFoldV1(state), before);
+	assert.equal(state.entries.size, 0);
 });
 
 test("E3 identical onboarding merges; different content suffixes", () => {
@@ -376,7 +391,7 @@ test("E12 upgradeRules halt: frame folds whole or not at all", () => {
 	const w = world();
 	w.fold(9099, A, 0, [create(d1, "a.md")]);
 	const before = encodeNsFoldV1(w.state);
-	const ev = foldNsFrame(w.state, w.index, { seq: 9100, deviceId: A, clientFrameId: F(), frameNo: 5, authorNsSeq: 9099, ops: [create(d2, "b.md"), { t: "upgradeRules", version: 2 }] });
+	const ev = foldNsFrame(w.state, w.index, { seq: 9100, deviceId: A, clientFrameId: F(), frameNo: 5, authorNsSeq: 9099, ops: [create(d2, "b.md"), { t: "upgradeRules", version: FOLD_RULES_VERSION + 1 }] });
 	assert.ok(nsFoldHalted(ev));
 	assert.deepEqual(ev.map((e) => [e.index, e.docId, e.outcome]), [[1, null, ignored("rules-version")]]);
 	assert.equal(w.state.coversSeq, 9099);
@@ -384,6 +399,7 @@ test("E12 upgradeRules halt: frame folds whole or not at all", () => {
 	assert.ok(!nsFoldHalted(w.fold(9101, A, 0, [create(d3, "c.md")])));
 	// A reader that knows v2 applies it once; repeats are noops.
 	const v = world({ ...DEFAULT_NS_FOLD_RULES, knownRulesVersion: 2 });
+	v.state.foldRulesVersion = 1; // Recorded v1 state before the supported upgrade.
 	assert.deepEqual(v.fold(1, A, 0, [{ t: "upgradeRules", version: 2 }])[0]!, { seq: 1, index: 0, deviceId: A, clientFrameId: v.state.recentFrames.get(A)![0]!, docId: null, outcome: { kind: "applied" } });
 	assert.equal(v.state.foldRulesVersion, 2);
 	assert.deepEqual(out(v.fold(2, A, 0, [{ t: "upgradeRules", version: 1 }])), ignored("noop"));
@@ -485,8 +501,8 @@ test("verify V1: canonical bytes pass; unsorted, duplicate, trailing and non-min
 	const ok = verifyNsFoldBytes(bytes, 2);
 	assert.ok(ok.ok);
 	assert.equal(verifyNsFoldBytes(bytes, 3).ok, false);
-	assert.deepEqual(verifyNsCheckpoint({ encoding: CheckpointEncoding.nsFoldV1, coversSeq: 2, foldRulesVersion: 1, state: bytes }, 2).ok, true);
-	assert.equal(verifyNsCheckpoint({ encoding: CheckpointEncoding.nsFoldV1, coversSeq: 2, foldRulesVersion: 2, state: bytes }, 2).ok, false);
+	assert.deepEqual(verifyNsCheckpoint({ encoding: CheckpointEncoding.nsFoldV1, coversSeq: 2, foldRulesVersion: FOLD_RULES_VERSION, state: bytes }, 2).ok, true);
+	assert.equal(verifyNsCheckpoint({ encoding: CheckpointEncoding.nsFoldV1, coversSeq: 2, foldRulesVersion: FOLD_RULES_VERSION + 1, state: bytes }, 2).ok, false);
 	assert.equal(verifyNsCheckpoint({ encoding: CheckpointEncoding.cfgFoldV1, coversSeq: 2, foldRulesVersion: 1, state: bytes }, 2).ok, false);
 
 	const raw = (s: NsFoldState, ids: DocId[], devices: DeviceId[]) => {
@@ -548,7 +564,7 @@ test("verify V2: invariant violations and upgrade-required", () => {
 	bad((s) => patch(s, d1, { state: "deleted" }), /deleted fields/);
 	bad((s) => patch(s, d1, { state: "merged", aliasOf: D("zz") }), /missing/);
 	bad((s) => patch(s, d2, { blob: null }), /blob presence/);
-	bad((s) => { s.foldRulesVersion = 2; }, "upgrade-required");
+	bad((s) => { s.foldRulesVersion = FOLD_RULES_VERSION + 1; }, "upgrade-required");
 	bad((s) => { s.foldRulesVersion = 0; }, /foldRulesVersion/);
 	bad((s) => { s.recentFrames.set(B, ["" as ClientFrameId]); }, /invalid id/);
 	assert.ok(verifyNsFoldBytes(encodeNsFoldV1((() => { const s = base(); s.recentFrames.set(B, ["short" as ClientFrameId]); return s; })()), 1).ok, "any relay-committed id may be ringed (§c.3)");

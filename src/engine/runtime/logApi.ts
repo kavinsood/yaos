@@ -14,7 +14,7 @@ import { cloneSnapFold, type SnapFoldState } from "../../core/snap/fold";
 import { SNAP_MAX_OPS, type SnapOp } from "../../core/snap/record";
 import { encodeCfgOps } from "../../core/codec/cfgOps";
 import { encodeNsOps } from "../../core/codec/nsOps";
-import { MAX_FRAME_CONTENT_BYTES, MAX_NS_OPS_PER_FRAME } from "../../core/limits";
+import { FOLD_RULES_VERSION, MAX_FRAME_CONTENT_BYTES, MAX_NS_OPS_PER_FRAME } from "../../core/limits";
 import type { PendingNsFrame } from "../../core/ns/overlay";
 import {
 	CFG_STREAM, NS_STREAM, SNAP_STREAM, docStream, streamClass, streamDocId,
@@ -70,7 +70,10 @@ export type ExtraFrames = (nsFrames: readonly NewOutboxFrame[]) => Promise<reado
  */
 export async function submitNs(c: EngineCtx, ops: readonly NsOp[], extra?: ExtraFrames, live = false): Promise<ClientFrameId[]> {
 	if (ops.length === 0) return [];
-	const parts = chunkOps(ops, encodeNsOps);
+	// Announce the fold semantics before any operation using them. An older
+	// reader must halt, rather than silently discard opaque Markdown creates.
+	const guarded: NsOp[] = [{ t: "upgradeRules", version: FOLD_RULES_VERSION }, ...ops];
+	const parts = chunkOps(guarded, encodeNsOps);
 	return c.docs.chain(async () => {
 		const frames: NewOutboxFrame[] = [];
 		for (const part of parts) frames.push(await buildNsFrame(c.deps, NS_STREAM, part, c.ns.coversSeq, c.ns.allocFrameNo(c.outbox), c.now()));

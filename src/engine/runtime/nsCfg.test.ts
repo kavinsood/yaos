@@ -121,7 +121,7 @@ test("ns: submitNs splits into frames, nsView shows them pending, onNsFold repor
 			const mine = folded.filter((f) => f.deviceId === "dev-a");
 			assert.equal(mine.length, 3);
 			assert.deepEqual(mine.slice(1).map((f) => f.clientFrameId), ids);
-			assert.deepEqual(mine.slice(1).map((f) => f.ops.length), [MAX_NS_OPS_PER_FRAME, 88]);
+			assert.deepEqual(mine.slice(1).map((f) => f.ops.length), [MAX_NS_OPS_PER_FRAME, 89]);
 			assert.ok(mine[0]!.events.length > 0 && mine.every((f, i) => i === 0 || f.seq > mine[i - 1]!.seq));
 		}
 	} finally {

@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import { unzipSync, strFromU8 } from "fflate";
 import type { ContentHash, DocKind } from "../types";
 import { kindOfPath } from "../types";
+import { kindOfFile } from "../fileKind";
 import { utf8Encode } from "../codec/lib0";
 import { refHashPort, sha256HexRef } from "../hash/testkit/hashRef";
 import { snapshotId, type SnapRecord } from "./record";
@@ -47,6 +48,20 @@ async function verify(record: SnapRecord, parts: readonly (Uint8Array | null)[])
 	const m = await verifyBundle({ hash: refHashPort, record, part: async (i) => parts[i] ?? null, onEntry: async (e) => { got.push(e); } });
 	return { m, got };
 }
+
+test("opaque drawings under ordinary Markdown names round-trip as exact bytes", async () => {
+	const data = enc('\uFEFF---\r\nexcalidraw-plugin: parsed\r\n---\r\nopaque native payload\r\n');
+	const path = "Drawing with any name.md";
+	const parts: Uint8Array[] = [];
+	const b = new BundleBuilder(refHashPort, ID, T0, "manual", 16 * 1024, async (p) => { parts.push(p.bytes); });
+	await b.addFile(path, kindOfFile(path, data), data);
+	const built = await b.finish();
+	const record = bundleRecord(built, "bench", built.parts.map((p) => p.sha256));
+	const { m, got } = await verify(record, parts);
+	assert.equal(m.files[0]!.kind, "blob");
+	assert.equal(got[0]!.kind, "blob");
+	assert.deepEqual(got[0]!.data, data);
+});
 
 async function expectCorrupt(check: SnapCheck, record: SnapRecord, parts: readonly (Uint8Array | null)[]) {
 	await assert.rejects(verify(record, parts), (e: unknown) => {

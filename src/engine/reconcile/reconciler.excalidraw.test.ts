@@ -2,13 +2,13 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import branches from "./testkit/excalidraw-branches.json";
 import { kindOfPath } from "../../core/types";
+import { kindOfFile } from "../../core/fileKind";
 import { utf8Encode } from "../../core/codec/lib0";
 import { World } from "./testkit/world";
 
 // Native 1.14.5 saves from the real offline two-writer regression. Text CRDT
 // merging these two replacements used to splice their compressed scene bytes.
-test("concurrent drawing saves retain both exact native files as blobs", async () => {
-	const path = "qa drawing.excalidraw.md";
+for (const path of ["qa drawing.excalidraw.md", "qa drawing.md"]) test(`concurrent drawing saves retain both exact native files as blobs: ${path}`, async () => {
 	const [base, local, remote] = branches;
 	assert.ok(base && local && remote);
 	const w = new World();
@@ -25,7 +25,7 @@ test("concurrent drawing saves retain both exact native files as blobs", async (
 	assert.equal(w.vault.text(path), remote.bytes);
 	assert.equal(w.conflictCopyEvents.length, 1);
 	const copy = w.conflictCopyEvents[0]![1];
-	assert.equal(kindOfPath(copy), "blob", "a conflict copy remains an opaque drawing");
+	assert.equal(kindOfFile(copy, utf8Encode(w.vault.text(copy)!)), "blob", "a conflict copy remains an opaque drawing");
 	assert.equal(w.vault.text(copy), local.bytes);
 	assert.equal(w.log.entry(w.log.liveByPath(copy)!)?.kind, "blob");
 	await w.crashAndReboot();

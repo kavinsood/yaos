@@ -212,7 +212,7 @@ catch-up reads (`src/engine/sync/catchUp.ts`) are the only place a remote checkp
    entries, duplicate docIds and trailing bytes.
 2. **V2, structural invariants.** All of these must hold:
    - every docId is valid;
-   - live and deleted entries satisfy `kind = kindOfPath(path)`, and every path is valid (§c.2);
+   - live and deleted entries satisfy `kindAllowedAtPath(kind, path)`, and every path is valid (§c.2);
    - state-specific fields are consistent;
    - every `aliasOf` exists and is not itself merged;
    - all seqs ≤ coversSeq, and `createdSeq ≤ lastTouchSeq`;
@@ -367,6 +367,10 @@ ASCII-case-insensitively. Changing a file's extension in a way that changes its 
 The Excalidraw compound extension is preserved when suffixing names (including conflict copies).
 Its Markdown container holds an encoded scene, so saves sync as exact whole-file versions through blob CAS / keep-both,
 never as character CRDT updates. Concurrent saves keep both complete native files.
+Ordinary `.md` names with an `excalidraw-plugin` YAML frontmatter key are also
+classified as blob from their bytes in the worker, including when making and
+verifying snapshots. Namespace rules v2 permit blob entries at Markdown paths;
+other kind/path mismatches remain invalid. Frontmatter parsing runs off main.
 
 ### c.3 Frame-level rules
 
@@ -620,7 +624,9 @@ path (example E8).
     - body streams keep syncing;
     - the planner emits no ns ops and no ns-derived destructive disk ops (remote deletes, moves, loser renames).
   - Otherwise set `foldRulesVersion = version`; it governs every later `(seq, index)`.
-- v1 clients never emit `upgradeRules`. The rollout policy for v2 is out of scope.
+- v2 writers prepend `upgradeRules(2)` to each namespace submission before
+  chunking, so a v1 reader halts before applying any new operation. Checkpoints
+  record the matching fold rules version. v1 clients never emit `upgradeRules`.
 
 **Every upgrade halt** (`FoldHalt.upgrade`, `src/engine/sync/foldRuntime.ts`) has one of three causes, and is
 handled the same way:
@@ -3253,7 +3259,8 @@ src/
 
 These are enforced by `scripts/check-deps.mjs` (WP-D), a regex import scan run in CI.
 
-- `core/**` imports only `core/**`, `lib0`, `fflate`, and type-only `ports/**`.
+- `core/**` imports only `core/**`, `lib0`, `fflate`, and type-only `ports/**`,
+  with pure `js-yaml` parsing allowed only in `core/fileKind.ts` for drawing metadata.
 - `ports/**` and `protocol/**` (types) import only `core/**` types (plus type-only `@codemirror/state` in
   ports/workspace.ts).
 - `engine/**` imports `core`, `ports`, `protocol`, `yjs`, `lib0` and `fflate`.
