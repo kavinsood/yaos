@@ -2085,3 +2085,22 @@ four immutable queue scripts are privately backed up and verified as
 `linux-awake-validation-and-campaign-20261106.tar`, 215,040 bytes, SHA256
 `a10f50e30e42c4f6a83e9ac4d05e0651fc96a45c1ed475ce055cc201c15ff28a`.
 No 24-hour clock or owner trial has started.
+
+
+## 2026-11-06 04:51 IST — first awake native family complete
+
+V7 Obsidian 1.14.5 small-note switching completed all forty rows: 973 measured
+load-gap hits, zero premature opens and zero problems. Both stopped vaults match
+all fifty modeled files and installed bundle SHA256 968395e4…57ebfae8. Kernel
+suspend count stayed 1 with the bench inhibitor held. Full stopped profiles,
+vaults, device configs, XDG, exact recovery key, candidate and evidence are
+privately backed up as `linux-switch-v7-1145-small-20261106.tar`, 58,183,680 bytes,
+verified GitHub SHA256
+`48782a595ad5f4de67bfa55454bd0b6783138b63c08a14563a46a13518be84b9`.
+
+The first 2M-hub row passed and recorded three normal native pending-load
+samples. An independent trace review places them 32/18/5 ms before setViewData,
+with no premature open in any window; final editor, attachment and disk checks
+passed. The review is preserved as `native-loading-window-check.json` in the
+case. The full 264-row switch phase, editing/file-operation phases and actual
+24-hour clock remain incomplete. No owner trial has started.
