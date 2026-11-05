@@ -1875,3 +1875,19 @@ remain in strict order. No 24-hour clock or owner trial has started.
 The new stopped-oracle guard backup is verified privately as
 `linux-stopped-oracle-guards-20261106.tar`, 81,920 bytes, SHA256
 `d0074d500ee23db1be9be3fec9232004c33924b7fff97215c08c75ae61f7ee8f`.
+
+
+At 02:23 IST, the first thirteen actual Obsidian 1.14.5 switch runs are green:
+250 observed load-gap events, zero document opens inside a gap and zero oracle
+problems. Both bench devices are running with the expected pinned plugins and
+candidate. The first case's expected-file list matches all fifty files in the
+independent generated garden. The stopped-state checker was also exercised
+against this live real app: it rejected it and created no passing proof. The
+separate earlier stopped pdn2-open case had 49 modeled files after its actions;
+these are different corpora, not a changed file-list requirement.
+
+The complete eight-task prefilter phase is privately backed up and verified as
+`linux-full-prefilters-green-v5-20261106.tar`, 81,920 bytes, GitHub SHA256
+`295aefc1617100afb94146f14acaf6ff4bec0dca7709bc345aa62ae67a665e7e`.
+All remaining native rows, final stopped-state qualification and the actual
+24-hour run remain outstanding. The 24-hour clock has not started.
