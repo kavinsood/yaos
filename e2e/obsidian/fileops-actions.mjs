@@ -339,17 +339,41 @@ async function net(w, d, a) {
 
 async function pluginCycle(w, d, a) {
 	await d.front();
-	await d.o.palette("Open settings");
-	await d.o.click(".vertical-tab-nav-item", "Community plugins");
+	const openSettings = async () => {
+		if (a.fast) await d.o.press(",", d.o.MOD); else await d.o.palette("Open settings");
+		await d.o.click(".vertical-tab-nav-item", "Community plugins");
+	};
+	if (a.typed) await typeText(w, d, { ...a.typed, delay: 0, awaitBound: true });
+	if (a.confirmPrefix) await waitFor(() => d.ev(`(() => {
+		const r = app.plugins.plugins.yaos.controller.runtime, v = app.workspace.getMostRecentLeaf().view;
+		const s = [...r.bindings.slots.values()].find(s => s.view.view === v);
+		return s?.state === "bound" && !s.client.pending && s.doc?.mirror?.durable?.toString() === v.editor.getValue();
+	})()`), { what: "confirmed durable prefix before disabling the plugin" });
+	const before = a.after ? await d.ev(`(() => {
+		const v = app.workspace.getMostRecentLeaf().view;
+		return { saved: v.lastSavedData, editor: v.editor.getValue(), dirty: v.dirty === true };
+	})()`) : null;
+	await openSettings();
 	const toggle = async () => {
 		const p = await waitFor(() => d.ev(`(() => { for (const it of document.querySelectorAll(".setting-item.mod-toggle")) { if (!/^YAOS v/.test(it.querySelector(".setting-item-name")?.innerText.trim() ?? "")) continue; const c = it.querySelector(".checkbox-container"); c.scrollIntoView({ block: "center" }); const b = c.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; } return null; })()`), { what: "YAOS in the plugin list" });
 		await d.o.clickAt(p.x, p.y);
 	};
 	await toggle();
 	await waitFor(() => d.ev(`!app.plugins.plugins.yaos`), { what: "YAOS disabled" });
+	w.cover("plugin.disabled");
+	if (a.after) {
+		await d.o.press("Escape");
+		await waitFor(() => d.ev('!document.querySelector(".mod-settings")'), { what: "settings closed while plugin disabled" });
+		await typeText(w, d, { ...a.after, delay: 0 });
+		await openSettings();
+		const after = await d.ev(`(() => { const v = app.workspace.getMostRecentLeaf().view; return { saved: v.lastSavedData, editor: v.editor.getValue(), dirty: v.dirty === true }; })()`);
+		appendFileSync(join(w.out, "plugin-cycle.ndjson"), `${JSON.stringify({ device: d.name, before, after })}\n`);
+		if (before.dirty && after.dirty && before.saved === after.saved && before.saved !== before.editor && after.editor !== before.editor) w.cover("plugin.dirty-prefix-window");
+	}
 	await sleep(a.offMs ?? 1500);
 	await toggle();
 	await waitFor(() => d.ev(`!!app.plugins.plugins.yaos?.controller?.runtime`), { timeoutMs: 30_000, what: "YAOS enabled" });
+	w.cover("plugin.enabled");
 	for (let i = 0; i < 5 && (await d.ev(`!!document.querySelector(".modal-container")`)); i++) {
 		await d.o.click(".modal-container .modal-close-button").catch(() => d.o.press("Escape"));
 		await sleep(400);

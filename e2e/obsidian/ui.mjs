@@ -44,6 +44,7 @@ export async function obsidian(title = "", { port } = {}) {
 		return p;
 	}
 	const KEYS = {
+		",": { key: ",", code: "Comma", keyCode: 188 },
 		Enter: { key: "Enter", code: "Enter", keyCode: 13, text: "\r" },
 		Backspace: { key: "Backspace", code: "Backspace", keyCode: 8 },
 		Escape: { key: "Escape", code: "Escape", keyCode: 27 },
