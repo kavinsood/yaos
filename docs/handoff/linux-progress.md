@@ -1584,3 +1584,27 @@ actual post-reload CodeMirror input and the complete additional suffix on every
 peer; qualification requires this three-group result on both versions. The
 twelve focused proofs retain their original two-group minimized replay. The
 stronger continuing replay will run in the permanent 22-case gate.
+
+### 2026-11-05 15:04 IST — all six drawings green on the reload candidate
+
+`drawing-after-reload-proof-20261105-v1` exited 0 on exact bundle
+`968395e4057888c69c1832bd8508b13240f4622df9a94be5957c1fc857ebfae8`.
+Six native cases passed: conversion of an already-synced Markdown note,
+ordinary-name drawing concurrency and compound-name drawing concurrency, on
+both versions. Twelve actual drawing writers, six offline/rejoin windows,
+two native conversions, twelve exact stopped-device checks, zero violations.
+The confirmation explicitly leaves `realSuiteGreen: false`.
+
+Full evidence, twelve stopped vaults/profiles/XDG, six exact recovery keys
+and the candidate are off-machine as
+`linux-drawing-after-reload-proof-20261105.tar`, 236984320 bytes, verified
+GitHub SHA256 `d0e3eb318e129d85daba02df71b2de936fc790bb795b23e1ea6b326c4a2d9fe6`.
+The qualification guards are also backed up as
+`linux-reload-qualification-guards-20261105.tar`, 20480 bytes, verified
+SHA256 `a3ed547683249e820700294ef95492ae775722b44ccbb391f6e82a28405e247e`.
+
+The v2 permanent native gate started automatically and its first 1.14.5 drawing
+case passed. Continue through its 22 cases, especially the new reload-then-type
+regression, and its original two-/three-device mixed validation. All later
+v2 phases remain guarded waiters. No full-suite qualification or 24-hour clock
+has started.
