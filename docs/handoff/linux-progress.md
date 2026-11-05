@@ -1982,3 +1982,27 @@ Additional verified private archives:
   SHA256 `bcf8390a86ab6b9d97d1a9d917a13d7d725da964d87d32a2f3b801a64436e1ad`.
 - `linux-native-loading-oracle-mutation-20261106.tar`, 169,472,000 bytes,
   SHA256 `50474e41eb37ce2e2e9c2c128affd273f83c20eae724edc2865ba48e32ca25e6`.
+
+
+At 03:23 IST, the fresh v6 chain is active:
+`yaos-post-drawing-{switch-matrix,edit-matrix,fileops-matrix,release-soak}-v6`.
+The switch phase depends on the already-green full-prefilters v5; the remaining
+phases wait in strict order. Source guards still use the six-file test/model
+byte-identity proof. The first two pdsm6-1145-small rows passed with 21 measured
+load-gap hits, zero premature opens and zero problems. The heartbeat was observed
+watching the new chain. Old v5 and completed control service processes were
+killed without changing their historical result statuses.
+
+Qualification guard controls rejected a forged sampler-module hash and rejected
+using the candidate hash as the corrupting mutation build. The real new prefix
+accepted all completed proofs, rechecked four stopped candidate vaults, and
+refused a preflight at the still-incomplete switch phase. None of these checks
+created a passing preflight. Guard details are under
+`results/native-loading-qualification-guards-20261106`.
+
+Complete positive replay states (four stopped profiles/vaults/XDG, exact recovery
+keys and candidate bytes), control proof, qualification guards and immutable v6
+queues are privately backed up as
+`linux-native-loading-candidate-proof-20261106.tar`, 58,183,680 bytes, verified
+GitHub SHA256 `e1b076000d6fa9d498a4f8a34d1f2610d3f4ae305b6f68650dab2fec2b1f793c`.
+No 24-hour clock or owner trial has started.
