@@ -72,6 +72,7 @@ async function onPath(d, path) {
 async function typeText(w, d, a) {
 	await d.front();
 	await onPath(d, a.path);
+	await focusEditor(d);
 	if (a.awaitBound) await waitFor(() => d.ev(`(() => {
 		const r = app.plugins.plugins.yaos?.controller?.runtime;
 		if (!r?.engine.isReady) return false;
@@ -79,7 +80,6 @@ async function typeText(w, d, a) {
 		const s = [...r.bindings.slots.values()].find(s => s.view.view === v);
 		return s?.state === "bound" && !s.client.pending;
 	})()`), { timeoutMs: 30_000, what: "active editor bound before the next worker-fault window" });
-	await focusEditor(d);
 	await d.o.press("End", d.o.MOD);
 	if (d.relaunchReadyAt !== undefined) {
 		const ms = performance.now() - d.relaunchReadyAt;
@@ -271,7 +271,10 @@ async function external(w, d, a) {
 		const before = readFileSync(abs(a.path), "utf8");
 		if (!acceptable(before, w.lineage.get(a.path) ?? [])) throw new HarnessError("outside append encountered an unmodeled disk version");
 		const disk = before + a.text; // predetermined by this operation; never infer expected bytes from its result
-		appendFileSync(abs(a.path), a.text);
+		// Write the exact modeled outside branch. An O_APPEND after reading can append to a newer
+		// native save instead, making the operation's actual bytes differ from the predetermined D.
+		appendFileSync(join(w.out, "external-writes.ndjson"), `${JSON.stringify({ path: a.path, before, disk, overlap, editor: w.model.get(a.path).text })}\n`);
+		writeFileSync(abs(a.path), disk);
 		if (overlap) w.expectExternalOverlap(a.path, disk);
 		else w.typed(a.path, a.text, a.how ?? "must");
 	}

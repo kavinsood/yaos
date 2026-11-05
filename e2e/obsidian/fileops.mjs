@@ -406,7 +406,14 @@ export async function transientCheck(w, devKey, obs) {
 		// A device may be mid-write (Obsidian truncates, then writes): confirm with a re-read, and report that.
 		await sleep(150);
 		const again = b.kind === "editor-wrong-text" ? null : (() => { try { return readFileSync(join(dev.vault, b.path), "utf8"); } catch { return undefined; } })();
-		if (b.kind === "unexpected-file" || b.kind === "conflict-copy") { if (again === undefined) continue; }
+		if (b.kind === "unexpected-file" || b.kind === "conflict-copy") {
+			if (again === undefined) continue;
+			// A newly created expected copy can be sampled before its native write completes.
+			// Only the same predetermined full branch authorizes it on confirmation.
+			w.adoptExpectedCopies(new Map([[b.path, again]]));
+			if (w.model.has(b.path) && acceptable(again, w.lineage.get(b.path))) continue;
+			b.len = again.length;
+		}
 		else if (b.kind === "editor-wrong-text") {
 			const l2 = (await dev.leaves().catch(() => [])).find((x) => x.id === b.leaf);
 			if (!l2 || l2.path !== b.path || l2.working || acceptable(l2.text ?? "", w.lineage.get(b.path) ?? [])) continue;
@@ -482,6 +489,7 @@ export async function saveEvidence(w, result, dir) {
 	mkdirSync(dir, { recursive: true });
 	writeFileSync(join(dir, "result.json"), JSON.stringify(result, null, 1));
 	writeFileSync(join(dir, "actions.json"), JSON.stringify(w.actions, null, 1));
+	writeFileSync(join(dir, "expected-copies.json"), JSON.stringify(w.expectedCopies, null, 1));
 	writeFileSync(join(dir, "model.json"), JSON.stringify([...w.model].map(([p, e]) => ({ path: p, len: e.text.length, par: [...e.par], may: e.may })), null, 1));
 	for (const [k, dev] of Object.entries(w.devs)) {
 		if (w.violations.length) await saveIndexedDB(dev.o.c, join(dir, `indexeddb-${k}.json`));
