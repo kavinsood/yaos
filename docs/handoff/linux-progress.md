@@ -1834,3 +1834,27 @@ At 01:46 IST, the encrypted runner has reported 250/745 completed seeds. It
 validates all matrix invariants and fault-hit counters after finishing the
 seeds, so that count is progress rather than a pass. No native matrix or
 24-hour run has begun. The heartbeat remains current and the machine healthy.
+
+
+## 2026-11-06 02:06 IST — require stopped-state proof for broad matrices
+
+A harness review found that broad switch/edit/file-operation rows checked their
+oracles before the matrix quit its apps, without a final stopped-vault comparison.
+Qualification now additionally requires 148 stopped-device checks: both devices
+for each of twelve switch families, two edit matrices and sixty file-operation
+sessions. Switch/dirty-switch and edit experiments preserve raw SHA256 hashes
+from their independent final text models; file-operation sessions already persist
+an exact final model. The qualifier checks the full file list and every raw file
+hash, rejects unresolved model inputs and still-running apps, and includes the
+resulting proof-file hashes in preflight. No app API supplies expected file bytes.
+The existing native oracles and all case/coverage counts remain required.
+
+The new oracle accepts valid expected content (including an empty modeled vault)
+and rejects shutdown text loss, extra files, missing files and a raw-byte mutation
+that UTF-8 decoding would conceal. All twelve oracle tests and full lint passed.
+It also independently checked two retained, stopped real-app vaults from
+pdn2-open-1145: 49 exact files on each. That is a helper/integration check using
+existing native evidence; the 148 broad comparisons have NOT run yet. Guard
+results are under `results/stopped-oracle-guards-20261106`.
+The candidate bundle is unchanged. The 745-run encrypted prefilter is still
+running; broad native matrices and the 24-hour clock have not started.

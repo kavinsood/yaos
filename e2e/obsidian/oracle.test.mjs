@@ -4,6 +4,24 @@ import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { acceptable, finalOk, transientCheck, World } from "./fileops.mjs";
+import {checkModelFiles,writeExpectedText} from './stopped-oracle.mjs';
+import {readFileSync} from 'node:fs';
+
+test('stopped oracle rejects shutdown edits, extra files, missing files and raw-byte changes',()=>{
+ const root=mkdtempSync(join(tmpdir(),'yaos-stopped-oracle-')),modelFile=join(tmpdir(),'yaos-stopped-model-'+process.pid+'.json');
+ try{
+  writeExpectedText(modelFile,new Map([['note.md','full input\n']]));const rows=JSON.parse(readFileSync(modelFile,'utf8'));
+  writeFileSync(join(root,'note.md'),'full input\n');assert.deepEqual(checkModelFiles(root,rows),{files:1,matchesModel:true});
+  writeFileSync(join(root,'note.md'),'full inpu\n');assert.throws(()=>checkModelFiles(root,rows),/shutdown changed note.md/);
+  writeFileSync(join(root,'note.md'),'full input\n');writeFileSync(join(root,'extra.md'),'extra');assert.throws(()=>checkModelFiles(root,rows),/complete file list/);rmSync(join(root,'extra.md'));
+  rmSync(join(root,'note.md'));assert.throws(()=>checkModelFiles(root,rows),/complete file list/);assert.deepEqual(checkModelFiles(root,[]),{files:0,matchesModel:true});
+  const bytes=Buffer.from([0xff,0x00,0x80]);writeFileSync(join(root,'note.md'),bytes);
+  const raw=[{path:'note.md',sha256:'ef192b7af54e943f206ab27075ec1805384c972c9959fc5820f1fa7d5268fcef'}];
+  assert.deepEqual(checkModelFiles(root,raw),{files:1,matchesModel:true});
+  // Both invalid UTF-8 bytes decode to the same replacement character; the raw hash must still differ.
+  writeFileSync(join(root,'note.md'),Buffer.from([0xfe,0x00,0x80]));assert.throws(()=>checkModelFiles(root,raw),/shutdown changed note.md/);
+ }finally{rmSync(root,{recursive:true,force:true});rmSync(modelFile,{force:true})}
+});
 
 const model = () => new World({ devs: {}, orig: new Map([["note.md", "original\n"]]), rng: () => 0, out: "", traceSrc: null, label: "oracle" });
 

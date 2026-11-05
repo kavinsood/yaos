@@ -20,6 +20,7 @@ import { readNotes, restoreFiles } from "./restore.mjs";
 import { diskDiff } from "./evidence.mjs";
 import { saveIndexedDB } from "./indexeddb.mjs";
 import { sleep } from "./ui.mjs";
+import { writeExpectedText } from "./stopped-oracle.mjs";
 
 const arg = (n, d) => { const i = process.argv.indexOf(n); return i >= 0 ? process.argv[i + 1] : d; };
 const SCENARIO = arg("--scenario");
@@ -548,6 +549,7 @@ console.log(JSON.stringify(result));
 if (OUT) {
 	mkdirSync(OUT, { recursive: true });
 	writeFileSync(join(OUT, "result.json"), JSON.stringify(result, null, 1));
+	writeExpectedText(join(OUT, "expected-files.json"), new Map([...orig.keys()].map(p=>[p,finalText(p)])));
 	writeFileSync(join(OUT, "actions.json"), JSON.stringify({ args: process.argv.slice(2), actions, samples: samples.slice(-400) }, null, 1));
 	if (problems.length) {
 		for (const d of devs) {

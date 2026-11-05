@@ -6,6 +6,7 @@ import {existsSync,mkdirSync,readFileSync,readdirSync,writeFileSync} from 'node:
 import {dirname,join,resolve} from 'node:path';
 import {ROOT} from './bench.mjs';
 import {checkBuildSource} from './check-build-source.mjs';
+import {checkStoppedDevices} from './stopped-oracle.mjs';
 const arg=(key,fallback)=>{const i=process.argv.indexOf(key);return i<0?fallback:process.argv[i+1]};
 const build=resolve(arg('--build','')),out=resolve(arg('--out',''));
 const campaignFile=arg('--campaign'),campaign=campaignFile?JSON.parse(readFileSync(campaignFile,'utf8')):null;
@@ -30,7 +31,7 @@ const git=(...args)=>execFileSync('git',args,{encoding:'utf8'}).trim();
 const sourceCheck=checkBuildSource(build,sourceProof);
 git('diff','--exit-code','HEAD','--','src','e2e/obsidian','scripts','package.json','package-lock.json');
 git('merge-base','--is-ancestor','HEAD','@{upstream}');
-const proofs=[];
+const proofs=[];let stoppedDeviceChecks=0;
 if(campaignFile)proofs.push({path:resolve(campaignFile),sha256:hash(campaignFile)});
 if(sourceProof)proofs.push({path:resolve(sourceProof),sha256:hash(sourceProof)});
 const json=file=>{const value=JSON.parse(readFileSync(file,'utf8'));proofs.push({path:file,sha256:hash(file)});return value};
@@ -135,11 +136,21 @@ for(const version of versions)for(const [family,count]of [['small',40],['h2m',40
  const r=json(join(switches,dirs[0].name,'summary.json'));assert.equal(r.length,count);
  assert.ok(r.every(row=>row.problems===0&&(row.openDocsInTheGap??0)===0));
  assert.ok(r.reduce((sum,row)=>sum+(row.loadsWithAnEventInTheGap??0),0)>0,'native load-gap coverage required');
+ const runLabel=prefix.slice(0,-2),last=resolve(r.at(-1).dir),proof=join(last,'post-stop-qualification.json');
+ stoppedDeviceChecks+=Object.keys(checkStoppedDevices([runLabel+'-a',runLabel+'-b'],join(last,'expected-files.json'),proof)).length;json(proof);
 }
 const edits=phase('edit-matrix');
-for(const version of versions){const r=json(join(edits,version,'summary.json'));assert.equal(r.length,48);assert.ok(r.every(row=>row.problems.length===0))}
+for(const version of versions){
+ const r=json(join(edits,version,'summary.json'));assert.equal(r.length,48);assert.ok(r.every(row=>row.problems.length===0));
+ const runLabel=label('edit-matrix','prefix','pdem'+iteration)+'-'+version.replaceAll('.',''),last=resolve(r.at(-1).dir),proof=join(last,'post-stop-qualification.json');
+ stoppedDeviceChecks+=Object.keys(checkStoppedDevices([runLabel+'-a',runLabel+'-b'],join(last,'expected-files.json'),proof)).length;json(proof);
+}
 const files=phase('fileops-matrix');
-for(const version of versions)for(const family of ['mixed','rename','move','tabs','edit','dirty','disrupt','net','external','extoverlap'])for(const seed of [1,2,3])fileops(join(files,label('fileops-matrix','prefix','pdfm'+iteration)+'-'+version.replaceAll('.','')+'-'+family+'-'+seed+'/result.json'),30);
-const result={realSuiteGreen:true,buildSha256:buildHash,productSource:source,sourceCheck,harnessSource:git('rev-parse','HEAD'),harnessTree:git('rev-parse','HEAD:e2e/obsidian'),qualifiedAt:new Date().toISOString(),versions,iteration,date,campaign:campaign?.name??null,proofs,counts:{reloadCases:12,drawingCases:6,permanentCases:22,tabCloses:72,keySurvivalCases:12,pluginCompatibilityCases:12,switchCases:264,editCases:96,fileOperationSessions:60},violations:0};
+for(const version of versions)for(const family of ['mixed','rename','move','tabs','edit','dirty','disrupt','net','external','extoverlap'])for(const seed of [1,2,3]){
+ const runLabel=label('fileops-matrix','prefix','pdfm'+iteration)+'-'+version.replaceAll('.','')+'-'+family+'-'+seed,dir=join(files,runLabel),proof=join(dir,'post-stop-qualification.json');
+ fileops(join(dir,'result.json'),30);stoppedDeviceChecks+=Object.keys(checkStoppedDevices([runLabel+'-a',runLabel+'-b'],join(dir,'model.json'),proof)).length;json(proof);
+}
+assert.equal(stoppedDeviceChecks,148);
+const result={realSuiteGreen:true,buildSha256:buildHash,productSource:source,sourceCheck,harnessSource:git('rev-parse','HEAD'),harnessTree:git('rev-parse','HEAD:e2e/obsidian'),qualifiedAt:new Date().toISOString(),versions,iteration,date,campaign:campaign?.name??null,proofs,counts:{stoppedDeviceChecks,reloadCases:12,drawingCases:6,permanentCases:22,tabCloses:72,keySurvivalCases:12,pluginCompatibilityCases:12,switchCases:264,editCases:96,fileOperationSessions:60},violations:0};
 mkdirSync(dirname(out),{recursive:true});writeFileSync(out,JSON.stringify(result,null,2));
 console.log(JSON.stringify({realSuiteGreen:true,buildSha256:buildHash,proofs:proofs.length,out}));
