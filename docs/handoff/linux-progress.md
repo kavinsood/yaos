@@ -719,3 +719,12 @@ full-vault/editor checks after every action. `--vanilla` uses no community
 plugins; YAOS mode uses a real paired device and relay. A stuck row is explicitly
 recorded and photographed, then recovery uses a real click on another file.
 Comparison and actual runs are still pending: do not count this as coverage.
+
+`yaos-tab-close-proof` is now queued after the complete post-external native
+queue: vanilla and owner-plugins+YAOS comparisons on both versions, eighteen
+closes each (six per mode). It rejects a worse same-row reopen rate in the YAOS
+setup and preserves every oracle failure. `yaos-resume-suite1-after-tab` now
+replaces the earlier external-only resumer; the earlier resumer was stopped.
+Encrypted sims will resume only after this native comparison also passes.
+The current immutable tab/resume snapshots are
+`tab-close-proof-20261105.sh` and `resume-suite1-after-tab-close-20261105.sh`.
