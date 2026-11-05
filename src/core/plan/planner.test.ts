@@ -87,9 +87,9 @@ test("row live/present/present: S behind a move (stale mirror), the doc's bytes 
 	// file at "a2 (2)" as a copy, moved C's file there and pushed C's bytes as an edit of B's attachment.
 	const base = { remote: [R("d9", "a (2).png")], synced: [S("d9", "a.png")] };
 	const p = run({ ...base, local: [L("a.png", h("b9")), L("a (2).png", h("b0"))] });
-	assert.deepEqual(p.ops, [{ op: "syncedPut", entry: { ...S("d9", "a (2).png"), fingerprint: fp("b0") } }]);
+	assert.deepEqual(p.ops, [{ op: "syncedPut", entry: S("d9", "a (2).png") }]);
 	// next pass, S moved: the other file is new
-	const next = run({ ...base, synced: [S("d9", "a (2).png", { fingerprint: fp("b0") })], local: [L("a.png", h("b9")), L("a (2).png", h("b0"))] });
+	const next = run({ ...base, synced: [S("d9", "a (2).png")], local: [L("a.png", h("b9")), L("a (2).png", h("b0"))] });
 	assert.deepEqual(opsOf(next), ["nsCreate", "pushBlob"]);
 	assert.equal(find(next, "nsCreate").path, "a.png");
 	// the remote changed the doc since S: no claim from bytes (the file at S.path stays the doc's, as before)
@@ -785,16 +785,16 @@ test("row pruned: a restore duty with the replica ahead of S -> the replica is m
 test("row pruned: the file is a live doc's (its S at the path, or its bytes) -> syncedDrop only, no trash, no create", () => {
 	// Sim seed 222: the create from before the IDB wipe did fold (d2, synced here through S1) at the same path, with
 	// the same bytes. Trashing the file for d1 made d2's row read it as deleted by the user: nsDelete everywhere.
-	const twin = { remote: [R("d2", "a.png", { blob: { hash: h("b0"), size: 3188, rev: 8 }, createHash: h("b0") })] };
+	const twin = { remote: [R("d2", "a.png", { blob: { hash: h("b0"), size: 10_000, rev: 8 }, createHash: h("b0") })] };
 	const drop = [{ op: "syncedDrop", docId: "d1" }];
-	const both = run({ ...twin, synced: [S("d1", "a.png", { nsTouchSeq: 0, blobRev: 0 }), S("d2", "a.png", { blobRev: 8, nsTouchSeq: 8, fingerprint: fp("b0") })], local: [L("a.png", h("b0"))] });
+	const both = run({ ...twin, synced: [S("d1", "a.png", { nsTouchSeq: 0, blobRev: 0 }), S("d2", "a.png", { blobRev: 8, nsTouchSeq: 8 })], local: [L("a.png", h("b0"))] });
 	assert.deepEqual(both.ops, drop);
 	// also for a doc seen committed (a real prune): the file still belongs to the live doc at its path
-	assert.deepEqual(run({ ...twin, synced: [S("d1", "a.png"), S("d2", "a.png", { blobRev: 8, nsTouchSeq: 8, fingerprint: fp("b0") })], local: [L("a.png", h("b0"))] }).ops, drop);
+	assert.deepEqual(run({ ...twin, synced: [S("d1", "a.png"), S("d2", "a.png", { blobRev: 8, nsTouchSeq: 8 })], local: [L("a.png", h("b0"))] }).ops, drop);
 	// d2 not synced here: its bytes are the file's, d2 adopts it next pass
 	assert.deepEqual(run({ ...twin, synced: [S("d1", "a.png", { nsTouchSeq: 0, blobRev: 0 })], local: [L("a.png", h("b0"))] }).ops, drop);
 	// synced at the path with other bytes on disk: still d2's file (its own row pushes the edit)
-	const edited = run({ ...twin, synced: [S("d1", "a.png", { contentHash: h("b7") }), S("d2", "a.png", { blobRev: 8, nsTouchSeq: 8, fingerprint: fp("b0") })], local: [L("a.png", h("b7"))] });
+	const edited = run({ ...twin, synced: [S("d1", "a.png", { contentHash: h("b7") }), S("d2", "a.png", { blobRev: 8, nsTouchSeq: 8 })], local: [L("a.png", h("b7"))] });
 	assert.ok(!opsOf(edited).includes("diskTrash") && !edited.ops.some((o) => o.op === "nsCreate" && o.path === "a.png"), JSON.stringify(edited.ops));
 });
 

@@ -31,6 +31,8 @@ function world(seed: number) {
 	};
 	const vault = new SimVault({ clock, hashes: simHashOracle(), profile: "case-sensitive", watcherDelayMs: () => 200 });
 	const ws = new SimWorkspace({ clock, vault });
+	const nativeReloads = { count: 0 };
+	vault.onReload(() => nativeReloads.count++);
 	const engine = new SimBodyEngine(clock);
 	engine.delay = () => (rng.int(5) === 0 ? rng.int(300) : rng.int(25));
 	const bm = new BindingManager({ workspace: ws, vault, clock, link: engine.link, fatal: (message) => { throw new Error(message); }, notice: () => undefined });
@@ -38,10 +40,11 @@ function world(seed: number) {
 	vault.onEvent((e) => bm.onVaultEvent(e));
 	vault.userWrite(PATH, INITIAL);
 	engine.add(PATH, INITIAL);
-	return { rng, clock, vault, ws, engine, bm };
+	return { rng, clock, vault, ws, engine, bm, nativeReloads };
 }
 
 type World = ReturnType<typeof world>;
+interface BoundCheckpoint { chunks: number; reloads: number }
 
 function token(rng: SeededRandom, alphabet: string, n: number): string {
 	let s = "";
@@ -49,18 +52,21 @@ function token(rng: SeededRandom, alphabet: string, n: number): string {
 	return s;
 }
 
-function converged(w: World, a: SimEditorView, b: SimEditorView, atBound: number | null, label: string): string {
+function converged(w: World, a: SimEditorView, b: SimEditorView, atBound: BoundCheckpoint | null, label: string): string {
 	const text = w.engine.text(PATH);
 	assert.equal(a.getText(), text, `${label}: view A = replica`);
 	assert.equal(b.getText(), text, `${label}: view B = replica`);
 	assert.equal(w.bm.mirrorText(DOC)?.toString(), text, `${label}: main mirror = replica`);
 	assert.equal(w.bm.stats.resyncs, 0, `${label}: no resync (the protocol never broke)`);
-	// Text crosses only while binding: the attach uploads, plus a quick preview a view got from its sibling before
-	// that sibling was attaching (routed as a reload). Once both views are bound, typing never posts text.
+	// Recorded native saves survive switching and repeat during sustained typing.
+	// Their disk reloads can upload a snapshot; ordinary bound typing still cannot.
 	const ids = w.engine.posts.flatMap((m) => (m.t === "bodyAttach" ? [m.editor, m.base, m.saved] : m.t === "bodyReload" ? [m.text] : []));
 	assert.equal(w.engine.count("bodyAttach"), 2, `${label}: bound once per view`);
 	for (const m of w.engine.posts) if (m.t === "textChunk") assert.ok(ids.includes(m.uploadId), `${label}: upload ${m.uploadId} is a bind-time upload`);
-	assert.equal(w.engine.count("textChunk"), atBound, `${label}: no text upload after both views were bound`);
+	assert.ok(atBound, `${label}: both views reached bound`);
+	assert.equal(w.engine.count("textChunk") - atBound.chunks, w.engine.count("bodyReload") - atBound.reloads, `${label}: post-bind snapshots are only native reload uploads`);
+	assert.ok(w.engine.count("bodyReload") <= w.nativeReloads.count * 2, `${label}: snapshots cannot outnumber native disk reloads into the two views`);
+	assert.equal(a.counters.defaultReloadWhileBound + b.counters.defaultReloadWhileBound, 0, `${label}: native reloads never bypass the binding`);
 	return text;
 }
 
@@ -83,10 +89,10 @@ async function run(seed: number, steps: number): Promise<{ rejects: number; push
 	await clock.advance(rng.int(3) * 7); // sometimes type before `bound`: rebased behind the bind merge
 	const pos = (v: SimEditorView) => rng.int(v.getText().length + 1);
 	let aEdits = 0;
-	let atBound: number | null = null;
+	let atBound: BoundCheckpoint | null = null;
 	const tick = async (ms: number) => {
 		await clock.advance(ms);
-		if (atBound === null && bm.slotState(a.viewId) === "bound" && bm.slotState(b.viewId) === "bound") atBound = engine.count("textChunk");
+		if (atBound === null && bm.slotState(a.viewId) === "bound" && bm.slotState(b.viewId) === "bound") atBound = { chunks: engine.count("textChunk"), reloads: engine.count("bodyReload") };
 	};
 
 	// Phase 1: concurrent inserts and deletes (A only inserts: its characters are uppercase).

@@ -10,7 +10,8 @@ import { ChangeSet, Text } from "@codemirror/state";
 import type { DocId } from "../core/types";
 import { DEFAULT_MERGE_LIMITS, merge } from "../core/merge/merge";
 import { minimalDiff } from "../core/merge/minimalDiff";
-import { editsToChanges } from "../engine/body/textChanges";
+import { applyToString, editsToChanges, type TextChanges } from "../engine/body/textChanges";
+import { RECENT_TEXTS, SAVE_CANDIDATES } from "../engine/compose/boundDocs";
 import type { BindingLink, BindingManager } from "../host/binding";
 import type { ClockPort } from "../ports/clock";
 import type { BodyChanges, BodyEvent, EngineResultValue, MainToEngine } from "../protocol/messages";
@@ -25,6 +26,8 @@ interface Doc {
 	readonly attached: Set<number>;
 	lastAuthor: { readonly viewId: number; readonly seq: number } | null;
 	diskText: string | null;
+	readonly recent: { version: number; text: string }[];
+	readonly candidates: string[];
 }
 
 export class SimBodyEngine {
@@ -61,7 +64,7 @@ export class SimBodyEngine {
 
 	add(path: string, text: string, docId = `d:${path}` as DocId): DocId {
 		const t = simText(text);
-		this.docs.set(path, { docId, text: t, version: 0, views: new Set(), attached: new Set(), lastAuthor: null, diskText: text });
+		this.docs.set(path, { docId, text: t, version: 0, views: new Set(), attached: new Set(), lastAuthor: null, diskText: text, recent: [], candidates: [] });
 		return docId;
 	}
 
@@ -110,6 +113,8 @@ export class SimBodyEngine {
 	private apply(d: Doc, c: ChangeSet, origin: "remote" | "merge" | "editor", author: Doc["lastAuthor"]): void {
 		const from = d.version++;
 		d.text = c.apply(d.text);
+		d.recent.push({ version: d.version, text: d.text.toString() });
+		if (d.recent.length > RECENT_TEXTS) d.recent.shift();
 		d.lastAuthor = author;
 		this.emit(d, { t: "entry", from, to: d.version, changes: c.toJSON() as BodyChanges, length: d.text.length, origin, author, recovery: null });
 	}
@@ -139,6 +144,8 @@ export class SimBodyEngine {
 				return this.push(m);
 			case "bodyReload":
 				return this.reload(m);
+			case "bodySaveMark":
+				return this.saveMark(m);
 			case "closeDoc": {
 				const d = this.byId(m.docId);
 				d?.views.delete(m.viewId);
@@ -184,10 +191,23 @@ export class SimBodyEngine {
 		const d = this.byId(m.docId);
 		if (!d || incoming === null) return;
 		const text = d.text.toString();
-		const r = merge({ base: d.diskText, disk: incoming, crdt: text, limits: DEFAULT_MERGE_LIMITS });
+		const base = incoming === d.diskText || d.candidates.includes(incoming) ? incoming : d.diskText;
+		const r = merge({ base, disk: incoming, crdt: text, limits: DEFAULT_MERGE_LIMITS });
 		const target = r.kind === "identical" ? text : r.text;
 		if (target !== text) this.apply(d, ChangeSet.fromJSON(editsToChanges(minimalDiff(text, target), text.length)), "merge", null);
 		d.diskText = incoming;
 		this.emit(d, { t: "reloaded", viewId: m.viewId, reload: m.reload, save: target !== incoming });
+	}
+
+	/** Match BoundBody.saveMark / BoundDisk.reload: native saves of an older confirmed prefix are absorbed. */
+	private saveMark(m: Extract<MainToEngine, { t: "bodySaveMark" }>): void {
+		const d = this.byId(m.docId);
+		if (!d || !d.attached.has(m.viewId)) return;
+		const at = m.version === d.version ? d.text.toString() : d.recent.find(r => r.version === m.version)?.text;
+		if (at === undefined) return;
+		const text = m.pending === null ? at : applyToString(at, m.pending as TextChanges);
+		if (text === null || d.candidates.includes(text)) return;
+		d.candidates.push(text);
+		if (d.candidates.length > SAVE_CANDIDATES) d.candidates.shift();
 	}
 }

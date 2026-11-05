@@ -27,18 +27,21 @@ export function R(docId: string, path: string, over: Partial<RemoteEntry> = {}):
 
 export function S(docId: string, path: string, over: Partial<SyncedEntry> = {}): SyncedEntry {
 	const kind = over.kind ?? kindOfPath(path);
+	const contentHash = over.contentHash ?? (kind === "blob" ? h("b0") : h("c0"));
 	return {
 		docId: id(docId), path, pathKey: pk(path), kind,
-		contentHash: kind === "blob" ? h("b0") : h("c0"), fingerprint: fp("c0"), size: 10_000, mtimeMs: 1000,
+		contentHash, fingerprint: kind === "blob" ? contentHash as string as DiskFingerprint : fp("c0"), size: 10_000, mtimeMs: 1000,
 		bodyVersion: kind === "blob" ? null : V(10), blobRev: kind === "blob" ? 50 : 0, nsTouchSeq: 5, hasBase: kind !== "blob",
 		...over,
 	};
 }
 
 export function L(path: string, hash: ContentHash | null, over: Partial<LocalEntry> = {}): LocalEntry {
+	const kind = over.kind ?? kindOfPath(path);
 	return {
-		diskPath: path, path, pathKey: pk(path), kind: kindOfPath(path), size: 10_000, mtimeMs: 1000,
-		hash, fingerprint: hash === null ? null : fp(String(hash).slice(2)), hashedAtMs: 100_000, excluded: false, bound: false,
+		diskPath: path, path, pathKey: pk(path), kind, size: 10_000, mtimeMs: 1000,
+		// Blobs hash the exact bytes for both fields; only text codecs may differ.
+		hash, fingerprint: hash === null ? null : kind === "blob" ? hash as string as DiskFingerprint : fp(String(hash).slice(2)), hashedAtMs: 100_000, excluded: false, bound: false,
 		...over,
 	};
 }
