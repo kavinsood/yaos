@@ -1748,3 +1748,13 @@ selection and freezing, not a new real-app scenario. The existing negative
 scoping controls remain valid. Full prefilters currently passed five tasks and
 are running the full client suite; engine sweeps and all broad matrices remain
 pending. There has been no candidate bundle change.
+
+
+At 00:11 IST, the v4 full client suite completed: all 214 files passed, exit 0,
+638.6 seconds. Typecheck, full lint, dependency checks, clock guard and oracle
+checks also passed. The 62-unit engine sweep has begun with one worker and full
+default seed counts, followed by the 745-run encrypted sweep. These are
+prefilters; the 264/96/60 broad native matrices and actual 24-hour gate remain
+pending. The matrix preservation backup is privately verified as
+`linux-matrix-failure-preservation-20261106.tar`, 30,720 bytes, SHA256
+`57d1b9b81e0ef020258cca1e310fae56fe37ce08cd3ae718d562b9ff39de8528`.
