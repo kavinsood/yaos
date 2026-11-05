@@ -466,3 +466,29 @@ missing-journal control and both public-version positive runs. It tests native
 and engine preimages, recovery after a killed process through real UI, and a
 denied backup write that must block the overwrite. Broader final-product
 matrices resume after this required safety work is proven/integrated.
+
+Baseline full client prefilter is now complete: **211 files, exit 0, 653.9 s**,
+one file process at a time (`worker-ready-integrated-20261105/client.log` and
+`client-status`). Product source remains `9186ebd9`; slow sim and suite-1 are
+still pending/running, so this is not a complete integrated gate yet.
+
+Further staged harness work on `real-obsidian` (not real-app proof):
+
+- `test:obsidian-regressions` runs the quit/durable-worker/uncommitted-worker
+  replays across both public versions and requires their coverage validators
+  and real failing control captures. This combined command still needs its
+  first actual execution, although its component experiments passed above.
+- `plugin-matrix.lock.json` pins Templater, Dataview, Excalidraw, Linter and
+  Omnisearch assets from the official community registry/release repositories.
+  The generator and matrices accept `--extra-plugins` (comma-separated IDs).
+  Generated setup with all five passed byte/hash/manifest checks. No app was
+  launched for that check. Dataview's release tag is 0.5.70 while its bundled
+  manifest says 0.5.68; both are recorded instead of asserting they agree.
+- `replays/open-peer-folder-big.json` stages note and folder-note renames while
+  open on the peer, followed by rename/move/delete of the 474,676-unit note.
+  Its original paths are checked against generator seed 1. It has not run yet.
+
+The isolated overwrite-recovery branch is now `67cc796e`; its seventh
+filesystem test covers long Unicode recovery filenames. Focused tests,
+typecheck/lint and production/worker bundle smoke pass. The waiting real proof
+still uses `builds/local-undo`, updated before any of its app runs began.
