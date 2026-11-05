@@ -1758,3 +1758,32 @@ prefilters; the 264/96/60 broad native matrices and actual 24-hour gate remain
 pending. The matrix preservation backup is privately verified as
 `linux-matrix-failure-preservation-20261106.tar`, 30,720 bytes, SHA256
 `57d1b9b81e0ef020258cca1e310fae56fe37ce08cd3ae718d562b9ff39de8528`.
+
+
+## 2026-11-06 00:42 IST — hostile generator contract correction
+
+The v4 engine sweep finished 61/62 units green (1,685.8 seconds). The only failure
+was the hostile-member generator's `nsInvalid` case, at six of twenty seeds.
+Its supposed kind mismatch was a blob at `notes/hostile.md`; the namespace now
+intentionally permits opaque blobs at Markdown paths for encoded drawings. The
+generator therefore submitted a valid create with no uploaded blob and expected
+it to be ignored. The one-action seed-7 replay reproduced that failure before
+correction. No new actual Obsidian failure was observed.
+
+96e5f16a changes that generated fault to markdown at `notes/hostile.png`, which
+remains an invalid kind/path combination. All existing rejection, convergence
+and quiescence assertions remain. The minimized one-action replay now passes
+and is committed as a permanent simulator regression. Both full hostile-member
+sweeps passed: twenty unencrypted seeds and five encrypted seeds. Typecheck,
+targeted lint and dependency checks passed. The production rebuild is again
+byte-for-byte identical to the native-tested SHA256 `968395e4057888c69c1832bd8508b13240f4622df9a94be5957c1fc857ebfae8`.
+The new preserved rebuild and six-file test/model-only source proof live under
+`results/hostile-generator-contract-investigation-20261106`.
+
+The old failed phase is retained. A fresh v5 campaign reruns all full prefilters
+before the ordered switch/edit/file-operation matrices and actual 24-hour gate.
+It retains only the explicitly selected same-bundle green native phases. The
+client-prefilter backup is verified privately as
+`linux-client-prefilters-green-20261106.tar`, 40,960 bytes, SHA256
+`ec9409e19807ff9dadc9f625adef05a295feb25b7361204295ae76c84155da1c`.
+No 24-hour clock or owner trial has started.

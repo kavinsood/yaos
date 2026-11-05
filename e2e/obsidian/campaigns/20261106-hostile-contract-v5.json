@@ -1,0 +1,70 @@
+{
+  "schema": 1,
+  "name": "20261106-hostile-contract-continuation-5",
+  "iteration": "5",
+  "date": "20261105",
+  "buildSha256": "968395e4057888c69c1832bd8508b13240f4622df9a94be5957c1fc857ebfae8",
+  "drawingProof": "drawing-after-reload-proof-20261105-v1",
+  "reloadProof": "reload-checkpoint-proof-20261105-v3",
+  "phases": {
+    "native-gate": {
+      "dir": "post-drawing-native-gate-20261105-v2",
+      "labels": {
+        "open": "pdn2"
+      }
+    },
+    "tab-close": {
+      "dir": "post-drawing-tab-close-20261105-v2",
+      "labels": {
+        "prefix": "pdt2"
+      }
+    },
+    "safety": {
+      "dir": "post-drawing-safety-20261105-v2",
+      "labels": {
+        "prefix": "pds2"
+      }
+    },
+    "offline": {
+      "dir": "post-drawing-offline-20261105-v2",
+      "labels": {
+        "prefix": "pdo2"
+      }
+    },
+    "key-survival": {
+      "dir": "post-drawing-key-survival-20261105-v2",
+      "labels": {
+        "prefix": "pdk2"
+      }
+    },
+    "plugin-and-triple": {
+      "dir": "post-drawing-plugin-and-triple-20261105-v3",
+      "labels": {
+        "triple": "pdt5",
+        "matrix": "pdp3"
+      }
+    },
+    "full-prefilters": {
+      "dir": "post-drawing-full-prefilters-20261105-v5"
+    },
+    "switch-matrix": {
+      "dir": "post-drawing-switch-matrix-20261105-v5",
+      "labels": {
+        "prefix": "pdsm5"
+      }
+    },
+    "edit-matrix": {
+      "dir": "post-drawing-edit-matrix-20261105-v5"
+    },
+    "fileops-matrix": {
+      "dir": "post-drawing-fileops-matrix-20261105-v5",
+      "labels": {
+        "prefix": "pdfm5"
+      }
+    }
+  },
+  "sourceProof": {
+    "dir": "hostile-generator-contract-investigation-20261106",
+    "file": "byte-identity.json"
+  }
+}
