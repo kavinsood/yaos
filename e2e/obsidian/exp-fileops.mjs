@@ -79,9 +79,9 @@ async function setupFresh(buildDir, relay) {
 	const [A, B] = [`${LABEL}-a`, `${LABEL}-b`];
 	await down(B).catch(() => {});
 	await ensureProxy(PORT + 9); await ensureProxy(PORT + 19);
-	await up(A, { port: PORT, from: origDir, build: buildDir, proxy: PORT + 9, asar: ASAR });
+	await up(A, { port: PORT, from: origDir, build: buildDir, proxy: PORT + 9, asar: ASAR, passwordStore: arg("--password-store", "basic") });
 	await createVault(A, { relay, vaultName: `${LABEL}-${Date.now().toString(36)}` });
-	await up(B, { port: PORT + 1, from: obDir, build: buildDir, proxy: PORT + 19, asar: ASAR });
+	await up(B, { port: PORT + 1, from: obDir, build: buildDir, proxy: PORT + 19, asar: ASAR, passwordStore: arg("--password-store", "basic") });
 	await pair(A, B);
 	return origDir;
 }
