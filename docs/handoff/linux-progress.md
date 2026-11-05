@@ -634,3 +634,36 @@ and every bench app is down, `yaos-resume-suite1-after-plugin` thaws the exact
 frozen encrypted sweep. Earlier target-only resumers were stopped before they
 could resume it. One actual experiment remains the rule. The 24-hour release
 clock has not started. No insider account exists; the owner answered once.
+
+**Actual new integrity failure, found by the fresh exact-write run:**
+`tc2-1145-external-contract` still copied 1,746 units when the recorded original
+outside branch was exactly 1,734. `external-writes.ndjson` and
+`expected-copies.json` now prove the input, so the append race is NOT the cause
+of this reproduction. The earlier harness-only interpretation was premature.
+All successors were stopped, encrypted sims remain frozen, and no release clock
+has started. This is being resolved before any broad-matrix work.
+
+The native trace pinpoints the boundary: TextFileView.loadFileInternal reads D,
+sets lastSavedData = D, then its built-in plaintext merge combines old base,
+dirty editor and D BEFORE setViewData(false). That method receives C + outside
+suffix; YAOS then conflicts/copies that already changed branch. The recorded
+native method is in the stopped v2 result's `native-view-methods.json`.
+`aca22dfc` calls the original native load routine with an invocation-local
+receiver: only the native isPlaintext premerge check is false while this loaded
+file's YAOS reload handler owns the view. Field writes still reach the original
+view and methods execute on that actual view; no temporary flag leaks to other
+reads, saves or plugins. The worker performs the single documented merge with
+original D. Clearing loads and unbound/changed-file behavior keep native flow.
+Two recorded-flow tests cover the negative, exact D, ordinary reads and an
+unbind during the await. Three focused host files, typecheck, lint, dependencies,
+clock guard and production build/worker smoke pass. Those are prefilters only.
+
+Current real proof: `yaos-external-raw-proof`, immutable snapshot
+`external-raw-proof-20261105.sh`, results with that basename, product
+`aca22dfc` in `builds/external-raw`; it requires four non-overlapping and eight
+measured overlapping external edits/exact copies on EACH public version.
+The failing exact-write capture/build/queue are backed up in the private release
+as `linux-external-premerge-failure-20261105.tar` and checksum.
+The permanent regression gate now includes this external replay and requires
+`--negative-external` pointing at the v2 exact-write failure. The plugin-cycle
+proof remains unrun, and must use the latest proven product when resumed.
