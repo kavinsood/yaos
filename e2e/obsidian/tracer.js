@@ -22,6 +22,21 @@
 	// YAOS: every host -> engine request and its answer, and the binding slots on demand (window.__ys()).
 	function hookYaos() {
 		const rt = app.plugins.plugins.yaos?.controller?.runtime;
+		if (rt) {
+			const proto = Object.getPrototypeOf(rt);
+			if (!proto.__ytHostRequests && typeof proto.onEngineRequest === "function") {
+				proto.__ytHostRequests = true;
+				const original = proto.onEngineRequest;
+				proto.onEngineRequest = function (message) {
+					if (message.t === "diskOps" || message.t === "saveViews") rec("yaos.hostRequest", {
+						msg: message.t,
+						ops: message.ops?.map((op) => ({ t: op.t, path: op.path, purpose: op.purpose, data: op.data?.t })),
+						slots: [...this.bindings.slots.values()].map((s) => ({ path: s.view.path, state: s.state, pending: s.client?.pending })),
+					});
+					return original.call(this, message);
+				};
+			}
+		}
 		if (!rt?.engine || rt.engine.__yt) return rt ? "hooked already" : "no yaos runtime";
 		const eng = rt.engine;
 		eng.__yt = true;
