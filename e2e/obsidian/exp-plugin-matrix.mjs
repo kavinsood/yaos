@@ -1,3 +1,4 @@
+import {snapshotHarness} from "./source-snapshot.mjs";
 // Native boot/edit compatibility and command inventory. This does not prove plugin-specific workflows.
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
@@ -11,6 +12,7 @@ const arg=(k,d)=>{const i=process.argv.indexOf(k);return i<0?d:process.argv[i+1]
 const label=arg('--label'),out=arg('--out'),build=arg('--build'),relay=arg('--relay');
 assert.ok(label&&out&&build&&relay);
 mkdirSync(out,{recursive:true});
+snapshotHarness(out);
 const rows=[];
 for(const version of ['1.14.5','1.15.0'])for(const plugins of [...EXTRA_PLUGINS.map(p=>[p.id]),EXTRA_PLUGINS.map(p=>p.id)]){
  while(loadavg()[0]>=7.5)await sleep(30000);

@@ -1,3 +1,4 @@
+import {snapshotHarness} from "./source-snapshot.mjs";
 // Real drawing input with an independent semantic oracle for generated scene metadata.
 import assert from 'node:assert/strict';
 import {cpSync,mkdirSync,readFileSync,writeFileSync} from 'node:fs';
@@ -10,6 +11,7 @@ import {saveIndexedDB} from './indexeddb.mjs';
 const arg=(k,d)=>{const i=process.argv.indexOf(k);return i<0?d:process.argv[i+1]};
 const label=arg('--label'),out=arg('--out'),build=arg('--build'),relay=arg('--relay'),version=arg('--asar','1.14.5');
 assert.ok(label&&out&&build&&relay&&out.startsWith(ROOT+'/results/'));mkdirSync(out,{recursive:true});
+snapshotHarness(out);
 const orig=join(ROOT,'originals',label),empty=orig+'-empty',path='qa drawing.excalidraw.md';
 const token='YAOS Excalidraw exact proof 74239';
 const scene={type:'excalidraw',version:2,source:'https://excalidraw.com',elements:[],appState:{gridSize:null,viewBackgroundColor:'#ffffff'},files:{}};

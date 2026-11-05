@@ -1,3 +1,4 @@
+import {snapshotHarness} from "./source-snapshot.mjs";
 // Experiment: a seeded session of file operations and lifecycle events on two or three paired bench devices (real Obsidian, folder
 // notes and the owner's other plugins), checked by a node-fs oracle after every action and after every settle
 // (fileops.mjs). Each failure saves the action list, both devices' tracer traces, screenshots and disk diffs.
@@ -226,6 +227,7 @@ async function runAction(w, a) {
 }
 
 async function main() {
+	snapshotHarness(OUT);
 	const build = arg("--build");
 	const relay = arg("--relay");
 	let origDir;

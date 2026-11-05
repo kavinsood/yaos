@@ -1,3 +1,4 @@
+import {snapshotHarness} from "./source-snapshot.mjs";
 // Actual plugin commands, rendering and search; all writes are driven through native input.
 import assert from 'node:assert/strict';
 import {cpSync,mkdirSync,readFileSync,writeFileSync} from 'node:fs';
@@ -11,6 +12,7 @@ import {OPS} from './fileops-actions.mjs';
 const arg=(k,d)=>{const i=process.argv.indexOf(k);return i<0?d:process.argv[i+1]};
 const label=arg('--label'),out=arg('--out'),build=arg('--build'),relay=arg('--relay'),version=arg('--asar','1.14.5');
 assert.ok(label&&out&&build&&relay);mkdirSync(out,{recursive:true});
+snapshotHarness(out);
 const orig=join(ROOT,'originals',label),empty=orig+'-empty',names={a:label+'-a',b:label+'-b'};
 const inputs={
  'qa templater.md':'Before\n<% "YAOS literal expanded output" %>\nAfter\n',
