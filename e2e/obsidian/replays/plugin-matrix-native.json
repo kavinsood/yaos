@@ -76,5 +76,29 @@
         }
       ]
     ]
+  },
+  {
+    "op": "native-first-change-save-timing",
+    "steps": [
+      [
+        {
+          "dev": "a",
+          "op": "open",
+          "path": "buffer/relay/training version.md",
+          "via": "explorer"
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "type",
+          "path": "buffer/relay/training version.md",
+          "text": " zq-native-save-timing-abcdefghijklmnopqrstuvwxyz-0123456789",
+          "delay": 100,
+          "awaitBound": true,
+          "timingProbe": true
+        }
+      ]
+    ]
   }
 ]

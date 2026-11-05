@@ -88,7 +88,9 @@ async function typeText(w, d, a) {
 		if (ms < 700) w.cover("type.within700msOfRelaunchReady");
 		appendFileSync(join(w.out, "startup-typing.ndjson"), `${JSON.stringify({ device: d.name, path: a.path, msSinceReady: ms, chars: a.text.length })}\n`);
 	}
+	if (a.timingProbe) await d.ev(`window.__yt.rec('input.start', {path:${JSON.stringify(a.path)},editorLength:app.workspace.getMostRecentLeaf().view.editor.getValue().length})`);
 	await d.o.type(a.text, { delayMs: a.delay ?? 40 });
+	if (a.timingProbe) await d.ev(`window.__yt.rec('input.end', {path:${JSON.stringify(a.path)},editorLength:app.workspace.getMostRecentLeaf().view.editor.getValue().length})`);
 	w.typed(a.path, a.text, a.how ?? "must");
 }
 
