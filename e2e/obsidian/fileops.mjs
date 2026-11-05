@@ -88,9 +88,10 @@ export class Dev {
 	}
 	ev(js) { return this.o.ev(js); }
 	async front() {
-		const focused = await this.ev("document.hasFocus()");
+		const nativeFocus = "document.hasFocus() && window.electron.remote.getCurrentWindow().isFocused()";
+		const focused = await this.ev(nativeFocus);
 		await this.o.c.send("Page.bringToFront");
-		await waitFor(() => this.ev("document.hasFocus()"), { pollMs: 20, what: `${this.name}: native window focus before input` });
+		await waitFor(() => this.ev(nativeFocus), { pollMs: 20, what: `${this.name}: native window and document focus before input` });
 		this.nativeFocusChecks = (this.nativeFocusChecks ?? 0) + 1;
 		if (!focused) this.nativeFocusSwitches = (this.nativeFocusSwitches ?? 0) + 1;
 	}
