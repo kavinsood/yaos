@@ -56,9 +56,12 @@ try{
   await check();
  }
  const a=devs.a;await a.front();
- const point=await a.ev(`(()=>{const el=app.workspace.getMostRecentLeaf().view.containerEl.querySelector('.excalidraw canvas'),r=el?.getBoundingClientRect();return r?{x:r.left+r.width*.45,y:r.top+r.height*.45}:null})()`);
+ const point=await a.ev(`(()=>{const el=app.workspace.getMostRecentLeaf().view.containerEl.querySelector('.excalidraw canvas.interactive'),r=el?.getBoundingClientRect();return r?{x:r.left+r.width*.45,y:r.top+r.height*.45}:null})()`);
  assert.ok(point,'actual drawing canvas is visible');
- await a.o.clickAt(point.x,point.y);await a.o.press('t');await a.o.clickAt(point.x,point.y);
+ await a.o.clickAt(point.x,point.y);await a.o.press('t');
+ await waitFor(()=>a.ev(`app.workspace.getMostRecentLeaf().view.excalidrawAPI.getAppState().activeTool.type==='text'&&document.querySelector('button[aria-label="Text"]')?.classList.contains('ToolIcon--checked')`),{what:'native text tool and its visible control become active'});
+ await a.ev('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))');
+ await a.o.clickAt(point.x,point.y);
  await waitFor(()=>a.ev('document.activeElement?.tagName==="TEXTAREA"'),{what:'native drawing text editor receives focus'});
  await a.o.type(token,{delayMs:40});
  assert.equal(await a.ev('document.activeElement?.value'),token,'native drawing editor received every declared character');
