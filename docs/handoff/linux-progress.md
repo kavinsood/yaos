@@ -1891,3 +1891,24 @@ The complete eight-task prefilter phase is privately backed up and verified as
 `295aefc1617100afb94146f14acaf6ff4bec0dca7709bc345aa62ae67a665e7e`.
 All remaining native rows, final stopped-state qualification and the actual
 24-hour run remain outstanding. The 24-hour clock has not started.
+
+
+## 2026-11-06 02:38 IST — first complete native switch family backed up
+
+Obsidian 1.14.5 small-note switching passed all forty runs: 725 observed native
+load-gap events, zero document opens in gaps and zero oracle problems. After
+both apps stopped, independent Node fs checks matched all fifty modeled files
+on each vault. Both installed plugin bundles match SHA256
+`968395e4057888c69c1832bd8508b13240f4622df9a94be5957c1fc857ebfae8`.
+The queue has moved to the two-million-character hub family on 1.14.5.
+
+Complete stopped profiles, vaults, device configs, XDG state, exact recovery key,
+immutable candidate and all case evidence are privately backed up as
+`linux-switch-v5-1145-small-20261106.tar`, 56,637,440 bytes, verified GitHub SHA256
+`4c6d6679d1106499fda529c60227df9f3620f80bba0c52d0191fc499b20a3c1a`.
+No passing profile or relay namespace has been pruned. The separate live-app
+oracle rejection proof is also privately verified as
+`linux-stopped-oracle-live-control-20261106.tar`, 20,480 bytes, SHA256
+`64d7ba67c9ed9a968ceba700d40058a604dd04c86ad0488cb4806dca2c790512`.
+The remaining 224 switch rows, 96 edit rows, 60 file-operation sessions,
+qualification and actual 24-hour run remain outstanding.
