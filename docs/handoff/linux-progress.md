@@ -1382,5 +1382,11 @@ all traces and candidate) is stored privately as
 GitHub digest `764772da5211d9e306050bd979d5efba62c2a7cadd6e05838b2484734d1b861b`.
 The separate `linux-post-drawing-permanent-gate-20261105-proof.json` includes
 the later post-shutdown oracle and confirmation. Of 48 native worker failures,
-47 met the strict saved/editor-straddling risky-window predicate; the validators
-require and verified positive risky coverage for every case.
+47 met their cases' strict risky-window predicates; the validators require
+and verified positive risky coverage for every case.
+
+At 13:50 the 1.14.5 open-peer replay had completed nine groups/fifteen actual
+actions with zero violations. Both apps stopped; admission is waiting before
+1.15.0 because unrelated load is about 17. The heartbeat confirms zero bench
+apps. `owner-week.md` is a draft prepared during this wait, explicitly gated
+on completed qualification and the 24-hour run; it is not an install approval.
