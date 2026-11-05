@@ -1438,3 +1438,40 @@ regression. The 24-hour gate has not started.
 The separate successful open-peer capture is off-machine as
 `linux-post-drawing-open-peer-20261105.tar`, 55971840 bytes, verified SHA256
 `ff730e1d9af77ca7ad0b9b49917830d5ecbe07ae19652ec9b0991f96d76b3534`.
+
+### 2026-11-05 14:22 IST — reload control minimized; checkpoint repair awaiting native proof
+
+Removing the unrelated type/rename/navigation still reproduced the failure on
+three native devices: two groups/six actions, no harness error, actual false
+conflict after delete/restore and dirty native reload. Replay:
+`e2e/obsidian/replays/delete-restore-dirty-reload.json`. Frozen complete control
+asset `linux-delete-restore-reload-minimal-control-20261105.tar`, 45445120 bytes,
+verified GitHub SHA256
+`2149156a2cdc03b05e49f8804a015ffe85ec2c4c07d05763f9b88cd1ed15a398`.
+The apps were killed without quit only after that verification.
+
+Independent replay of the original failure's persisted Yjs rows exactly matches
+the truncated canonical file. The conflict copy extends it by `5215`: native
+save length 15731 UTF-16 units, persisted body length 15727. All recent body rows
+are from B. The pinned app's reload command calls `window.location.reload()`;
+its quit hook triggers checkpoint Tasks only for a closing native window. The
+existing desktop guard deliberately allowed reloads through, so the renderer
+could destroy the worker while the newer saved tail was not yet durable.
+
+Proposed repair 3e01d53e checkpoints native reloads too, disables further window
+input during the final save/checkpoint, retries reload only after completion,
+and retains the page on failure. Six lifecycle unit tests pass (no real-time
+waits), including failure/retry, concurrent close and pending disposal. It is
+pushed on `reload-checkpoint` and integrated privately into `real-obsidian`.
+**Native proof is still pending; this is not a proven fix.**
+
+`check-dirty-reload.mjs` requires the actual failing control, no violations,
+full typed suffix on every peer, exact full modeled corpus, an observed
+completed checkpoint and actual renderer reload. It rejects the minimized
+failing control when supplied as its candidate. The detached
+`yaos-reload-checkpoint-proof-v1` waits for load below 7.5, runs typechecking,
+lint/dependencies/clock/oracle/build smoke, then twelve fresh native cases
+(two public versions × two/three devices × three repetitions), with independent
+checks before and after shutdown. Immutable new build: `reload-checkpoint-v1`.
+All broad post-drawing v1 queues remain stopped; a changed bundle requires
+fresh qualification evidence and a new 24-hour clock.
