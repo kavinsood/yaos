@@ -3890,3 +3890,16 @@ session is selected as a pass. Final qualification rereads all sixty results
 and all 120 stopped vaults; aggregate proof and backups remain mandatory.
 The 34-case native gate, mixed validation, suite qualification and actual
 24-hour random gate still follow. No release clock or owner trial has started.
+
+The accepted two-version regression proof, all four full profiles/vaults/
+configs/XDG, two recovery keys, exact build, final source and persistent
+queues/verifiers/backup tools are preserved in
+`linux-external-merge-proof-20261107-v1.tar`, 50,616,320 bytes, verified digest
+`78ebe1322cec94326dffd5f02b8e2a436e07605254a4071956fedbecbda25810`.
+Oracle/campaign commit `b190d64e` is pushed. The new
+`yaos-external-merge-full-native-pipeline-v1`, phase backup watcher, per-case
+backup watcher and guarded final-handover service are active. The remaining
+33 sessions start with full overlap seed three, then finish all 1.14.5 overlap
+seeds and all thirty 1.15.0 sessions. The complete manifest still requires
+60 sessions/1,800 groups, plus all subsequent gates. Old failed campaigns and
+their blocked handover services are not resumed or overwritten.
