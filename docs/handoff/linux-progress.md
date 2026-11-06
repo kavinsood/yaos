@@ -4087,3 +4087,25 @@ backups have verified GitHub digests:
 The remaining 21 sessions and combined 120-vault recheck, full native gate,
 validation, qualification/evidence archive and actual 24-hour gate remain
 required. No release clock or owner trial has started.
+
+
+## 2026-11-07 01:46 IST — complete 1.15.0 move family passed
+
+All three move seeds on 1.15.0 passed thirty groups each with zero violations.
+All six stopped vaults exactly match their independent models and installed
+candidate. The combined matrix has 42 completed sessions/1,260 groups,
+28 retained plus fourteen fresh. Tab seed three is running. Full private
+backups have verified GitHub digests:
+
+- `linux-bounded-merge-fileops-1150-move-3-20261107-v1.tar`, 23,111,680 bytes,
+  `6e23dde0ae676aa912afd5d35ada9aa457808d4ab5c0b5e263ce4c25912497ee`.
+
+- `linux-bounded-merge-fileops-1150-move-1-20261107-v1.tar`, 24,371,200 bytes,
+  `591de6e7123a4ea1eda12ff210c77be578b514ab61b9694a0bf704389818294b`.
+
+- `linux-bounded-merge-fileops-1150-move-2-20261107-v1.tar`, 27,340,800 bytes,
+  `03e0dd607915aece0b447bbb7d87ba619d90d73001b4a3f8160234cf082f2bde`.
+
+The remaining eighteen sessions and all combined/native/validation/
+qualification/evidence/actual 24-hour gates remain required. No release
+clock or owner trial has started.
