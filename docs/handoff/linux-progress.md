@@ -3663,3 +3663,24 @@ per-case backups have verified GitHub digests:
 The remaining matrix, final thirty-two-case native gate, mixed validation,
 qualification and actual 24-hour gate remain required. No release clock or
 owner trial has started.
+
+
+## 2026-11-06 22:51 IST — complete rename family passed
+
+All three rename seeds on 1.14.5 completed thirty groups each with zero
+violations. All six stopped vaults match their independent models and exact
+candidate bytes. The fresh matrix stands at nine of sixty sessions/270
+groups; move seed three is running. Full private backups are verified:
+
+- `linux-editor-focus-fileops-1145-rename-3-20261106-v1.tar`, 43,878,400 bytes,
+  `7adcac92e2ec941522b2cd7aa76950dfc9f7f2dc4b74c9de3e7db08b33b9e6cd`.
+
+- `linux-editor-focus-fileops-1145-rename-1-20261106-v1.tar`, 47,759,360 bytes,
+  `d7de3ac29c1b2b021df59bf805f0e71222c69dfce859382d0f8aff98f9cfbddf`.
+
+- `linux-editor-focus-fileops-1145-rename-2-20261106-v1.tar`, 41,287,680 bytes,
+  `65fdefcc920eaa82dde2a6e13dd673f1f883894cb9222c11131942f383774137`.
+
+The remaining profiles and both-version matrix, full thirty-two-case native
+gate, validation, qualification and actual 24-hour gate remain required.
+No release clock or owner trial has started.
