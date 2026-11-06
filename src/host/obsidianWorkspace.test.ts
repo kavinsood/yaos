@@ -70,6 +70,8 @@ class FakeMarkdownView implements MarkdownViewLike {
 	disk = new Map<string, string>();
 	/** What the write awaits (vault.modify: other tasks run meanwhile, the engine's answers among them). */
 	writeDelay: () => Promise<void> = () => Promise.resolve();
+	/** Recorded 1.15.0 save: clear dirty, await the preceding save, then read the current editor. */
+	beforeSaveRead: (() => Promise<void>) | null = null;
 	/** A loaded view of `file` with `text` (a fresh view, never loaded: `fresh`). */
 	constructor(
 		public file: FakeFile | null,
@@ -125,6 +127,7 @@ class FakeMarkdownView implements MarkdownViewLike {
 	}
 	async save(clear = false): Promise<void> {
 		this.dirty = false;
+		if (this.beforeSaveRead) await this.beforeSaveRead();
 		const file = this.file;
 		if (!file) return;
 		const o = this.getViewData();
@@ -383,11 +386,15 @@ test("recorded native dirty reload delivers original disk bytes before the worke
 	const w = new ObsidianWorkspace(ws, fakeEditors([]), laterQueue().later);
 	const ref = w.listMarkdownViews()[0]!;
 	const seen: string[] = [];
+	let saveReads = 0;
+	ref.bind({ ...noSpec, onSaveRead: () => saveReads++ }, "a.md");
 	ref.interceptExternalReload((text) => { seen.push(text); return "handled"; });
 	const pending = v.loadFileInternal(file, false);
 	assert.equal(v.isPlaintext, true, "other code never observes a temporary global flag");
 	assert.equal(v.getViewData(), "base editor", "ordinary reads still see the real editor");
+	assert.equal(saveReads, 1, "an overlapping ordinary read is not mistaken for the awaited native reload");
 	await pending;
+	assert.equal(saveReads, 1, "the native reload's own read is not marked as a save");
 	assert.deepEqual(seen, ["base outside"]);
 	assert.equal(v.lastSavedData, "base outside");
 	assert.equal(v.editor.doc.toString(), "base editor");
@@ -469,7 +476,9 @@ test("getViewData: a save read (dirty cleared) reports onSaveRead; held saves an
 	let reads = 0;
 	ref.bind({ ...noSpec, onSaveRead: () => reads++ }, "a.md");
 	v.dirty = true;
-	assert.equal(v.getViewData(), "typed", "loadFileInternal's read of a dirty editor: the editor, no save mark");
+	v.disk.set("a.md", "outside");
+	ref.interceptExternalReload(() => "handled");
+	await v.loadFileInternal(v.file!, false);
 	assert.equal(reads, 0);
 	ref.holdSaves(true);
 	await v.save();
@@ -479,6 +488,46 @@ test("getViewData: a save read (dirty cleared) reports onSaveRead; held saves an
 	await v.save();
 	assert.equal(reads, 2);
 	assert.ok(v.log.includes("write:typed"));
+});
+
+for (const held of [false, true]) test(`recorded queued native save: re-dirtied editor ${held ? "is held without writing" : "still reports its save mark"}`, async () => {
+	const ws = new FakeWorkspace(), v = new FakeMarkdownView(new FakeFile("a.md"), "disk");
+	ws.leaves = [{ view: v }];
+	const workspace = new ObsidianWorkspace(ws, fakeEditors([]), laterQueue().later);
+	const ref = workspace.listMarkdownViews()[0]!;
+	const reads: boolean[] = [];
+	ref.bind({ ...noSpec, onSaveRead: () => reads.push(v.dirty) }, "a.md");
+	let release!: () => void;
+	const waiting = new Promise<void>(resolve => { release = resolve; });
+	v.beforeSaveRead = () => waiting;
+	ref.holdSaves(held);
+	v.type("first");
+	const pending = v.save();
+	assert.equal(v.dirty, false);
+	v.type("newer while the prior save is pending");
+	release();
+	await pending;
+	assert.equal(v.disk.has("a.md"), !held, "a queued held save must not write newer text");
+	assert.deepEqual(reads, [true], "the actual save read can have dirty=true");
+	if (held) assert.equal(ref.holdSaves(false), true);
+	else assert.equal(v.disk.get("a.md"), "newer while the prior save is pending");
+	workspace.dispose();
+});
+
+test("native dirty reload reads the editor while held without marking or skipping a save", async () => {
+	const file = new FakeFile("a.md"), v = new FakeMarkdownView(file, "base"), ws = new FakeWorkspace();
+	v.type("base editor"); v.disk.set(file.path, "base outside"); ws.leaves = [{ view: v }];
+	const workspace = new ObsidianWorkspace(ws, fakeEditors([]), laterQueue().later), ref = workspace.listMarkdownViews()[0]!;
+	let reads = 0; const incoming: string[] = [];
+	ref.bind({ ...noSpec, onSaveRead: () => reads++ }, "a.md");
+	ref.interceptExternalReload(text => { incoming.push(text); return "handled"; });
+	ref.holdSaves(true);
+	await v.loadFileInternal(file, false);
+	assert.deepEqual(incoming, ["base outside"]);
+	assert.equal(v.editor.doc.toString(), "base editor");
+	assert.equal(reads, 0);
+	assert.equal(ref.holdSaves(false), false, "a native reload read skipped no save");
+	workspace.dispose();
 });
 
 test("onInternalDataChange names its view as the source of the quick preview its siblings receive", () => {

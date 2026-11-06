@@ -25,13 +25,14 @@
  *   "handled" swallows it.
  * - clear (TextFileView.save(true) on a dirty unload, before its write): detaches and reports the file unknown
  *   before Obsidian empties the editor, so the empty editor is never taken as an edit of the file.
- * - getViewData (what TextFileView.save writes): with dirty cleared (save() clears it before reading;
- *   loadFileInternal reads only while dirty) it reports onSaveRead, and while saves are held answers
+ * - getViewData (what TextFileView.save writes): ordinary reads report onSaveRead, and while saves are held answer
  *   view.lastSavedData, which save() compares and skips (Obsidian 1.14.5 TextFileView.save:
  *   `if (this.lastSavedData === o || null === this.lastSavedData) return`). It answers lastSavedData too when the
  *   editor holds another file than view.file: that text is never written over view.file. The 2 s debounced save
  *   calls the prototype save bound at construction, which still reads this.getViewData, so the instance wrapper sees
- *   every save.
+ *   every save. In 1.15.0 a save may await an earlier write after clearing dirty; continued typing can make dirty
+ *   true again before getViewData. Only loadFileInternal's explicitly scoped native reload read bypasses save
+ *   marking/holds and reads the real editor, regardless of the dirty bit.
  * - onInternalDataChange: MarkdownView fires workspace "quick-preview" from it, synchronously, and every other view
  *   of the file takes the text through onExternalDataChange -> setData(text, false). The wrapper names the source
  *   view, so a bound sibling's copy is told apart without reading the text.
@@ -101,6 +102,7 @@ class ObsidianViewRef implements EditorViewRef {
 	private spec: EditorBindingSpec | null = null;
 	private handler: ExternalReloadHandler | null = null;
 	private held = false;
+	private reloadReadDepth = 0;
 	private skipped = false;
 	private onSkipped: ((doc: Text) => void) | null = null;
 	/** The file whose text the editor holds, as Obsidian loaded it (setViewData clear=true); null: none or unknown. */
@@ -268,6 +270,13 @@ class ObsidianViewRef implements EditorViewRef {
 				get(target, key) {
 					if (key === "isPlaintext" && self.handler && self.loaded === file && target.file === file) return false;
 					const value: unknown = Reflect.get(target, key, target);
+					if (key === "getViewData" && self.loaded === file && target.file === file && typeof value === "function") {
+						const read = value as MarkdownViewLike["getViewData"];
+						return () => {
+							self.reloadReadDepth++;
+							try { return read.call(target); } finally { self.reloadReadDepth--; }
+						};
+					}
 					// Native calls stay on the real view: its identity must never escape as the proxy.
 					return typeof value === "function" ? (value.bind(target) as unknown) : value;
 				},
@@ -293,17 +302,15 @@ class ObsidianViewRef implements EditorViewRef {
 			};
 		}
 		v.getViewData = function (this: MarkdownViewLike): string {
-			// save() clears dirty before it reads; loadFileInternal reads only while dirty (to merge) and must see the editor.
-			if (this.dirty !== true) {
-				// The editor holds another file's text (the load gap): this file's save writes nothing.
-				if (self.loaded !== null && self.loaded !== this.file && typeof this.lastSavedData === "string") return this.lastSavedData;
-				self.spec?.onSaveRead();
-				if (self.held && typeof this.lastSavedData === "string") {
-					self.skipped = true;
-					const doc = self.editors.doc(this.editor);
-					if (doc) self.onSkipped?.(doc);
-					return this.lastSavedData;
-				}
+			if (self.reloadReadDepth > 0) return getViewData.call(this);
+			// The editor holds another file's text (the load gap): this file's save writes nothing.
+			if (self.loaded !== null && self.loaded !== this.file && typeof this.lastSavedData === "string") return this.lastSavedData;
+			self.spec?.onSaveRead();
+			if (self.held && typeof this.lastSavedData === "string") {
+				self.skipped = true;
+				const doc = self.editors.doc(this.editor);
+				if (doc) self.onSkipped?.(doc);
+				return this.lastSavedData;
 			}
 			return getViewData.call(this);
 		};

@@ -2426,3 +2426,39 @@ cases and rechecks their four stopped devices, binds the proof to its current
 collector/validator/test sources and requires 24 permanent native gate cases.
 Its native-loading labels are explicit and fresh. No new full-suite phase or
 24-hour clock has started, and no owner trial has started.
+
+## 2026-11-06 09:22 IST — queued native save can read a re-dirtied editor
+
+The strengthened first-save proof passed twelve cases (fourteen fresh-note
+attempts, 112 typed characters, twelve unrepaired save/continued-input windows)
+on both pinned versions, with four exact stopped vaults. Its private archive
+`linux-initial-save-bounded-candidate-proof-20261106-v2.tar` is 50,636,800 bytes;
+GitHub digest `50499e7d93780f303f0ccd51a41a776821d473ffdcb05ddfd95719c1bf168ff7`.
+The bounded old-build control failed on its first attempt after three keys;
+its pristine frozen archive is `linux-initial-save-bounded-negative-20261106-v7.tar`,
+26,583,040 bytes, digest
+`2a7f5e2bd4d2f28faf6a5d0df575c2c025b718b43ca432e64cb472bbf3469938`.
+
+The longer sixty-second concurrent replay passed both 1.14.5 seeds but failed
+on 1.15.0 seed 1 after 210 native typed characters. Canonical files matched
+the independent model, but a spurious conflict copy appeared. This remains an
+integrity failure. Both apps were frozen and fully backed up before any
+termination: `linux-concurrent-later-save-conflict-20261106-v2.tar`, 36,546,560
+bytes, verified GitHub digest
+`772a7e456cac76b3629cdcf76b727e61b365ef6c23bedab8e9747920320ed525`.
+The old 8b9b03c5 build's downstream campaign is blocked; no soak clock started.
+
+Native 1.15.0 clears dirty, awaits its previous savePromise, then calls
+getViewData. Continued typing during that await re-dirties the editor. Our
+old dirty-bit test therefore omitted a bodySaveMark for a real native write
+(1758 units in the captured failure), and also bypassed held-save protection.
+The adapter now scopes only the synchronous getViewData reached through the
+native reload proxy as a reload read. All other reads retain save marking,
+identity checks and holds even when dirty is true. The scope does not cover
+an asynchronous reload's wait or overlapping ordinary reads.
+
+Two recorded queued-save tests failed before this fix (missing mark and an
+unwanted held write). All 22 adapter tests now pass, including native reload
+and overlapping-read coverage. Client typecheck, lint, dependency checks and
+no-real-time guard passed. This is prefilter evidence only: a fresh immutable
+build and real concurrent replay must prove the fix before the full suite.
