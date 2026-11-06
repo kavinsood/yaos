@@ -4153,3 +4153,25 @@ backups have verified GitHub digests:
 The remaining twelve sessions and all combined/native/validation/
 qualification/evidence/actual 24-hour gates remain required. No release
 clock or owner trial has started.
+
+
+## 2026-11-07 02:20 IST — complete 1.15.0 disruption family passed
+
+All three disruption seeds passed thirty groups each with zero violations.
+All six stopped fifty-file vaults exactly match their independent models and
+installed candidate. The combined matrix has 51 completed sessions/1,530
+groups, 28 retained plus twenty-three fresh. Network seed three is running.
+Full private backups have verified GitHub digests:
+
+- `linux-bounded-merge-fileops-1150-disrupt-3-20261107-v1.tar`, 34,775,040 bytes,
+  `c8cbe300c331e388c97ea486ac3592db3b31da2ae422a83bef49a1f072384f56`.
+
+- `linux-bounded-merge-fileops-1150-disrupt-1-20261107-v1.tar`, 35,379,200 bytes,
+  `a609be07e387744b95d5a4f8ac5358283dc95dfc3fae843cf7ae185fba10979d`.
+
+- `linux-bounded-merge-fileops-1150-disrupt-2-20261107-v1.tar`, 34,017,280 bytes,
+  `7fb7c18e56c4a1be6b966a9fe9c7b6314983377850c30424d08f5281258a5e4c`.
+
+The remaining nine sessions and all combined/native/validation/
+qualification/evidence/actual 24-hour gates remain required. No release
+clock or owner trial has started.
