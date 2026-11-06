@@ -3979,3 +3979,17 @@ All failed sessions retain their original status/evidence. The subsequent
 34-case gate, mixed validation, qualification/evidence archive, actual
 24-hour random gate and owner week remain required. No release clock has
 started and no build is qualified for owner installation.
+
+The full accepted expanded merge proof, all four profiles/vaults/configs/XDG,
+two recovery keys, exact build, final source/queues/verifiers and retained-case
+precheck are backed up in `linux-bounded-merge-proof-20261107-v1.tar`,
+67,000,320 bytes, verified private GitHub digest
+`401e594e6dec61119854ca5330de8ed67d75f148a95cc968aca555281d304877`.
+Correction commit `bd4d3709` is pushed. The independent
+`yaos-bounded-merge-full-native-pipeline-v1`, phase backup watcher, per-case
+backup watcher and guarded final-handover service are active. Campaign 14
+starts with full overlap seed one, then seed two and the thirty remaining
+1.15.0 sessions. The verified 28-case/56-vault precheck is retained as explicit
+evidence. All sixty cases, 1,800 groups, 120 final stopped-vault checks and the
+subsequent expanded native/validation/qualification/24-hour gates are still
+required. No build is qualified for owner installation yet.
