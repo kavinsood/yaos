@@ -2740,3 +2740,29 @@ groups and fifteen actual actions per version, zero violations, with native
 focus/input on every actor and no premature opens. The pipeline is now on
 the full twelve-case plugin matrix and actual command/drawing workflows.
 Broad matrices and the real 24-hour release gate remain pending.
+
+## 2026-11-06 13:10 IST — plugin matrix/workflows and fresh load-gap proofs passed
+
+All twelve plugin compatibility cases passed on b30fac88, including each
+popular plugin separately and the combined set on both pinned versions.
+The native command workflows passed on both versions, as did both actual
+drawing workflows. Together with the two three-device replays this completes
+`save-read-plugin-and-triple-20261106-v1`, with zero violations.
+All thirty-eight full profiles and scoped evidence/keys are privately backed
+up as `linux-save-read-plugin-and-triple-20261106-v1.tar`, 620,718,080 bytes,
+verified digest
+`8ba3eeeb2d34d7b62094e36a1a448a292fd0fc1dbb98b1e93f5fbada59156bb1`.
+
+Both fresh native load-gap proofs passed with the unchanged, mutation-tested
+sampler: ten actual gap windows on 1.14.5 and five on 1.15.0, no premature
+opens, zero oracle violations, and four exact stopped candidate profiles.
+The proof reuses only unchanged vanilla/oracle/buggy mutation evidence; its
+positive cases and bundle hashes are fresh. Full profiles and evidence are
+in `linux-save-read-native-loadgap-proof-20261106-v1.tar`, 59,432,960 bytes,
+verified digest
+`0c16d87aed4faffb861820918e024cf6f1059dc011c1a86dd2daf4bd3121d02a`.
+
+The pipeline is running the fresh forty-group monotonic/awake-clock
+validation. The full 264-case switch matrix, 96-case edit matrix and sixty
+file-operation sessions follow in sequence, before complete qualification
+and the actual 24-hour random gate. No release clock or owner trial started.
