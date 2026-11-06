@@ -4281,3 +4281,41 @@ Files panel, sidebar root commands, editor focus, external merge,
 first-session persistence, plugin lifecycle and external-edit recovery.
 The remaining cases and later qualification/actual 24-hour run are still
 pending. No release clock or owner trial has started.
+
+
+## 2026-11-07 03:29 IST — worker recovery timing exposure repaired; product unchanged
+
+The first bounded-merge native gate stopped at its 1.14.5 worker case after
+thirteen passes. Six real worker faults recovered with zero oracle violations,
+but the strict validator correctly rejected zero qualifying saved < confirmed
+replica < dirty-editor windows. Every captured fault had saved == replica.
+The editor-focus repair unconditionally opened the native command palette
+before the fault suffix; that blur saved the prefix and erased the intended
+window. This is a harness coverage failure, and the original run remains failed.
+
+Before retiring any process, the full frozen phase, both profiles/vaults/XDG
+stores, recovery key and exact build were privately archived and verified:
+`linux-bounded-merge-worker-window-failure-20261107-v1.tar`, 54,917,120 bytes,
+SHA-256 `6211b1ad91655b3ad0ad4216377a3bc185862a6be54dbd9566fc42bdaf46c7ba`.
+Only the twelve captured frozen bench processes were killed, without resuming.
+Dedicated network proxies and owner apps were untouched.
+
+Only the fault-time typing path changed: it now requires the intended root
+editor to remain natively focused and continues typing there without a palette
+round trip. It fails closed if that focus condition does not hold. Ordinary
+editor focus and link-navigation protection are unchanged. The permanent
+worker validator additionally requires six continued-focus observations; its
+existing strict straddle/durability checks and all oracle checks remain intact.
+
+Fresh durable and uncommitted replays on both 1.14.5 and 1.15.0 passed:
+24 actual worker faults, 24 replacements, all 24 required risky windows,
+eight stopped vaults matching their complete models, zero violations.
+The original real buggy-build controls remain caught. All 26 oracle tests
+and lint passed. No production source or candidate bundle changed.
+
+Campaign 14 revision two selects a new complete native gate/result directory
+and retains the completed sixty-session matrix with its verified 120-vault
+aggregate. The native gate will run from the beginning under new labels,
+followed by open-peer operations, mixed validation, independent qualification
+and its verified evidence archive, then 24 actual random-session hours.
+No release clock or owner trial has started.

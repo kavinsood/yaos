@@ -92,7 +92,18 @@ async function onPath(d, path) {
 async function typeText(w, d, a) {
 	await d.front();
 	await onPath(d, a.path);
-	await focusEditor(w, d);
+	if (a.continueFocused) {
+		// A worker-fault suffix continues the preceding native typing. Opening the
+		// command palette here blurs the editor and saves the confirmed prefix,
+		// destroying the saved < replica < editor window before the fault.
+		const focused = await d.ev(`(() => {
+			const l = app.workspace.getMostRecentLeaf(), v = l?.view;
+			return app.workspace.activeLeaf === l && v?.file?.path === ${JSON.stringify(a.path)}
+				&& v?.getMode?.() === 'source' && v.contentEl.querySelector('.cm-content')?.contains(document.activeElement);
+		})()`);
+		if (!focused) throw new HarnessError("worker-fault typing must continue in the already-focused intended editor");
+		w.cover("editor.continuedNativeFocus");
+	} else await focusEditor(w, d);
 	if (a.awaitBound) await waitFor(() => d.ev(`(() => {
 		const r = app.plugins.plugins.yaos?.controller?.runtime;
 		if (!r?.engine.isReady) return false;
@@ -555,7 +566,7 @@ async function workerCrash(w, d, a) {
 		}
 		return null;
 	}, { what: "YAOS's named native worker target" });
-	if (a.typed) await typeText(w, d, { ...a.typed, how: "must", delay: 0 });
+	if (a.typed) await typeText(w, d, { ...a.typed, how: "must", delay: 0, continueFocused: true });
 	const before = await d.ev(`(() => {
 		const r = app.plugins.plugins.yaos.controller.runtime;
 		const v = app.workspace.getMostRecentLeaf().view;

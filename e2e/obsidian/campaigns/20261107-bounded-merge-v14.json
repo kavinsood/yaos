@@ -8,9 +8,9 @@
   "reloadProof": "save-read-reload-proof-20261106-v1",
   "phases": {
     "native-gate": {
-      "dir": "bounded-merge-native-gate-20261107-v1",
+      "dir": "bounded-merge-native-gate-20261107-v2",
       "labels": {
-        "open": "sqno14"
+        "open": "sqno14v2"
       }
     },
     "tab-close": {
@@ -556,5 +556,7 @@
   "fileOperationCaseCounts": {
     "retained": 28,
     "fresh": 32
-  }
+  },
+  "nativeGateRevision": 2,
+  "nativeGateRevisionReason": "Worker-fault typing continues in the already-focused editor to preserve the required saved < replica < editor window; the failed v1 gate remains failed."
 }

@@ -16,6 +16,7 @@ assert.equal(candidate.harnessError, null);
 assert.deepEqual(candidate.violations, []);
 assert.equal(candidate.coverage["workerCrash.detected"], 6, "six actual native worker failures detected");
 assert.equal(candidate.coverage["engineRestart.replaced"], 6, "six replacements through the command palette");
+assert.equal(candidate.coverage["editor.continuedNativeFocus"], 6, "fault-time typing must continue without a focus command saving the prefix");
 const riskyIn = (dir) => readFileSync(join(dir, "worker-crash.ndjson"), "utf8").trim().split("\n").filter(Boolean).map(JSON.parse)
 	.filter((s) => s.pending && typeof s.replica === "string" && typeof s.saved === "string" && s.editor.startsWith(s.replica) && s.replica.startsWith(s.saved) && s.saved.length < s.replica.length && s.replica.length < s.editor.length
 		&& (mode === "durable" ? s.durable === s.replica : typeof s.durable === "string" && s.replica.startsWith(s.durable) && s.durable.length < s.replica.length));
