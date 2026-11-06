@@ -2531,3 +2531,22 @@ Client typecheck passed and lint is running. All eight tasks retain their
 full seed counts and single-worker limits. The serial native pipeline waits
 for them. The watch heartbeat has fired with the new paths, zero running
 bench apps during prefilters, and the active sleep inhibitor.
+
+## 2026-11-06 09:45 IST — complete client prefilter passed
+
+The fresh full client run passed all 214 files, exit 0, in 639.0 seconds.
+Typecheck, lint, dependency checks, the no-real-time guard and all nineteen
+oracle tests passed too. The full 62-unit sim sweep is running over one
+process; the complete encrypted suite follows. Native testing remains
+queued behind these prefilters.
+
+`yaos-save-read-backup-watch-v1` waits for each completed campaign phase,
+archives only its scoped stopped profiles and evidence, uploads privately,
+and checks GitHub's stored digest. It never prunes source evidence. The
+pipeline/backup scripts and certificates are also preserved in
+`linux-save-read-campaign-ops-20261106-v1.tar`, 1,095,680 bytes, verified digest
+`db7f125597a70eb06a01a87c24f4dfa5afd16f1ed9a537b498b9d00684220ded`.
+Its first campaign-phase upload is still pending phase completion; startup
+alone is not proof that the upload loop has fired. The heartbeat's session
+paths now include the fresh mixed validation, awake validation and release
+soak. No release clock or owner week has begun.
