@@ -2905,3 +2905,22 @@ cases, with 3,147 measured gap windows and no violations. The 1.15.0
 large-hub family is running. All remaining matrices and complete-suite
 qualification still precede the actual 24-hour gate; no release clock or
 owner trial has started.
+
+
+## 2026-11-06 15:41 IST — 1.15.0 large-hub switch family passed
+
+All forty two-million-character hub cases on 1.15.0 passed on b30fac88,
+with 948 actual native load-gap windows, zero premature opens and zero
+oracle violations. Both stopped profiles match all fifty independent final
+model files and the exact candidate bytes. Full evidence, profiles, vaults,
+configs, XDG and recovery key are in
+`linux-save-read-switch-1150-h2m-20261106-v1.tar`, 74,219,520 bytes,
+verified private GitHub digest
+`16044d216fe45203a9bcde4f9e7065bd7b9ba94492a564dcfa0a66ddc9e2103a`.
+
+The two completed 1.15.0 families plus the full 1.14.5 matrix account for
+212 prescribed cases and 4,095 actual gap windows, all clean. The first
+1.15.0 CPU-stress case also passed and exercised one measured gap. The
+remaining switch families and complete edit/file-operation matrices still
+precede qualification and the genuine 24-hour random gate. No release
+clock or owner trial has started.
