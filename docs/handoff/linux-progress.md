@@ -3348,3 +3348,31 @@ completely fresh sixty-session file-operation matrix. Per-session and
 whole-phase backup watchers are waiting normally. The independent complete
 suite qualification and actual 24-hour gate still follow. No release clock
 or owner trial has started.
+
+
+## 2026-11-06 20:01 IST — fresh mixed file-operation family passed
+
+All three mixed seeds on 1.14.5 completed thirty groups each with zero
+oracle violations. In particular, seed two passed the exact explorer action
+that stopped the old driver at group sixteen, then completed all remaining
+groups. Both of its stopped vaults match its full 51-file model exactly.
+All six stopped devices across the family match their independent models
+(48, 51 and 46 files respectively) and the exact b30fac88 plugin bytes.
+
+The per-session watcher verified full private backups of each pair,
+including profiles, vaults, configs, XDG, recovery key, evidence and build:
+
+- `linux-explorer-panel-fileops-1145-mixed-1-20261106-v1.tar`,
+  26,593,280 bytes,
+  `8cc77ba93afec139c1e9308e537f72529e89ccc81ca5048f87b80813df1cab64`;
+- `linux-explorer-panel-fileops-1145-mixed-2-20261106-v1.tar`,
+  28,067,840 bytes,
+  `bda736fb8c54a40f6ccf899d4b07866bcad84df43d6893e40a7e60fcd13c1d6b`;
+- `linux-explorer-panel-fileops-1145-mixed-3-20261106-v1.tar`,
+  23,644,160 bytes,
+  `4ac3ef03c5509d59bcb9305026b94e4b854464dc51de2903b8ab33314f4e5324`.
+
+The dedicated rename profile is now running. The fresh matrix is at three
+of sixty sessions and ninety completed groups, all clean; it retains all
+ten profiles/three seeds on both versions. Qualification and actual 24-hour
+random sessions still follow. No release clock or owner trial has started.
