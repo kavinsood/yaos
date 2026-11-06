@@ -2188,3 +2188,18 @@ The 1.15.0 small-note family is running (first two rows passed). This completes
 half of the native-switch rows, not half of the entire release gate. Editing,
 file operations and the actual 24-hour gate remain incomplete; no owner trial
 has started.
+
+
+## 2026-11-06 06:30 IST — 1.15.0 small-note family complete
+
+All forty 1.15.0 small-note switching rows passed: 618 measured native load
+gaps, zero premature opens and zero oracle problems. Both stopped vaults
+match all fifty independent modeled files and the exact candidate bundle.
+Suspend count remains 1 with the bench inhibitor held.
+
+Full cold state and evidence are privately backed up as
+`linux-switch-v7-1150-small-20261106.tar`, 60,672,000 bytes, verified GitHub
+SHA256 `35438a97ea59de75cc86d335e257dfad8cdbffc7a34c4b755aa63bc6e42a64ea`.
+The 1.15.0 2M-hub family is running; its first row passed with 24 native load
+gap hits. The complete suite and actual 24-hour gate remain incomplete; no
+owner trial has started.
