@@ -3113,3 +3113,18 @@ focus switches and zero oracle violations. All remaining 1.15.0 scenarios
 retain their prescribed counts, including six folder seeds and sixteen
 big-note seeds. The file-operation matrix, independent qualification and
 actual 24-hour gate still follow; no release clock or owner trial started.
+
+
+## 2026-11-06 17:55 IST — 1.15.0 folder-note editing family passed
+
+Both switch-back and post-sync seeds and all six folder-note editing seeds
+passed on 1.15.0. This version is at 24 of 48 clean cases, with 5,695 typed
+characters and 1,802 native focus switches. The complete two-version edit
+matrix is at 72 of 96 cases, 16,240 typed characters, 4,070 native focus
+switches and zero oracle violations.
+
+The sixteen prescribed 1.15.0 big-note seeds are next, followed by
+external-edit/offline/multiple-view scenarios and stopped-model checks.
+The profiles remain active, so the version archive is still pending.
+The sixty file-operation sessions, complete-suite qualification and actual
+24-hour random gate still follow. No release clock or owner trial started.
