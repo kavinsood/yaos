@@ -2505,3 +2505,29 @@ this exact bundle; failures stop progression and preserve bench processes.
 Campaign: `e2e/obsidian/campaigns/20261106-save-read-v9.json`.
 The watch timer includes all new phase paths and the sleep inhibitor remains
 active. No 24-hour clock or owner trial has started.
+
+## 2026-11-06 09:33 IST — fresh first-save proof complete; full prefilters running
+
+The new b30fac88 bundle also passed all twelve stressed first-save cases:
+thirteen fresh-note attempts, 104 typed characters, twelve actual unrepaired
+save/continued-input windows and zero violations. Four stopped vaults match
+all fifty modeled files. Evidence is
+`results/save-read-initial-proof-20261106-v1`; suspend count remained 1.
+Its full four-profile backup is
+`linux-save-read-first-save-proof-20261106-v1.tar`, 68,864,000 bytes,
+verified private GitHub digest
+`d7b9c16c08c88c4923324b23accee21019ce824d629fd438db07abaa377b75ea`.
+
+The earlier thirty quiet stressed controls, the bounded first-save validator
+guards and the successful old-build 1.14.5 longer replays with their full
+profiles/keys are separately retained in
+`linux-first-save-supplement-20261106.tar`, 77,885,440 bytes,
+verified private GitHub digest
+`dee9142cf9b579a12e394d78625f7f023c8524066acbc90cd8938f79eeddfd39`.
+These quiet controls are not claimed as reproductions.
+
+The fresh full prefilters started automatically after both native proofs.
+Client typecheck passed and lint is running. All eight tasks retain their
+full seed counts and single-worker limits. The serial native pipeline waits
+for them. The watch heartbeat has fired with the new paths, zero running
+bench apps during prefilters, and the active sleep inhibitor.
