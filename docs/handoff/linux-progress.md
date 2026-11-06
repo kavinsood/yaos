@@ -3785,3 +3785,30 @@ Full private per-case backups have verified GitHub digests:
 The remaining external-edit profiles and 1.15.0 matrix, full thirty-two-case
 native gate, validation, qualification and actual 24-hour gate remain
 required. No release clock or owner trial has started.
+
+## 2026-11-07 00:00 IST — guarded final handover queued
+
+The independent `yaos-editor-focus-final-handover-v1` service waits for the
+entire pipeline and all three phase backup confirmations. It cannot create
+a qualified deliverable while any gate is incomplete; the current dry run
+rejected that state before writing/uploading anything.
+
+After a passing actual 24-hour run, the finalizer independently checks the
+saved complete-suite preflight and all its evidence hashes, unchanged product
+and harness, all 28 version/plugin/device configurations, required native
+input and risky-window counts, the sum of actual monotonic group durations,
+zero violations, stopped-device model checks, relay cleanup and local/GitHub
+digests of every case and full-phase archive. It then packages the exact
+existing `main.js`/`manifest.json`, hashes, qualification metadata and isolated
+copy instructions; uploads/verifies that private artifact; and commits/pushes
+`qualified-build.md`, the completed build references in `owner-week.md`, and
+the report. The owner week and public publication decision remain outstanding.
+It never installs into any owner vault. No release gate is claimed passed now.
+
+The finalizer, persistent queues, backup scripts, monitor and independent
+proxy ownership tools are preserved in verified private asset
+`linux-editor-focus-queues-finalizer-20261106-v1.tar`, 1,218,560 bytes,
+`7c09a5c505fe4a1069e870d835658ed4d5bdd9dd47c6252c1a6a6d0e75667c12`.
+Future full phase archives also include the finalizer and its waiting queue.
+The file-operation matrix continues independently; external seed two is
+running after 26 clean sessions/780 groups.
