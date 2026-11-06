@@ -2462,3 +2462,46 @@ unwanted held write). All 22 adapter tests now pass, including native reload
 and overlapping-read coverage. Client typecheck, lint, dependency checks and
 no-real-time guard passed. This is prefilter evidence only: a fresh immutable
 build and real concurrent replay must prove the fix before the full suite.
+
+## 2026-11-06 09:30 IST — queued-save fix proven on both pinned apps
+
+Runtime fix `5176d4dc` is in immutable `builds/save-read-context-v1`, SHA256
+`b30fac8864f9bf1eb80f64628f25fdc595310235523759dab80439ba680433b9`.
+`results/save-read-concurrent-proof-20261106-v1` passed both sixty-second
+concurrent seeds on each pinned version: four cases, 2,194 typed characters,
+1,793 actual native save writes, zero oracle violations. The 1.15.0 traces
+contain 25 native writes whose editor was re-dirtied before the read; every
+one carries its own matching save mark. The 1.14.5 traces have zero such dirty
+reads; that version's ordinary native save coverage is reported separately.
+All four stopped vaults match all fifty independently modeled files; suspend
+count remained 1 throughout.
+
+The permanent validator requires the actual old 8b9b03c5 failure, including its
+three unmarked re-dirtied native writes and a conflict-copy signature matching
+one of them. Its preserved canonical vault bytes match the independent final
+model. It requires two full concurrent seeds per version, actual native writes
+with matching marks, actual dirty-read writes on 1.15, installed bundle hashes,
+and complete stopped candidate vaults. It accepted the genuine proof and
+rejected five altered captures: missing marks, missing dirty-read exposure,
+a missing seed, a wrong final model hash, and a candidate used as its own
+negative control. The three focused trace tests and all nineteen oracle tests
+pass. The merge gate now has 26 permanent cases (13 per version).
+
+Full four-device profiles, vaults, XDG, configs, exact recovery keys, build,
+trace/artifacts, validator guards, investigation and persistent queue scripts
+are backed up as `linux-save-read-concurrent-proof-20261106-v1.tar`,
+80,773,120 bytes, verified private GitHub digest
+`5eeee9b1b374d9f426892562d080ecb21fb1c0838a9aa1364bbad0b6ec72864b`.
+
+The same new bundle is repeating the twelve stressed first-save cases as
+`yaos-save-read-certify-initial-v1`. Full prefilters wait on both proofs in
+`yaos-save-read-full-prefilters-v1`. The serial
+`yaos-save-read-full-native-pipeline-v1` then runs fresh reload/drawing proofs,
+the 26-case gate, tab comparison, safety, offline history, fresh-key survival,
+plugins/three-device coverage, native load-gap and awake-clock proof, all 264
+switch cases, 96 editing cases, 60 file-operation sessions, qualification, then
+the genuine 24-hour random gate. Every phase uses fresh v9 labels/results and
+this exact bundle; failures stop progression and preserve bench processes.
+Campaign: `e2e/obsidian/campaigns/20261106-save-read-v9.json`.
+The watch timer includes all new phase paths and the sleep inhibitor remains
+active. No 24-hour clock or owner trial has started.
