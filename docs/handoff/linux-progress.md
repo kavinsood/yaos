@@ -2766,3 +2766,30 @@ The pipeline is running the fresh forty-group monotonic/awake-clock
 validation. The full 264-case switch matrix, 96-case edit matrix and sixty
 file-operation sessions follow in sequence, before complete qualification
 and the actual 24-hour random gate. No release clock or owner trial started.
+
+## 2026-11-06 13:16 IST — awake-clock proof passed; full switch matrix running
+
+The fresh clock validation passed forty real random groups with zero
+violations. It measured 288,738 monotonic milliseconds of random activity,
+with kernel suspend count unchanged at 1; setup/backup time is excluded and
+`qualifies24h` is false. Its module hashes still match the three focused
+clock tests. The certificate was created successfully and admitted the broad
+matrix queue.
+
+Its metadata/remaining evidence is backed up in
+`linux-save-read-awake-clock-validation-20261106-v1.tar`, 2,304,000 bytes,
+verified digest
+`222d77f4959591c120e6de466cc55649fb4a7111a77f5fdb0834ef996fc8394a`.
+The two full profiles were already backed up and verified before scoped
+cleanup/pruning, in `save-read-awake-validation-v1-s1.tar`, 33,966,080 bytes,
+verified digest
+`50a278e84e7893143de08728e41f41a1b40def515cdefab9e1e28121f95171fb`.
+The pruning-aware archive watcher checked this second independent case's
+full tar members and installed candidate hashes as well.
+
+The full 264-case switch matrix is now running as the next phase of
+`yaos-save-read-full-native-pipeline-v1`, on b30fac88. The first seven small
+1.14.5 cases passed with 123 actual load-gap windows, zero premature opens
+and zero oracle violations. The complete switch/edit/file-operation matrices
+still precede qualification and the genuine 24-hour random gate. No owner
+trial has started.
