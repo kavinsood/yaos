@@ -3762,3 +3762,26 @@ Full private per-case backups have verified GitHub digests:
 The remaining network/external profiles and 1.15.0 matrix, full thirty-two-
 case native gate, validation, qualification and actual 24-hour gate remain
 required. No release clock or owner trial has started.
+
+
+## 2026-11-06 23:49 IST — complete network family passed
+
+All three network seeds on 1.14.5 passed thirty groups each with zero
+violations. The groups combine network cuts/rejoins with editing, renames,
+moves and deletes. All six stopped vaults match their independent models
+and exact candidate bytes. The fresh matrix stands at twenty-four of sixty
+sessions/720 groups; external seed three is running.
+Full private per-case backups have verified GitHub digests:
+
+- `linux-editor-focus-fileops-1145-net-3-20261106-v1.tar`, 26,654,720 bytes,
+  `9e2884074ea49dcff37857b816a863731e6b9725d310ef88ece4fa87f001ef7a`.
+
+- `linux-editor-focus-fileops-1145-net-1-20261106-v1.tar`, 33,576,960 bytes,
+  `695b41e7aabe62836721f39bd9f6437281262aa02c49ddc39824a7657ee09f9b`.
+
+- `linux-editor-focus-fileops-1145-net-2-20261106-v1.tar`, 28,160,000 bytes,
+  `096506fd89abb60faa1c6a8027c78f4f98178557d3eb5949278a53c50fdefd52`.
+
+The remaining external-edit profiles and 1.15.0 matrix, full thirty-two-case
+native gate, validation, qualification and actual 24-hour gate remain
+required. No release clock or owner trial has started.
