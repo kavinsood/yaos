@@ -4065,3 +4065,25 @@ plus eight fresh; rename seed three is running. Full private backups verified:
 The remaining 24 sessions and complete combined recheck, full native gate,
 validation, qualification/evidence archive and actual 24-hour gate remain
 required. No release clock or owner trial has started.
+
+
+## 2026-11-07 01:38 IST — complete 1.15.0 rename family passed
+
+All three dedicated rename seeds on 1.15.0 passed thirty groups each with
+zero violations. All six stopped vaults match their independent models and
+exact candidate. The combined matrix has 39 completed sessions/1,170 groups,
+28 retained plus eleven fresh. Move seed three is running. Full private
+backups have verified GitHub digests:
+
+- `linux-bounded-merge-fileops-1150-rename-3-20261107-v1.tar`, 46,858,240 bytes,
+  `d1353e52767f27765ba6eaa09e7396cf571c4f38af6bfb09e8033399513a78c9`.
+
+- `linux-bounded-merge-fileops-1150-rename-1-20261107-v1.tar`, 50,708,480 bytes,
+  `16a9921f77f8e61f7b1b0e708ea9e2329000ec82cde2845bb59ea5da01d79348`.
+
+- `linux-bounded-merge-fileops-1150-rename-2-20261107-v1.tar`, 44,267,520 bytes,
+  `711ab8ad02dd8c00acaba3acba12739209b1d0fb8ac59aaf186f5e79a880e94e`.
+
+The remaining 21 sessions and combined 120-vault recheck, full native gate,
+validation, qualification/evidence archive and actual 24-hour gate remain
+required. No release clock or owner trial has started.
