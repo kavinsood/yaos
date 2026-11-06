@@ -3490,3 +3490,28 @@ completed three of sixty sessions/ninety groups; the remaining profiles and
 both versions retain their full counts. The full thirty-case native gate,
 open-peer/mixed validation, complete-suite qualification and actual 24-hour
 gate still follow. No release clock or owner trial has started.
+
+
+## 2026-11-06 21:41 IST — complete dedicated rename family passed
+
+All three dedicated rename seeds on 1.14.5 passed thirty groups each with
+zero oracle violations. Seed three completed the exact split action that
+failed with the old sidebar command context, then completed the remaining
+rename/typing/dirty-rename groups. All six stopped devices match their
+independent final models (50/53/51 files by seed) and exact b30fac88 bytes.
+The full private per-session archives are verified:
+
+- `linux-root-command-fileops-1145-rename-1-20261106-v1.tar`, 47,718,400 bytes,
+  `09c4931bb9a51623a52824c7d307f7fd5c77b961df1026b076764f068dc99565`.
+
+- `linux-root-command-fileops-1145-rename-2-20261106-v1.tar`, 40,581,120 bytes,
+  `250447bc98324fa94b13c462588982d2be0a509563d0307a3551ba0ee4fca9e9`.
+
+- `linux-root-command-fileops-1145-rename-3-20261106-v1.tar`, 43,827,200 bytes,
+  `53ea6ae3052faa0923b013deb903622df08e6de865627ea39d0c070fd097cb46`.
+
+The move profile is now running. The fresh file-operation matrix stands at
+six of sixty sessions and 180 completed groups, all clean. Every remaining
+profile/seed/version and the final thirty-case native gate, mixed validation,
+complete-suite qualification and actual 24-hour random gate remain required.
+No release clock or owner trial has started.
