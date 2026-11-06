@@ -2234,3 +2234,19 @@ Full cold state and evidence are privately backed up as
 SHA256 `7fc991ed8022e48155c5e240be5110ebd58eceeef115d2460c4b4776daf8a04e`.
 The 1.15.0 second vault-seed family is running. The complete broad suite and
 actual 24-hour gate remain incomplete; no owner trial has started.
+
+
+## 2026-11-06 07:18 IST — 1.15.0 second vault seed complete
+
+All twenty 1.15.0 hub3 rows (vault seed 3) passed: 326 measured native load
+gaps, zero premature opens and zero oracle problems. Both stopped vaults
+match all fifty independently modeled files and the exact candidate bundle.
+Suspend count remains 1 with the bench inhibitor held.
+
+Full cold state and evidence are privately backed up as
+`linux-switch-v7-1150-hub3-20261106.tar`, 40,714,240 bytes, verified GitHub
+SHA256 `cf4ec570038a474f448ee7406bb0199bde1d362585aeaf560d0312b8d6948f6e`.
+The ordinary dirty-switch family is running next, followed by dirty switching
+with the 2M hub. The first ten families total 252 passing rows and 5,192 load
+gap hits. The complete broad suite and actual 24-hour gate remain incomplete;
+no owner trial has started.
