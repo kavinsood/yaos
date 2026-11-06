@@ -3515,3 +3515,39 @@ six of sixty sessions and 180 completed groups, all clean. Every remaining
 profile/seed/version and the final thirty-case native gate, mixed validation,
 complete-suite qualification and actual 24-hour random gate remain required.
 No release clock or owner trial has started.
+
+
+## 2026-11-06 21:55 IST — complete move and tab families passed
+
+All three move and all three tab seeds on 1.14.5 passed thirty groups each,
+with zero oracle violations. The fresh matrix has completed twelve of sixty
+sessions and 360 groups; editing is running next. All twelve stopped devices
+from these two families match their independent models and exact b30fac88
+candidate bytes. Move seeds retained 51/46/51 files per device; tab seeds
+retained fifty each. The tab family exercised native splits, confirmed mode
+changes, opening/closing/switching tabs and back/forward navigation.
+
+Full per-session private backups have verified GitHub digests:
+
+- `linux-root-command-fileops-1145-move-1-20261106-v1.tar`, 21,319,680 bytes,
+  `b057b9b9c0ba92d443a048fa5d101a7870b423f30389dab047b78d17be993e22`.
+
+- `linux-root-command-fileops-1145-move-2-20261106-v1.tar`, 24,320,000 bytes,
+  `935b3c10ad3a2d1aed022c8ff6f2e537b221fa6a1659e7a34f9390b51c7d78a6`.
+
+- `linux-root-command-fileops-1145-move-3-20261106-v1.tar`, 20,070,400 bytes,
+  `f3273b5cb7f658484da0795d8210460c4b9bddac832e27f7bdd9f2822fee37eb`.
+
+- `linux-root-command-fileops-1145-tabs-1-20261106-v1.tar`, 21,841,920 bytes,
+  `8feef3baa26f3a0f6bd950af631a916e541d831ebe9293a92fc07698d08e0534`.
+
+- `linux-root-command-fileops-1145-tabs-2-20261106-v1.tar`, 21,637,120 bytes,
+  `902cd8258b5b77352aaeb5cf41c5bd4b3af2d9a218d1ea476f2fffbfa355c8bc`.
+
+- `linux-root-command-fileops-1145-tabs-3-20261106-v1.tar`, 22,108,160 bytes,
+  `6cbbaa3654e0a86a8f8e422548b6bceb3b2994230c530a33b56c9352a784b8ba`.
+
+The remaining file-operation profiles and both-version coverage, final
+thirty-case native gate, open-peer/mixed validation, independent complete-
+suite qualification and actual 24-hour random gate remain required. No
+release clock or owner trial has started.
