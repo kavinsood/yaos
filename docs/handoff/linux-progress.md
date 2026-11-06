@@ -4131,3 +4131,25 @@ private backups have verified GitHub digests:
 The remaining fifteen sessions and all combined/native/validation/
 qualification/evidence/actual 24-hour gates remain required. No release
 clock or owner trial has started.
+
+
+## 2026-11-07 02:07 IST — complete 1.15.0 dirty-edit family passed
+
+All three dirty-edit seeds on 1.15.0 passed thirty groups each with zero
+violations. All six stopped vaults match their independent models and exact
+candidate. The combined matrix has 48 completed sessions/1,440 groups,
+28 retained plus twenty fresh. Disruption seed three is running. Full private
+backups have verified GitHub digests:
+
+- `linux-bounded-merge-fileops-1150-dirty-3-20261107-v1.tar`, 32,686,080 bytes,
+  `ea82fe19fbf9ae92279747876e0335e398da3947f8953df2fd6bff7293663bbb`.
+
+- `linux-bounded-merge-fileops-1150-dirty-1-20261107-v1.tar`, 32,286,720 bytes,
+  `167fee3b31b29c1e2f4b51072226b553940d7a3f344480e118eeb6a79edcbcb5`.
+
+- `linux-bounded-merge-fileops-1150-dirty-2-20261107-v1.tar`, 29,501,440 bytes,
+  `b1e326e9e83dbe21d160d4068f0bbc11a383b4d6eac75cfed794fee737bdb52f`.
+
+The remaining twelve sessions and all combined/native/validation/
+qualification/evidence/actual 24-hour gates remain required. No release
+clock or owner trial has started.
