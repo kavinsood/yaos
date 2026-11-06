@@ -2406,7 +2406,7 @@ After backup, the exact pair was resumed for layout inspection and native
 wheel probes. Wheel input made the virtual row appear. The original helper
 then succeeded when replayed, so the intermittent failure's exact trigger was
 not reproduced. Its existence-only test did return true for a row centered at
-y=1049, outside the visible explorer pane. Navigation now requires a row
+y=1037, outside the visible explorer pane. Navigation now requires a row
 center inside the visible pane, moves the native pointer into that pane and
 retries a missing-row lookup at most twice before failing. The actual click,
 text checks and filesystem oracle are unchanged. Both apps were closed

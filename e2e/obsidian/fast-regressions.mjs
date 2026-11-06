@@ -49,7 +49,7 @@ for (const version of versions) for (const test of cases) {
  try {
   if(test.editing){
    run("edit-matrix.mjs", ["--label", name, "--build", build, "--relay", relay, "--out", dir,
-    "--asar", version, "--port", port, "--scenarios", "first-save", "--seeds", "6"], join(dir,"gate.log"),env);
+    "--asar", version, "--port", port, "--scenarios", "first-save", "--seeds", "6", "--stress", "2"], join(dir,"gate.log"),env);
   }else if(test.drawing){
    run("exp-excalidraw.mjs", ["--label", name, "--build", build, "--relay", relay, "--out", dir,
     "--asar", version, "--drawing-name", test.drawing, "--concurrent", ...(test.convert?["--convert"]:[])], join(dir,"gate.log"),env);

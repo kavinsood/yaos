@@ -24,7 +24,7 @@ const buildSha256=hash(join(build,'main.js'));
 const oldSha=readFileSync(join(negative,'build.sha256'),'utf8').split(/\s/)[0];assert.match(oldSha,/^[a-f0-9]{64}$/);assert.notEqual(oldSha,buildSha256,'an actual different old bundle is required');
 assert.equal(readFileSync(join(negative,'status'),'utf8').trim(),'exit 1');
 const oldRows=json(join(negative,'cases/summary.json')),failed=oldRows.filter(row=>row.problems.length);
-assert.equal(failed.length,1);const oldDir=resolve(failed[0].dir);assert.ok(oldDir.startsWith(resolve(negative)+'/cases/'));
+assert.equal(failed.length,1);assert.equal(failed[0].stress,2);const oldDir=resolve(failed[0].dir);assert.ok(oldDir.startsWith(resolve(negative)+'/cases/'));
 const old=json(join(oldDir,'result.json'));assert.equal(old.scenario,'first-save');
 assert.ok(!old.problems.some(p=>p.kind==='harness-error'));
 const violation=old.problems.find(p=>p.kind==='conflict-copy');assert.ok(violation,'control must actually create a false conflict');
@@ -36,7 +36,7 @@ assert.ok(input.actions.filter(a=>a.a==='type-start').some(a=>copy===(a.where===
 const rows=json(join(candidate,'summary.json'));assert.equal(rows.length,count);assert.deepEqual(rows.map(r=>r.seed),Array.from({length:count},(_,i)=>i+1));
 let riskyWindows=0;
 for(const row of rows){
- assert.equal(row.scenario,'first-save');assert.deepEqual(row.problems,[]);
+ assert.equal(row.scenario,'first-save');assert.equal(row.stress,2);assert.deepEqual(row.problems,[]);
  const dir=resolve(row.dir);assert.ok(dir.startsWith(resolve(candidate)+'/'));
  const r=json(join(dir,'result.json'));assert.equal(r.scenario,'first-save');assert.deepEqual(r.problems,[]);
  assert.equal(r.notes.typedChars,8);assert.ok(r.notes.nativeInputActions>=8&&r.notes.nativeFocusSwitches>=4&&r.notes.checks>0);

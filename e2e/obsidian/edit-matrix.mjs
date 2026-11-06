@@ -1,9 +1,9 @@
 import {freezeDevices} from "./freeze.mjs";
 import {snapshotHarness} from "./source-snapshot.mjs";
 // Sequential confirmation of the editing scenarios on fresh, paired, real Obsidian devices.
-// node e2e/obsidian/edit-matrix.mjs --label edit --build DIR --relay URL --out DIR [--asar 1.14.5] [--secs 60] [--scenarios concurrent,first-save] [--seeds N]
+// node e2e/obsidian/edit-matrix.mjs --label edit --build DIR --relay URL --out DIR [--asar 1.14.5] [--secs 60] [--scenarios concurrent,first-save] [--seeds N] [--stress 0|1|2]
 // A has the owner's plugin set; B has core plugins only. Stop before any restore after a failing run.
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir, loadavg } from "node:os";
 import { join } from "node:path";
@@ -19,6 +19,8 @@ const out = arg("--out");
 const asar = arg("--asar", "1.14.5");
 const secs = arg("--secs", "60");
 const port = Number(arg("--port", "9421"));
+const stress = Number(arg("--stress", "0"));
+if (!Number.isSafeInteger(stress) || stress < 0 || stress > 2) throw new Error("editing stress must be 0, 1 or 2 CPU workers");
 if (!build || !relay || !out) throw new Error("--build, --relay and --out required");
 const a = `${label}-a`, b = `${label}-b`;
 const root = join(homedir(), "yaos-bench");
@@ -46,19 +48,22 @@ try {
 	matrix: for (const scenario of scenarios) {
 		const seeds = seedOverride === null ? (scenario === "big" ? 16 : ["folder", "pauses"].includes(scenario) ? 6 : 2) : Number(seedOverride);
 		for (let seed = 1; seed <= seeds; seed++) {
-			while (loadavg()[0] >= 7.5) { console.log("waiting for machine load <7.5"); await sleep(30_000); }
+			while (loadavg()[0] >= 7.5 - stress) { console.log(`waiting for machine load <${7.5 - stress}`); await sleep(30_000); }
 			const dir = join(out, `${scenario}-s${seed}`);
 			mkdirSync(dir, { recursive: true });
-			const child = spawnSync(process.execPath, [new URL("./exp-edit.mjs", import.meta.url).pathname,
+			const hogs = Array.from({ length: stress }, () => spawn(process.execPath, ["-e", "for (;;) {}"], { stdio: "ignore" }));
+			let child;
+			try { child = spawnSync(process.execPath, [new URL("./exp-edit.mjs", import.meta.url).pathname,
 				"--scenario", scenario, "--seed", String(seed), "--secs", secs, "--orig", orig,
 				"--a", a, "--b", b, "--out", dir,
 			], { encoding: "utf8", timeout: 30 * 60_000, maxBuffer: 64 << 20 });
+			} finally { for (const hog of hogs) hog.kill("SIGKILL"); }
 			writeFileSync(join(dir, "log.txt"), `${child.stdout ?? ""}\n${child.stderr ?? ""}`);
 			const result = existsSync(join(dir, "result.json")) ? JSON.parse(readFileSync(join(dir, "result.json"), "utf8")) : null;
 			const problems = [...(result?.problems ?? [{ kind: "no-result" }])];
 			if (child.status !== 0 && !problems.length) problems.push({ kind: "child-exit", status: child.status, signal: child.signal });
 			if (["concurrent", "solo-other"].includes(scenario) && (result?.notes.nativeFocusSwitches ?? 0) < 20) problems.push({ kind: "insufficient-native-focus-switches" });
-			const row = { scenario, seed, obsidianVersion: asar, problems, notes: result?.notes ?? null, dir };
+			const row = { scenario, seed, stress, obsidianVersion: asar, problems, notes: result?.notes ?? null, dir };
 			rows.push(row);
 			writeFileSync(join(out, "summary.json"), JSON.stringify(rows, null, 2));
 			console.log(`${scenario} seed ${seed}: ${problems.length} problems; ${result?.notes.typedChars ?? 0} characters; ${result?.notes.nativeFocusSwitches ?? 0} native focus switches`);
