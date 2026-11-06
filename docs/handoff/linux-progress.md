@@ -2152,3 +2152,19 @@ The first four families total 120 passing rows and 2,774 measured gaps. The
 next two families type before immediate switches/closes (six seeds × forty
 rounds each, ordinary and 2M hub). Obsidian 1.15.0 follows in the same queue.
 The complete broad suite, actual 24-hour gate and owner week remain pending.
+
+
+## 2026-11-06 05:55 IST — ordinary dirty-switch family complete
+
+All six 1.14.5 dirty-switch seeds passed their forty rounds each: 240 real
+input rounds, 227 measured load gaps, zero premature opens and zero problems.
+Checks after every round preserved the modeled typed tokens and complete file
+list; the peer converged. After normal shutdown, both vaults match all fifty
+final modeled files exactly, including the final seed's typed tokens. Both
+installed bundles match the candidate and suspend count remains 1.
+
+Full cold state and evidence are privately backed up as
+`linux-switch-v7-1145-dirty-20261106.tar`, 32,296,960 bytes, verified GitHub
+SHA256 `a44dc1a8a536f9b18af0a164e19bd4d55ed5922ff7eec55e8a43f0ad2858a546`.
+The 2M-hub dirty-switch family has started. V7 totals 126 passing matrix rows
+and 3,001 native load-gap hits. No 24-hour clock or owner trial has started.
