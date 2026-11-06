@@ -2980,3 +2980,35 @@ windows. The final six large-hub dirty-switch seeds are now running. The
 96-case edit matrix and sixty file-operation sessions still follow before
 complete-suite qualification and the actual 24-hour random gate. No
 release clock or owner trial has started.
+
+
+## 2026-11-06 16:26 IST — full 264-case switch matrix passed and archived
+
+The complete prescribed switch matrix passed on b30fac88: 132 cases each
+on Obsidian 1.14.5 and 1.15.0, 4,550 measured actual native load-gap
+windows (2,498 and 2,052 respectively), zero premature opens and zero
+oracle violations. The four dirty families completed 960 rounds in total.
+Every family exercised its required nonzero gap coverage. All twelve
+families have verified full backups and two stopped fifty-file models
+matching their independent expectations and exact installed candidate.
+
+The final 1.15.0 large-hub dirty family passed 240 rounds with 27 measured
+gap windows. Its full backup is
+`linux-save-read-switch-1150-dirty-h2m-20261106-v1.tar`, 41,799,680 bytes,
+verified digest
+`3f1dc6ab5dcd538be34136fd8903ef7f70c40fbe6d4c207a541b987f033861d5`.
+
+The complete phase is also archived with all 24 profiles, vaults, device
+configs, XDG directories, recovery keys, evidence and build as
+`linux-save-read-switch-matrix-20261106-v1.tar`, 562,206,720 bytes,
+verified private GitHub digest
+`c3caa33bd21335a3b985377a14356acab358b40a3b417f2fcdda500cbeb5a79f`.
+The family backup watcher exited successfully; the whole-phase watcher is
+now waiting for the editing matrix.
+
+The 96-case edit matrix is running on fresh paired 1.14.5 profiles, with
+the owner's pinned plugins on A and core plugins on B. It includes every
+prescribed scenario, sixteen big-note seeds, six folder and pause seeds,
+and real two-window focus checks. Both versions, sixty file-operation
+sessions, complete-suite qualification and the genuine 24-hour random gate
+still remain. No release clock or owner trial has started.
