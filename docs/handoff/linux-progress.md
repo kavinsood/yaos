@@ -3299,3 +3299,19 @@ The remaining eight 1.15.0 cases, open-peer operations and fresh two-/
 three-device mixed validation still precede the fresh sixty-session
 file-operation matrix. Complete-suite qualification and actual 24-hour
 random activity remain queued. No release clock or owner trial started.
+
+
+## 2026-11-06 19:35 IST — all 28 expanded permanent regressions passed
+
+The committed expanded permanent gate passed all fourteen cases on each
+Obsidian version, including the new hidden-explorer regression. All 28
+validators accepted the actual risky-window coverage and their preserved
+negative controls; no case was skipped or reduced and no failure occurred.
+The exact product bundle remains b30fac88.
+
+The native phase continues with the nine-group open-peer folder/large-note
+replay on both versions, followed by fresh forty-group two-/three-device
+mixed validation. The whole-phase archive follows those checks; it has
+not yet been created. Then the complete fresh sixty-session file-operation
+matrix, independent qualification and actual 24-hour random gate remain.
+No release clock or owner trial has started.
