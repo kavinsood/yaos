@@ -2863,3 +2863,27 @@ and no violations. The large-hub dirty-switch family is running next, then
 the complete 1.15.0 switch matrix. The full edit/file-operation matrices,
 independent complete-suite qualification and genuine 24-hour random gate
 remain required. No release clock or owner trial has started.
+
+
+## 2026-11-06 14:49 IST — full 1.14.5 switch matrix passed
+
+All 132 prescribed switch cases on the current b30fac88 candidate passed:
+forty small, forty two-million-character hub, twenty CPU-stress, twenty
+third-vault-shape, six dirty and six large-hub dirty cases. Together they
+exercised 2,498 actual native load-gap windows with zero premature opens
+and zero oracle violations. All six families retained their required nonzero
+timing coverage; no cases or checks were reduced.
+
+The last family completed 240 dirty-switch rounds with 206 measured gap
+windows. Both stopped profiles match all fifty independent model files and
+the exact candidate bytes. Its full private backup is
+`linux-save-read-switch-1145-dirty-h2m-20261106-v1.tar`, 39,321,600 bytes,
+verified GitHub digest
+`4d6bac943124ac436dcf110c96c4acc90d09f3fc4ca4fe06e25d85e88ab8d70e`.
+All six completed 1.14.5 families now have independently verified full
+profile/vault/config/XDG/key backups.
+
+The same 132-case matrix is now running on 1.15.0. The 96-case editing
+matrix, sixty file-operation sessions, complete-suite qualification and
+24 actual random-session hours still follow. The release clock and owner
+week have not started.
