@@ -2310,3 +2310,45 @@ The candidate retains the initial text within the existing 512-version bound.
 Real-app proof and a permanent native regression are still required; this is
 not a proven fix yet. Any product change requires fresh same-bundle suite and
 24-hour evidence.
+
+
+## 2026-11-06 07:59 IST — initial-save candidate and native minimization
+
+Candidate source `4a7c93df` retains the actual attachment version's text before
+the first body entry, within the existing 512-text bound. Typecheck, lint,
+dependency and no-real-time guards passed; all fifteen focused BoundBody tests
+passed (unit-after-v3.log). The immutable production candidate is
+`builds/initial-save-history-v1`, SHA256
+`8b9b03c50f43e55a610d9aeaf6950e8577bebdb3d2727d6540b7db9839f2e06f`.
+It has not yet passed native validation or the release gate.
+
+A short `first-save` scenario uses the same real input, independent editor/
+disk oracle and native window-focus proof as concurrent editing: B types two
+characters at the start while A types six at the end. The first two old-bundle
+control seeds passed while exercising initial-version marks, demonstrating
+that the later reconciliation timing also matters. An expanded old-bundle
+control (`initial-save-negative-20261106-v2`) failed seed three after six total
+typed characters with a conflict copy. Its scenario trace, IndexedDB and disk
+artifacts were captured before the harness froze all twelve processes.
+
+The control wrapper exited immediately afterward. Systemd's control-group
+termination then resumed/terminated the frozen children before the full
+physical archive, and both app mains generated coredump journal records.
+This limits that archive: it is explicitly post-unit-exit physical state,
+not a pristine frozen capture. The original full concurrent failure was
+already archived while frozen and remains intact. The v2 scenario artifacts,
+remaining physical profiles/vaults/keys and the service journal are backed up
+as `linux-initial-save-negative-post-unit-exit-20261106-v2.tar`, 25,845,760
+bytes, verified GitHub SHA256
+`90cb22faabcce477d4fd6fa3998fa9b05b3a4ca7ef37c53c218507528ed32b37`.
+A v3 control wrapper now remains alive on failure, preserving its frozen
+children until an independently verified full backup. It is running.
+
+The permanent native gate is being extended to require six minimized seeds
+per public version, actual first-push/initial-version pending-save windows,
+an actually failing different bundle, and exact stopped vault models. Its
+new trace guard has two focused tests including rejection of acknowledged,
+empty, pre-push and unrelated-view marks. The complete native gate now
+requires 24 cases instead of 22; broad editing defaults retain all 48 cases
+per version. No old-bundle result qualifies the new candidate. No 24-hour
+clock or owner trial has started.

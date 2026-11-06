@@ -1,7 +1,7 @@
 import {freezeDevices} from "./freeze.mjs";
 import {snapshotHarness} from "./source-snapshot.mjs";
 // Sequential confirmation of the editing scenarios on fresh, paired, real Obsidian devices.
-// node e2e/obsidian/edit-matrix.mjs --label edit --build DIR --relay URL --out DIR [--asar 1.14.5] [--secs 60] [--scenarios concurrent,first-save]
+// node e2e/obsidian/edit-matrix.mjs --label edit --build DIR --relay URL --out DIR [--asar 1.14.5] [--secs 60] [--scenarios concurrent,first-save] [--seeds N]
 // A has the owner's plugin set; B has core plugins only. Stop before any restore after a failing run.
 import { spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -28,6 +28,8 @@ const empty = join(root, "originals", `${label}-empty`);
 const fullScenarios = ["concurrent", "solo-other", "solo-idle", "solo-open", "pauses", "switchback", "postsync", "folder", "big", "concurrent-ext", "offline", "offline-closed", "views"];
 const scenarios = arg("--scenarios", fullScenarios.join(",")).split(",");
 if (new Set(scenarios).size !== scenarios.length || scenarios.some(s => ![...fullScenarios, "first-save"].includes(s))) throw new Error("invalid or duplicate editing scenarios");
+const seedOverride = arg("--seeds", null);
+if (seedOverride !== null && (!Number.isSafeInteger(Number(seedOverride)) || Number(seedOverride) < 1 || Number(seedOverride) > 100)) throw new Error("editing seed count must be an integer from 1 to 100");
 const rows = [];
 mkdirSync(out, { recursive: true });
 snapshotHarness(out);
@@ -42,7 +44,7 @@ try {
 	await up(b, { port: port + 1, from: empty, build, asar });
 	await pair(a, b);
 	matrix: for (const scenario of scenarios) {
-		const seeds = scenario === "big" ? 16 : ["folder", "pauses"].includes(scenario) ? 6 : 2;
+		const seeds = seedOverride === null ? (scenario === "big" ? 16 : ["folder", "pauses"].includes(scenario) ? 6 : 2) : Number(seedOverride);
 		for (let seed = 1; seed <= seeds; seed++) {
 			while (loadavg()[0] >= 7.5) { console.log("waiting for machine load <7.5"); await sleep(30_000); }
 			const dir = join(out, `${scenario}-s${seed}`);
