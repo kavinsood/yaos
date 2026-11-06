@@ -3167,3 +3167,31 @@ The main serial service is now running `sqfm9-1145-mixed-1`, the first of
 sixty file-operation sessions (both versions, ten profiles, three seeds,
 thirty groups each). Complete-suite qualification and the genuine 24-hour
 random gate still follow. No release clock or owner trial has started.
+
+
+## 2026-11-06 18:31 IST — first file-operation session passed and archived
+
+`sqfm9-1145-mixed-1` completed all thirty mixed file-operation groups with
+zero oracle violations and one measured native load-gap window. Both
+stopped vaults match its independent 48-file final model, including the
+session's deletes, and have the exact b30fac88 candidate installed.
+Full profiles/vaults/configs/XDG/recovery key/evidence are preserved in
+`linux-save-read-fileops-1145-mixed-1-20261106-v1.tar`, 27,176,960 bytes,
+verified private GitHub digest
+`6e8db67b86f39078b8142227678dfdb912e187095240a8c7dbef9d5ae280380f`.
+
+`yaos-save-read-fileops-case-backups-v1` is active and waiting for mixed
+seed two. After each session finishes and its apps stop, it verifies all
+thirty groups, no violations/harness error, the exact installed build and
+both independent final models before backing up the full isolated session.
+The original whole-phase backup still follows all sixty sessions. This
+adds intermediate durability without changing product, driver or oracle
+code, and prunes nothing.
+
+The added archiver/watcher plus the current operations are in
+`linux-save-read-campaign-ops-20261106-v5.tar`, 1,126,400 bytes,
+verified digest
+`8ba5913c92fc0021c7ab2f408cb3ad2d47e04251abe8cd0f95a3f645992c4ca4`.
+All four incremental edit/file-operation backup scripts were also checked
+byte for byte against the uploaded archive. The main session continues on
+mixed seed two. No release clock or owner trial has started.
