@@ -2648,3 +2648,41 @@ These are validation sessions and cannot count toward the 24-hour release
 gate. The first session is in progress. The phase's full-profile archive
 waits for these remaining validations, while the prior reload/drawing and
 prefilter archives are already verified off-machine. No owner trial started.
+
+## 2026-11-06 12:24 IST — native phase and tab comparisons complete; backup pruning handled
+
+Both mixed validations passed: 80 groups, 560,205 monotonic milliseconds of
+actual random activity, zero violations, and exact stopped-device models.
+These remain validation-only sessions. This completes the fresh native-gate
+phase, including all 26 permanent regressions and both open-peer replays.
+
+The whole-phase archiver initially failed on profiles the random runner had
+already backed up, verified and pruned; their device configuration files
+remain. No evidence was lost. The archiver now accepts a missing profile
+only for a completed, stopped, cleaned-up case whose full local tar and
+GitHub asset digests match its stored backup proof. It also checks that tar's
+profile/vault/XDG/config/recovery-key entries and installed candidate hashes.
+Unexpected missing or partially present profiles still fail.
+`yaos-save-read-backup-watch-v2` replaces the failed v1 watcher and exposes
+which phase it is waiting for.
+
+The completed native phase archive is
+`linux-save-read-native-gate-20261106-v1.tar`, 779,089,920 bytes,
+verified digest
+`9bb6ed97fed565abcde324a6b0c6381a95d7e578e9ec82cde97648d5aa76ae0f`.
+It contains 58 retained full profiles and references five pruned profiles in
+two independently verified case archives:
+- `save-read-validation-v1-s1.tar`, 33,935,360 bytes,
+  `687c265a862ca932ba33949f20c84d2024fd12adb31eb09308541f893919e392`;
+- `save-read-validation-v1-s2.tar`, 43,171,840 bytes,
+  `3429d3b08bb0465d1285ff57183e9b28e0d79db588d82e07e03c89d9dc0d889a`.
+
+The new tab-close comparison passed all 72 closes. Mod+W, X and palette each
+had zero stuck-row cases in this run, for vanilla and YAOS on both versions;
+there was no YAOS worsening and no integrity violation. This does not erase
+the earlier recorded native quirk. Six full scoped profiles are preserved in
+`linux-save-read-tab-close-20261106-v1.tar`, 54,016,000 bytes,
+verified digest
+`625b59eb9a00e91fa0f400f2c98e06f3ff89a0809f194978391fe828f4e448c7`.
+The pipeline is now on text/binary local recovery safety, with both 1.14.5
+positive cases passed. No release clock or owner trial has started.
