@@ -4044,3 +4044,24 @@ plus five fresh. Mixed seed three is running. Full private backups verified:
 The remaining 27 sessions, full 120-vault recheck, 34-case native gate,
 validation, independent qualification/evidence archive and actual 24-hour
 gate remain required. No release clock or owner trial has started.
+
+
+## 2026-11-07 01:23 IST — complete 1.15.0 mixed family passed
+
+All three mixed seeds on 1.15.0 passed thirty groups each with zero violations.
+All six stopped vaults match their independent models and exact candidate.
+The combined matrix stands at 36 completed sessions/1,080 groups: 28 retained
+plus eight fresh; rename seed three is running. Full private backups verified:
+
+- `linux-bounded-merge-fileops-1150-mixed-3-20261107-v1.tar`, 26,654,720 bytes,
+  `4654fda921cb58c0a684431cbbe86370523d2e1c9c451488cd3e93a431b65db6`.
+
+- `linux-bounded-merge-fileops-1150-mixed-1-20261107-v1.tar`, 29,276,160 bytes,
+  `18708c89cb71c9e58177c49abec1e5113e6396832b6c350214312ae74e194b0c`.
+
+- `linux-bounded-merge-fileops-1150-mixed-2-20261107-v1.tar`, 31,057,920 bytes,
+  `82169abad158a68512f872cdf5181f07610b74ecbb70163e37cddc84dd826676`.
+
+The remaining 24 sessions and complete combined recheck, full native gate,
+validation, qualification/evidence archive and actual 24-hour gate remain
+required. No release clock or owner trial has started.
