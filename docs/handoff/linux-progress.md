@@ -3074,3 +3074,26 @@ Concurrent external editing, offline, offline-closed and multiple-view
 scenarios remain before stopping/checking/archiving these profiles. The
 complete 1.15.0 edit matrix and subsequent file-operation/qualification/
 24-hour phases are still required; no release clock or owner trial started.
+
+
+## 2026-11-06 17:25 IST — full 1.14.5 editing matrix passed and archived
+
+All 48 prescribed editing cases on b30fac88 passed in Obsidian 1.14.5:
+all thirteen scenarios, sixteen big-note seeds, six pause/folder seeds each,
+and two seeds of every other scenario. They typed 10,545 characters and
+recorded 2,268 native window-focus switches with zero oracle violations.
+This includes both external-edit contract cases, both offline cases,
+both offline-closed cases and both multiple-view cases.
+
+The new version archiver completed successfully. Both stopped devices
+match all fifty independent final model files and the exact candidate
+bytes. Full profiles, vaults, device configs, XDG, recovery key, evidence,
+build and operations are in
+`linux-save-read-edit-1145-20261106-v1.tar`, 105,963,520 bytes,
+verified private GitHub digest
+`2ac4b8d754ea3dc9558e7bff2909ca2fe0b6be5ac484dfc038915061d36d28fd`.
+The backup watcher is now waiting for the complete 1.15.0 version.
+
+The other 48 editing cases are running on fresh 1.15.0 profiles. The sixty
+file-operation sessions and complete-suite qualification still precede the
+actual 24-hour random gate. No release clock or owner trial has started.
