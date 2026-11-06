@@ -2793,3 +2793,27 @@ The full 264-case switch matrix is now running as the next phase of
 and zero oracle violations. The complete switch/edit/file-operation matrices
 still precede qualification and the genuine 24-hour random gate. No owner
 trial has started.
+
+## 2026-11-06 13:45 IST — first full switch family passed and archived
+
+The forty-case small-note family on 1.14.5 passed with 722 actual load-gap
+windows, zero premature opens and zero oracle violations. Both stopped
+profiles match all fifty independent final model files and have the exact
+b30fac88 plugin bytes. Its full evidence, profiles/vaults/configs/XDG and
+recovery key are backed up as
+`linux-save-read-switch-1145-small-20261106-v1.tar`, 59,975,680 bytes,
+verified private GitHub digest
+`072d0f8844073e0db0e1d789ab7d9fb2f3be7e1364122c38c480e92aa8f74481`.
+
+`yaos-save-read-switch-family-backups-v1` now archives each completed switch
+family independently after its apps stop and its last model is checked. The
+whole-phase archive still follows all 264 cases. The new family archiver and
+watcher, together with the current persistent pipeline/backup scripts, are
+also preserved in `linux-save-read-campaign-ops-20261106-v3.tar`, 1,116,160
+bytes, verified digest
+`48020b1d8e0da730f2121f51127fdcd2f7d2f6bff44a426eaf73a3a311c0a37b`.
+
+The current two-million-character hub family is continuing: 53 total switch
+cases passed so far, with 1,025 actual gap windows and zero premature opens
+or oracle violations. Full switch/edit/file-operation completion still gates
+the 24-hour release run; no release clock or owner week has started.
