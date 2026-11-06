@@ -2605,3 +2605,22 @@ The watcher confirmation is `run/save-read-reload-proof-backup-confirmation.json
 It has now actually completed both prefilter and native-profile backups.
 The pipeline has advanced to six fresh drawing/conversion cases, starting
 with native conversion on 1.14.5. No release clock or owner trial has started.
+
+## 2026-11-06 11:27 IST — all six fresh drawing proofs passed
+
+The b30fac88 bundle passed all six drawing/conversion cases: both pinned
+versions, native conversion plus ordinary and compound drawing filenames.
+Coverage includes twelve native drawing writers, six offline windows, two
+native conversions and twelve stopped-device checks. There were zero
+violations; legitimate concurrent drawing branches remained complete and
+valid under the independent decoder/oracle.
+
+All evidence and twelve scoped full profiles/vaults/configs/XDG directories
+and recovery keys are backed up as
+`linux-save-read-drawing-proof-20261106-v1.tar`, 242,769,920 bytes, verified
+private GitHub digest
+`aa67c5bf9691c16ffa0c8f86ea8fd1025a7098322a1c35f32300dcfd3b5cebc1`.
+Confirmation: `run/save-read-drawing-proof-backup-confirmation.json`.
+The pipeline advanced to the full 26-case permanent native gate; its first
+1.14.5 drawing case has passed. Remaining native phases and broad matrices
+still gate qualification. No 24-hour release clock or owner trial started.
