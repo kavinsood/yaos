@@ -4340,3 +4340,18 @@ The guarded finalizer uses the v2 paths and independently rejects incomplete
 gates; its rejection was checked. Monitoring uses `bounded-merge-monitor-v2.py`.
 The original failed native v1 capture and status remain unchanged.
 No release clock or owner trial has started.
+
+
+## 2026-11-07 03:56 IST — all seventeen 1.14.5 native regressions passed
+
+The revised full native gate passed all seventeen permanent cases on
+1.14.5, with no failures. This includes both worker recovery modes and both
+worker-failure/quit modes, in addition to all drawing, reload, save,
+focus, external merge, plugin and first-session cases. The worker checks
+retain their strict saved < confirmed replica < dirty-editor and durable/
+uncommitted requirements; the earlier coverage failure remains failed.
+
+The gate is now running the same seventeen cases on 1.15.0. The complete
+phase backup follows the final native/open-peer/mixed checks. Independent
+qualification and evidence backup, then 24 actual random-session hours,
+remain pending. No release clock or owner trial has started.
