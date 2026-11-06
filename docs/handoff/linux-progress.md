@@ -4355,3 +4355,18 @@ The gate is now running the same seventeen cases on 1.15.0. The complete
 phase backup follows the final native/open-peer/mixed checks. Independent
 qualification and evidence backup, then 24 actual random-session hours,
 remain pending. No release clock or owner trial has started.
+
+
+## 2026-11-07 04:21 IST — complete thirty-four-case native regression suite passed
+
+All seventeen permanent cases on each of 1.14.5 and 1.15.0 passed in the
+revised native gate. There are no failed cases. The eight worker recovery/
+quit cases exercised 48 actual native worker faults and 47 qualifying
+saved < confirmed replica < dirty-editor windows, retaining the strict
+durable/uncommitted requirements. The candidate bundle remains b30fac88.
+
+The pipeline has moved directly to open-peer folder and large-note operations
+on both versions, followed by forty-group two- and three-device mixed
+validation. Full native phase archiving, independent complete-suite
+qualification and its verified evidence backup, then 24 actual random-session
+hours remain required. No release clock or owner trial has started.
