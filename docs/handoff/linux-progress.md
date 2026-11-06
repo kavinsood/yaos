@@ -3716,3 +3716,26 @@ exercised 26 native drag moves, 15 with the note open on the peer,
 All remaining profiles, both-version coverage, full thirty-two-case native
 gate, mixed validation, independent qualification and actual 24-hour gate
 remain required. No release clock or owner trial has started.
+
+
+## 2026-11-06 23:21 IST — complete dirty-edit family passed
+
+All three dirty-edit seeds on 1.14.5 passed thirty groups each with zero
+violations. All six stopped vaults match their independent models and exact
+candidate bytes. The fresh matrix stands at eighteen of sixty sessions/540
+groups; disrupt seed three is running. The completed dirty groups exercised
+typing followed by switches, tab closes, moves, renames and deletes.
+Full private per-case backups have verified GitHub digests:
+
+- `linux-editor-focus-fileops-1145-dirty-3-20261106-v1.tar`, 29,716,480 bytes,
+  `b947070e471565ca059b18878363a4f1f3f51ec1e8d7e843a1b9550b1a4fbfa2`.
+
+- `linux-editor-focus-fileops-1145-dirty-1-20261106-v1.tar`, 29,245,440 bytes,
+  `943c48567256cd5fd06f76d0f513fbcbb3c2f194b7265a0ec2e0fdde029ce473`.
+
+- `linux-editor-focus-fileops-1145-dirty-2-20261106-v1.tar`, 26,644,480 bytes,
+  `59f2db68331f405489fef5745b3b3d4e24e46dce9817b5f1c98a5dc68a8c2fed`.
+
+All remaining profiles/version coverage, full thirty-two-case native gate,
+validation, qualification and actual 24-hour gate remain required.
+No release clock or owner trial has started.
