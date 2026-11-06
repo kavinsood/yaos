@@ -2943,3 +2943,22 @@ windows. The third-vault-shape family is running; its first case also
 passed with 27 gap windows. Both dirty families and the full editing and
 file-operation matrices still precede qualification and the actual
 24-hour random gate. No release clock or owner trial has started.
+
+
+## 2026-11-06 15:58 IST — 1.15.0 third-vault-shape switch family passed
+
+All twenty third-vault-shape cases on 1.15.0 passed on b30fac88, with 378
+actual load-gap windows, zero premature opens and zero oracle violations.
+Both stopped profiles match all fifty independent final model files and
+the exact candidate bytes. Full evidence, profiles, vaults, configs, XDG
+and recovery key are in
+`linux-save-read-switch-1150-hub3-20261106-v1.tar`, 41,656,320 bytes,
+verified private GitHub digest
+`b23da59605a0aadb79af7fddbeada4b3f7705710891d4833e0357362436f8653`.
+
+The matrix has completed 252 of 264 prescribed cases, with 4,475 measured
+load-gap windows and no violations or premature opens. The final two
+six-seed dirty-switch families on 1.15.0 are now running, each with forty
+rounds per seed. The full editing/file-operation matrices, qualification
+and actual 24-hour random gate still follow. No release clock or owner
+trial has started.
