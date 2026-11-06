@@ -19,6 +19,7 @@ import { obsidian, sleep } from "./ui.mjs";
 import { device, kill9, relaunch, down } from "./bench.mjs";
 import { readNotes } from "./restore.mjs";
 import { saveIndexedDB } from "./indexeddb.mjs";
+import { outsideMergeModel, matchesOutsideMerge } from "./external-merge-model.mjs";
 
 export { sleep };
 export const rngOf = (seed) => { let s = seed >>> 0; return () => ((s = (s * 1103515245 + 12345) % 2 ** 31) / 2 ** 31); };
@@ -251,6 +252,7 @@ export const dirOf = (p) => p.split("/").slice(0, -1).join("/");
  */
 export function acceptable(t, lineage) {
 	for (const e of lineage) {
+		if (e.merge && matchesOutsideMerge(e.merge, t)) return true;
 		if (t === e.base) return true;
 		if (!t.startsWith(e.base)) continue;
 		let rest = t.slice(e.base.length);
@@ -268,6 +270,7 @@ export function acceptable(t, lineage) {
 
 /** The final text: `text`, with each `par` token somewhere (once), optionally followed by a prefix of the `may` tokens. */
 export function finalOk(e, t) {
+	if (e.merge) return !e.par.size && !e.may.length && matchesOutsideMerge(e.merge, t);
 	let rest = t;
 	for (const k of e.par) {
 		const i = rest.indexOf(k);
@@ -323,6 +326,7 @@ export class World {
 	/** A typed token: appended at the end of the note's text. `how`: "must" (survives), "par" (typed concurrently), "may" (may be lost). */
 	typed(p, token, how = "must") {
 		const e = this.model.get(p);
+		if (e.merge) throw new Error("outside merge must converge before the next typing group");
 		const lin = this.lineage.get(p);
 		lin[lin.length - 1].tokens.add(token);
 		if (how === "must") {
@@ -333,10 +337,10 @@ export class World {
 	/** A new base text for a path (paste at end, replace, external write): one new lineage version. */
 	rebase(p, text) {
 		const e = this.model.get(p);
-		e.text = text; e.par = new Set(); e.may = [];
+		e.text = text; e.par = new Set(); e.may = []; e.merge = null;
 		this.lineage.get(p).push({ base: text, tokens: new Set() });
 	}
-	/** The contract keeps the independently modeled editor branch at p and the whole external disk branch in a copy. */
+	/** Overlapping appends retain the whole editor branch and exact outside copy. */
 	expectExternalOverlap(path, disk) {
 		const e = this.model.get(path);
 		if (!e || e.par.size || e.may.length) throw new Error("overlap requires an exact modeled editor branch");
@@ -345,6 +349,17 @@ export class World {
 		this.lineage.get(path).push({ base: e.text, tokens: new Set() });
 		this.expectedCopies.push({ path, disk, copyPath: null });
 		this.cover("external.overlap-window");
+	}
+	/** Whole-file overwrites may also have clean prefix hunks (DESIGN f.3). */
+	expectExternalMerge(path, base, disk) {
+		const e = this.model.get(path);
+		if (!e || e.par.size || e.may.length || e.merge) throw new Error("outside merge requires an exact editor branch");
+		const merge = outsideMergeModel(base, disk, e.text);
+		appendFileSync(join(this.out, "external-merge-windows.ndjson"), `${JSON.stringify({ path, ...merge })}\n`);
+		if (!merge.conflict) { this.rebase(path, merge.exact); return; }
+		this.expectExternalOverlap(path, disk);
+		e.merge = merge;
+		this.lineage.get(path).push({ base: e.text, tokens: new Set(), merge });
 	}
 	/** Learn only the generated copy NAME. Its folder, original name, and every byte are predetermined. */
 	adoptExpectedCopies(disk) {
@@ -390,8 +405,13 @@ export class World {
 	/** Settled: collapse every open choice (par, may) into the text the devices agreed on. */
 	collapse(p, text) {
 		const e = this.model.get(p);
-		if (!e || (!e.par.size && !e.may.length)) return;
-		e.text = text; e.par = new Set(); e.may = [];
+		if (!e || (!e.par.size && !e.may.length && !e.merge)) return;
+		if (!finalOk(e, text)) throw new Error("cannot collapse an unmodeled result");
+		if (e.merge) {
+			appendFileSync(join(this.out, "external-merge-resolutions.ndjson"), `${JSON.stringify({ path: p, text, cleanPrefixApplied: text !== e.text })}\n`);
+			if (text !== e.text) this.cover("external.clean-prefix-merge");
+		}
+		e.text = text; e.par = new Set(); e.may = []; e.merge = null;
 		this.lineage.get(p).push({ base: text, tokens: new Set() });
 	}
 	whose(text) {
@@ -491,9 +511,9 @@ export async function settle(w, { timeoutMs = 120_000, settleMs = 2500, pollMs =
 			if (!since) since = Date.now();
 			if (Date.now() - since >= settleMs) {
 				// An open choice (par, may) is settled by what the devices agree on; if they disagree, the sync has not converged.
-				const differ = [...w.model].filter(([p, e]) => (e.par.size || e.may.length) && keys.some((k) => obs[k].disk.get(p) !== obs.a.disk.get(p))).map(([p]) => p);
+				const differ = [...w.model].filter(([p, e]) => (e.par.size || e.may.length || e.merge) && keys.some((k) => obs[k].disk.get(p) !== obs.a.disk.get(p))).map(([p]) => p);
 				if (!differ.length) {
-					for (const [p, e] of w.model) if (e.par.size || e.may.length) w.collapse(p, obs.a.disk.get(p));
+					for (const [p, e] of w.model) if (e.par.size || e.may.length || e.merge) w.collapse(p, obs.a.disk.get(p));
 					w.expectedCopies = [];
 					return true;
 				}
@@ -515,6 +535,7 @@ export async function saveEvidence(w, result, dir) {
 	writeFileSync(join(dir, "result.json"), JSON.stringify(result, null, 1));
 	writeFileSync(join(dir, "actions.json"), JSON.stringify(w.actions, null, 1));
 	writeFileSync(join(dir, "expected-copies.json"), JSON.stringify(w.expectedCopies, null, 1));
+	writeFileSync(join(dir, "pending-external-merges.json"), JSON.stringify([...w.model].filter(([, e]) => e.merge).map(([path, e]) => ({ path, merge: e.merge })), null, 1));
 	writeFileSync(join(dir, "model.json"), JSON.stringify([...w.model].map(([p, e]) => ({ path: p, len: e.text.length, sha256: createHash("sha256").update(e.text).digest("hex"), par: [...e.par], may: e.may })), null, 1));
 	for (const [k, dev] of Object.entries(w.devs)) {
 		if (w.violations.length || result.harnessError) await saveIndexedDB(dev.o.c, join(dir, `indexeddb-${k}.json`));

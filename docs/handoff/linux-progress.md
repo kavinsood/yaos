@@ -3835,3 +3835,58 @@ Full private per-case backups have verified GitHub digests:
 The overlap profile and complete 1.15.0 matrix, full thirty-two-case native
 gate, validation, qualification and actual 24-hour gate remain required.
 No release clock or owner trial has started.
+
+
+## 2026-11-07 00:25 IST — external overwrite oracle corrected to the documented merge contract
+
+Campaign 12 completed 27 sessions/810 groups, then explicit-overlap seed
+three on 1.14.5 stopped after nineteen groups with one editor-wrong-text
+violation. It remains failed. Full pristine profiles/vaults/configs/XDG,
+recovery key, traces/IndexedDB/screenshots/model and exact build were frozen,
+uploaded and digest-verified before any resume:
+`linux-editor-focus-external-overlap-failure-20261107-v1.tar`, 88,586,240 bytes,
+`28b3f9accad8f00ccfb169759bf3eebd8904af4852fc869822e8e862c100637b`.
+
+The old oracle required the entire 2,091-character editor branch unchanged
+after every outside overwrite. DESIGN f.3 explicitly applies non-overlapping
+disk hunks even when the terminal hunk conflicts. Here the outside replacement
+changed the first paragraph cleanly; the terminal paragraph and all new typing
+were retained in a 1,170-character result, with the exact 400-character outside
+branch in its copy. This was a stricter-than-contract oracle assumption, not
+a product binding failure. No production code or copy-byte check changed.
+
+A separate independent LCS reference now predicts permitted whole-overwrite
+results from the pre-write base, generated outside bytes and modeled EOF
+typing. It imports no production merge/diff code. Ambiguous line alignments
+stay as compact exact prefix/suffix alternatives; every permitted result must
+retain every newly typed character. Unsupported shapes fail closed. Ordinary
+overlapping appends retain the existing strict whole-editor expectation.
+Both devices must converge to the same permitted bytes before the model can
+collapse that choice; outside conflict copies still require every exact byte.
+
+After pristine backup verification, a read-only resume of the captured pair
+converged all 65 files on each device to the independently predicted model,
+with all new typing and the exact outside copy retained. No new editing/file
+actions were sent. Full diagnostic state was refrozen, uploaded and verified
+before retiring the twelve captured processes without resume:
+`linux-external-clean-prefix-convergence-probe-20261107-v1.tar`, 89,077,760 bytes,
+`65e3167e727c0748665758550ef67e83fecce78c1d4e1eb411369434fe312c75`.
+
+The new four-group native regression passed on both versions: eight groups,
+twelve actions, two actual clean-prefix/overlap windows, two exact outside
+copies, continued input on both devices and four exact stopped 51-file models.
+Missing exposure, lost continued typing, wrong copy bytes and self-as-negative
+were rejected. All 25 oracle tests and lint passed. Product source remains
+5176d4dc and bundle b30fac88, verified identical. The full permanent native
+gate now requires 34 cases and four additional independent device checks.
+
+Campaign `20261107-external-merge-v13.json` explicitly lists all sixty required
+version/profile/seed cases: 27 completed cases retained under their original
+labels/source/verified archives, plus 33 required fresh cases. An independent
+precheck revalidated all 27 retained results, all 54 stopped vaults against
+their complete models and installed bundle, every archive's local/GitHub
+digest, and the uninterrupted suspend counter. None of the failed overlap
+session is selected as a pass. Final qualification rereads all sixty results
+and all 120 stopped vaults; aggregate proof and backups remain mandatory.
+The 34-case native gate, mixed validation, suite qualification and actual
+24-hour random gate still follow. No release clock or owner trial has started.

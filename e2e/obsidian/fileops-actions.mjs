@@ -323,7 +323,14 @@ async function external(w, d, a) {
 		const lin = w.lineage.get(a.path);
 		for (const v of [...lin]) lin.push({ base: line + v.base, tokens: new Set(v.tokens) });
 	}
-	else if (a.kind === "overwrite") { const t = blob(a.seed, a.size); writeFileSync(abs(a.path), t); if (overlap) w.expectExternalOverlap(a.path, t); else w.rebase(a.path, t); }
+	else if (a.kind === "overwrite") {
+		const before = readFileSync(abs(a.path), "utf8"), disk = blob(a.seed, a.size);
+		if (!acceptable(before, w.lineage.get(a.path) ?? [])) throw new HarnessError("outside overwrite encountered an unmodeled disk version");
+		// Derive permitted bytes from all three inputs before issuing the outside write.
+		if (overlap) w.expectExternalMerge(a.path, before, disk); else w.rebase(a.path, disk);
+		appendFileSync(join(w.out, "external-writes.ndjson"), `${JSON.stringify({ path: a.path, before, disk, overlap })}\n`);
+		writeFileSync(abs(a.path), disk);
+	}
 	else if (a.kind === "delete") { rmSync(abs(a.path)); w.remove(a.path); }
 	else if (a.kind === "rename") { const to = join2(dirOf(a.path), a.newName + ".md"); renameSync(abs(a.path), abs(to)); w.rename(a.path, to, { links: false }); /* Obsidian sees a delete and a create: no link update */ }
 	else if (a.kind === "create") { const t = blob(a.seed, a.size); mkdirSync(join(d.vault, dirOf(a.path)), { recursive: true }); writeFileSync(abs(a.path), t); w.add(a.path, t); }

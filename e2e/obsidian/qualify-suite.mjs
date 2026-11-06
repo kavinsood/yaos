@@ -4,7 +4,7 @@ import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import {existsSync,mkdirSync,readFileSync,readdirSync,writeFileSync} from 'node:fs';
 import {dirname,join,resolve} from 'node:path';
-import {ROOT} from './bench.mjs';
+import {ROOT,device} from './bench.mjs';
 import {checkBuildSource} from './check-build-source.mjs';
 import {checkStoppedDevices} from './stopped-oracle.mjs';
 import {assertNoSuspend} from './linux-awake.mjs';
@@ -32,7 +32,7 @@ const git=(...args)=>execFileSync('git',args,{encoding:'utf8'}).trim();
 const sourceCheck=checkBuildSource(build,sourceProof);
 git('diff','--exit-code','HEAD','--','src','e2e/obsidian','scripts','package.json','package-lock.json');
 git('merge-base','--is-ancestor','HEAD','@{upstream}');
-const proofs=[];let stoppedDeviceChecks=0,nativeLoadingDeviceChecks=0,initialSaveDeviceChecks=0,saveReadDeviceChecks=0,explorerDeviceChecks=0,rootCommandDeviceChecks=0,editorFocusDeviceChecks=0;
+const proofs=[];let stoppedDeviceChecks=0,nativeLoadingDeviceChecks=0,initialSaveDeviceChecks=0,saveReadDeviceChecks=0,explorerDeviceChecks=0,rootCommandDeviceChecks=0,editorFocusDeviceChecks=0,externalMergeDeviceChecks=0;
 if(campaignFile)proofs.push({path:resolve(campaignFile),sha256:hash(campaignFile)});
 if(sourceProof)proofs.push({path:resolve(sourceProof),sha256:hash(sourceProof)});
 const json=file=>{const value=JSON.parse(readFileSync(file,'utf8'));proofs.push({path:file,sha256:hash(file)});return value};
@@ -139,14 +139,15 @@ assert.equal(drawing.drawingIntegrityGreen,true);assert.equal(drawing.buildSha25
 assert.equal(drawing.cases,6);assert.equal(drawing.postShutdownDeviceChecks,12);assert.equal(drawing.violations,0);
 const native=phase('native-gate');
 const rows=json(join(native,'fast-regressions/summary.json'));
-assert.equal(rows.length,32);assert.equal(new Set(rows.map(r=>r.version+'/'+r.case)).size,32);
+assert.equal(rows.length,34);assert.equal(new Set(rows.map(r=>r.version+'/'+r.case)).size,34);
 for(const r of rows){assert.equal(r.status,'passed');assert.equal(r.proof.violations,0)}
 for(const version of versions){
- const cases=rows.filter(r=>r.version===version);assert.deepEqual(cases.map(r=>r.case).sort(),['drawing','drawing-conversion','dirty-reload','first-save','save-read','explorer-panel','root-command','editor-focus','first-session','plugin','external','quit','worker','uncommitted','worker-quit-durable','worker-quit-uncommitted'].sort());
+ const cases=rows.filter(r=>r.version===version);assert.deepEqual(cases.map(r=>r.case).sort(),['drawing','drawing-conversion','dirty-reload','first-save','save-read','explorer-panel','root-command','editor-focus','external-merge','first-session','plugin','external','quit','worker','uncommitted','worker-quit-durable','worker-quit-uncommitted'].sort());
  const explorer=cases.find(r=>r.case==='explorer-panel').proof;assert.equal(explorer.explorerPanelGreen,true);assert.equal(explorer.groups,6);assert.equal(explorer.hiddenExplorerWindows,4);assert.equal(explorer.negativeControlCaught,true);assert.equal(explorer.driverSha256,hash('e2e/obsidian/fileops.mjs'));assert.equal(Object.keys(explorer.postStopDevices).length,2);assert.ok(Object.values(explorer.postStopDevices).every(d=>d.matchesModel===true));
  const explorerDir=join(native,'fast-regressions',version+'-explorer-panel');const explorerReport=JSON.parse(execFileSync(process.execPath,['e2e/obsidian/check-explorer-panel.mjs',explorerDir,explorer.negative],{encoding:'utf8'}));assert.deepEqual(explorerReport,explorer);explorerDeviceChecks+=Object.keys(explorerReport.postStopDevices).length;json(join(explorerDir,'post-stop-explorer-panel.json'));
  const rootCommand=cases.find(r=>r.case==='root-command').proof;assert.equal(rootCommand.rootCommandGreen,true);assert.equal(rootCommand.groups,8);assert.equal(rootCommand.sidebarDisabledWindows,2);assert.equal(rootCommand.readingModeWindows,1);assert.equal(rootCommand.emptyRootWindows,2);assert.equal(rootCommand.nativeRootSplits,2);assert.equal(rootCommand.buildSha256,buildHash);assert.equal(rootCommand.actionModuleSha256,hash('e2e/obsidian/fileops-actions.mjs'));const rootDir=join(native,'fast-regressions',version+'-root-command');const rootReport=JSON.parse(execFileSync(process.execPath,['e2e/obsidian/check-root-command.mjs',rootDir,rootCommand.negative],{encoding:'utf8'}));assert.deepEqual(rootReport,rootCommand);rootCommandDeviceChecks+=Object.keys(rootReport.postStopDevices).length;json(join(rootDir,'post-stop-root-command.json'));
  const editorFocus=cases.find(r=>r.case==='editor-focus').proof;assert.equal(editorFocus.editorFocusGreen,true);assert.equal(editorFocus.groups,6);assert.equal(editorFocus.centerLinkWindows,2);assert.equal(editorFocus.nativeEditorFocusActions,5);assert.ok(editorFocus.avoidedCenterLinks>=2);assert.equal(editorFocus.buildSha256,buildHash);assert.equal(editorFocus.actionModuleSha256,hash('e2e/obsidian/fileops-actions.mjs'));const editorDir=join(native,'fast-regressions',version+'-editor-focus');const editorReport=JSON.parse(execFileSync(process.execPath,['e2e/obsidian/check-editor-focus.mjs',editorDir,editorFocus.negative],{encoding:'utf8'}));assert.deepEqual(editorReport,editorFocus);editorFocusDeviceChecks+=Object.keys(editorReport.postStopDevices).length;json(join(editorDir,'post-stop-editor-focus.json'));
+ const externalMerge=cases.find(r=>r.case==='external-merge').proof;assert.equal(externalMerge.externalMergeGreen,true);assert.equal(externalMerge.groups,4);assert.equal(externalMerge.cleanPrefixWindows,1);assert.equal(externalMerge.exactOutsideCopies,1);assert.equal(externalMerge.continuedTypingDevices,2);assert.equal(externalMerge.buildSha256,buildHash);assert.equal(externalMerge.oracleModuleSha256,hash('e2e/obsidian/fileops.mjs'));assert.equal(externalMerge.referenceModuleSha256,hash('e2e/obsidian/external-merge-model.mjs'));const mergeDir=join(native,'fast-regressions',version+'-external-merge');const mergeReport=JSON.parse(execFileSync(process.execPath,['e2e/obsidian/check-external-merge.mjs',mergeDir,externalMerge.negative],{encoding:'utf8'}));assert.deepEqual(mergeReport,externalMerge);externalMergeDeviceChecks+=Object.keys(mergeReport.postStopDevices).length;json(join(mergeDir,'post-stop-external-merge.json'));
  const proof=cases.find(r=>r.case==='dirty-reload').proof;assert.equal(proof.completedCheckpoints,1);assert.equal(proof.devices,3);assert.equal(proof.fullInputSurvives,true);assert.equal(proof.groups,3);assert.equal(proof.postReloadInputs,1);
  const firstSave=cases.find(r=>r.case==='first-save').proof;assert.equal(firstSave.buildSha256,buildHash);assert.equal(firstSave.cases,6);assert.ok(firstSave.attempts>=6&&firstSave.attempts<=72);assert.equal(firstSave.typedCharacters,firstSave.attempts*8);assert.ok(firstSave.riskyWindows>=6&&firstSave.negativeWindows>0);assert.equal(firstSave.negativeControlCaught,true);assert.equal(Object.keys(firstSave.postStopDevices).length,2);assert.ok(Object.values(firstSave.postStopDevices).every(d=>d.matchesModel===true));
  const saveRead=cases.find(r=>r.case==='save-read').proof;assert.equal(saveRead.buildSha256,buildHash);assert.equal(saveRead.cases,2);assert.ok(saveRead.typedCharacters>=200&&saveRead.nativeWrites>0&&saveRead.negativeDirtyWrites>0);if(version==='1.15.0')assert.ok(saveRead.dirtyWrites>=2);assert.equal(saveRead.negativeControlCaught,true);assert.notEqual(saveRead.negativeBuildSha256,buildHash);assert.equal(Object.keys(saveRead.postStopDevices).length,2);assert.ok(Object.values(saveRead.postStopDevices).every(d=>d.matchesModel===true));
@@ -221,12 +222,24 @@ for(const version of versions){
  const runLabel=label('edit-matrix','prefix','pdem'+iteration)+'-'+version.replaceAll('.',''),last=resolve(r.at(-1).dir),proof=join(last,'post-stop-qualification.json');
  stoppedDeviceChecks+=Object.keys(checkStoppedDevices([runLabel+'-a',runLabel+'-b'],join(last,'expected-files.json'),proof)).length;json(proof);
 }
-const files=phase('fileops-matrix');
-for(const version of versions)for(const family of ['mixed','rename','move','tabs','edit','dirty','disrupt','net','external','extoverlap'])for(const seed of [1,2,3]){
- const runLabel=label('fileops-matrix','prefix','pdfm'+iteration)+'-'+version.replaceAll('.','')+'-'+family+'-'+seed,dir=join(files,runLabel),proof=join(dir,'post-stop-qualification.json');
- fileops(join(dir,'result.json'),30);stoppedDeviceChecks+=Object.keys(checkStoppedDevices([runLabel+'-a',runLabel+'-b'],join(dir,'model.json'),proof)).length;json(proof);
+const files=phase('fileops-matrix'),fileCases=campaign?.fileOperationCases;
+assert.ok(Array.isArray(fileCases));assert.equal(fileCases.length,60);
+const tuples=versions.flatMap(v=>['mixed','rename','move','tabs','edit','dirty','disrupt','net','external','extoverlap'].flatMap(p=>[1,2,3].map(seed=>v+'/'+p+'/'+seed)));
+assert.deepEqual(fileCases.map(c=>c.version+'/'+c.profile+'/'+c.seed).sort(),tuples.sort(),'every version/profile/seed is required exactly once');
+assert.equal(new Set(fileCases.map(c=>c.phase+'/'+c.label)).size,60);
+const combined=json(join(files,'all-cases-confirmation.json'));assert.equal(combined.totalSessions,60);assert.equal(combined.postStopDeviceChecks,120);assert.equal(combined.buildSha256,buildHash);uninterrupted(combined.awakeBaseline,combined.awakeEnd);
+let retainedFileOperationSessions=0;
+for(const c of fileCases){
+ assert.equal(typeof c.retained,'boolean');assert.match(c.label,/^[a-z][a-z0-9]*-(1145|1150)-[a-z]+-[123]$/);assert.ok(c.label.endsWith('-'+c.version.replaceAll('.','')+'-'+c.profile+'-'+c.seed));
+ const dir=join(resultDir(c.phase),c.label),proof=join(dir,'post-stop-qualification.json'),r=fileops(join(dir,'result.json'),30);
+ assert.equal(r.label,c.label);assert.equal(r.profile,c.profile);assert.equal(r.seed,c.seed);assert.equal(r.obsidianVersion,c.version);
+ json(join(dir,'harness-snapshot.json'));const caseProof=json(join(dir,'case-backup-proof.json'));assert.equal(caseProof.buildSha256,buildHash);
+ for(const key of ['a','b'])assert.equal(hash(join(device(c.label+'-'+key).vault,'.obsidian/plugins/yaos/main.js')),buildHash,'selected case installed another bundle');
+ stoppedDeviceChecks+=Object.keys(checkStoppedDevices([c.label+'-a',c.label+'-b'],join(dir,'model.json'),proof)).length;json(proof);
+ if(c.retained)retainedFileOperationSessions++;
 }
-assert.equal(stoppedDeviceChecks,148);assert.equal(explorerDeviceChecks,4);assert.equal(rootCommandDeviceChecks,4);assert.equal(editorFocusDeviceChecks,4);
-const result={realSuiteGreen:true,buildSha256:buildHash,productSource:source,sourceCheck,harnessSource:git('rev-parse','HEAD'),harnessTree:git('rev-parse','HEAD:e2e/obsidian'),qualifiedAt:new Date().toISOString(),versions,iteration,date,campaign:campaign?.name??null,proofs,counts:{editorFocusDeviceChecks,rootCommandDeviceChecks,explorerDeviceChecks,saveReadDeviceChecks,initialSaveDeviceChecks,nativeLoadingDeviceChecks,stoppedDeviceChecks,reloadCases:12,drawingCases:6,permanentCases:32,tabCloses:72,keySurvivalCases:12,pluginCompatibilityCases:12,switchCases:264,editCases:96,fileOperationSessions:60},violations:0};
+assert.equal(combined.retainedSessions,retainedFileOperationSessions);assert.equal(combined.freshSessions,60-retainedFileOperationSessions);
+assert.equal(stoppedDeviceChecks,148);assert.equal(explorerDeviceChecks,4);assert.equal(rootCommandDeviceChecks,4);assert.equal(editorFocusDeviceChecks,4);assert.equal(externalMergeDeviceChecks,4);
+const result={realSuiteGreen:true,buildSha256:buildHash,productSource:source,sourceCheck,harnessSource:git('rev-parse','HEAD'),harnessTree:git('rev-parse','HEAD:e2e/obsidian'),qualifiedAt:new Date().toISOString(),versions,iteration,date,campaign:campaign?.name??null,proofs,counts:{retainedFileOperationSessions,freshFileOperationSessions:60-retainedFileOperationSessions,externalMergeDeviceChecks,editorFocusDeviceChecks,rootCommandDeviceChecks,explorerDeviceChecks,saveReadDeviceChecks,initialSaveDeviceChecks,nativeLoadingDeviceChecks,stoppedDeviceChecks,reloadCases:12,drawingCases:6,permanentCases:34,tabCloses:72,keySurvivalCases:12,pluginCompatibilityCases:12,switchCases:264,editCases:96,fileOperationSessions:60},violations:0};
 mkdirSync(dirname(out),{recursive:true});writeFileSync(out,JSON.stringify(result,null,2));
 console.log(JSON.stringify({realSuiteGreen:true,buildSha256:buildHash,proofs:proofs.length,out}));
