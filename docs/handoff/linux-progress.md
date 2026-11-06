@@ -4319,3 +4319,24 @@ aggregate. The native gate will run from the beginning under new labels,
 followed by open-peer operations, mixed validation, independent qualification
 and its verified evidence archive, then 24 actual random-session hours.
 No release clock or owner trial has started.
+
+
+## 2026-11-07 03:30 IST — worker-focus proof backed up; revised native pipeline running
+
+`linux-worker-focus-proof-20261107-v1.tar`, 90,705,920 bytes, SHA-256
+`8a48c297af390321e11a71a9e6b481a5c4c1c706d06c63bbcffb457dc7f8a82f`, has a verified private GitHub digest.
+It includes all eight full profiles/vaults/XDG stores, four recovery keys,
+exact candidate, complete replay evidence, and queued operational scripts.
+
+Fix/source record `b6f25ef8` is pushed. Detached services
+`yaos-bounded-merge-full-native-pipeline-v2`,
+`yaos-bounded-merge-backup-watch-v2` and
+`yaos-bounded-merge-final-handover-v2` are active. The fresh native gate is
+`bounded-merge-native-gate-20261107-v2`, labels `sqno14v2`; validation uses
+`bounded-merge-validation-v2`. After all native/mixed checks pass, release
+qualification and the actual 24-hour run use
+`bounded-merge-release-20261107-v2`, label `bounded-merge-release-v14v2`.
+The guarded finalizer uses the v2 paths and independently rejects incomplete
+gates; its rejection was checked. Monitoring uses `bounded-merge-monitor-v2.py`.
+The original failed native v1 capture and status remain unchanged.
+No release clock or owner trial has started.
