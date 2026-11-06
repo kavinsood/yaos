@@ -2121,3 +2121,19 @@ SHA256 was verified as
 `a7a99a361914c1eef072de9b87ff445f9f3bf52543b06fcc4a3d283d439911af`.
 The stress family is running next. The broad phases and actual 24-hour gate
 remain incomplete; no owner trial has started.
+
+
+## 2026-11-06 05:32 IST — awake stress family complete
+
+All twenty Obsidian 1.14.5 stress rows passed with two CPU workers active.
+The last seeds exercised two native load gaps; neither opened YAOS's document
+before the native load completed. There were zero oracle problems. Both
+stopped vaults match all fifty independent modeled files and the exact
+candidate bundle; suspend count stayed 1. The modest gap count is recorded
+as measured, without attributing the other eighteen runs' passes to gap coverage.
+
+Full cold state and evidence are privately backed up as
+`linux-switch-v7-1145-stress-20261106.tar`, 33,812,480 bytes, verified GitHub
+SHA256 `df4ef67b0c32d7e8afa6c55052e42c91077132c00e45ec348f867711a5a0ffec`.
+The second vault-seed family is running. No 24-hour clock or owner trial has
+started.
