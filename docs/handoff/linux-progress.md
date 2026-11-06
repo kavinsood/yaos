@@ -3993,3 +3993,33 @@ starts with full overlap seed one, then seed two and the thirty remaining
 evidence. All sixty cases, 1,800 groups, 120 final stopped-vault checks and the
 subsequent expanded native/validation/qualification/24-hour gates are still
 required. No build is qualified for owner installation yet.
+
+
+## 2026-11-07 01:01 IST — complete thirty-session 1.14.5 matrix passed
+
+All ten profiles × three seeds × thirty groups on 1.14.5 now have complete
+passing evidence on the exact b30fac88 candidate: thirty sessions/900 groups,
+zero violations, all sixty stopped vault models exact, and all thirty full
+per-case archives verified. The explicitly retained cases keep their original
+source labels; full overlap seed one and seed two passed under the bounded
+reference. All failed controls retain their failed status. The fresh 1.15.0
+matrix has started with edit seed three.
+
+The complete overlap family exercised 68 actual overlap windows with
+68 exact outside copies. The two bounded-reference full seeds also exercised
+3 bounded whole-editor fallbacks; independently predicted clean-prefix
+merges remained required where applicable. Full overlap backups:
+
+- `linux-external-merge-fileops-1145-extoverlap-3-20261107-v1.tar`, 27,064,320 bytes,
+  `4792d9527a95699d61767e0cb8c5ab411777813318f5a454dbcba8ba91d5b5c5` (GitHub digest verified).
+
+- `linux-bounded-merge-fileops-1145-extoverlap-1-20261107-v1.tar`, 34,652,160 bytes,
+  `8cdb4f5841179377aada48fa561d47319ca44d0e7c94249f33d60e73976b2296` (GitHub digest verified).
+
+- `linux-bounded-merge-fileops-1145-extoverlap-2-20261107-v1.tar`, 41,932,800 bytes,
+  `0fe45890277372276182a3741b8ff61ff19ce778e81b69cc1b0f049095715b31` (GitHub digest verified).
+
+The thirty 1.15.0 sessions, 120-vault combined recheck, full 34-case native
+gate, mixed validation, independent qualification/evidence capture and actual
+24-hour random gate remain required. No release clock or owner trial has
+started.
