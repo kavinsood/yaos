@@ -1,0 +1,74 @@
+{
+  "schema": 1,
+  "name": "20261106-save-read-9",
+  "iteration": "9",
+  "date": "20261106",
+  "buildSha256": "b30fac8864f9bf1eb80f64628f25fdc595310235523759dab80439ba680433b9",
+  "drawingProof": "save-read-drawing-proof-20261106-v1",
+  "reloadProof": "save-read-reload-proof-20261106-v1",
+  "phases": {
+    "native-gate": {
+      "dir": "save-read-native-gate-20261106-v1",
+      "labels": {
+        "open": "sqno9"
+      }
+    },
+    "tab-close": {
+      "dir": "save-read-tab-close-20261106-v1",
+      "labels": {
+        "prefix": "sqt9"
+      }
+    },
+    "safety": {
+      "dir": "save-read-safety-20261106-v1",
+      "labels": {
+        "prefix": "sqs9"
+      }
+    },
+    "offline": {
+      "dir": "save-read-offline-20261106-v1",
+      "labels": {
+        "prefix": "sqo9"
+      }
+    },
+    "key-survival": {
+      "dir": "save-read-key-survival-20261106-v1",
+      "labels": {
+        "prefix": "sqk9"
+      }
+    },
+    "plugin-and-triple": {
+      "dir": "save-read-plugin-and-triple-20261106-v1",
+      "labels": {
+        "triple": "sqtr9",
+        "matrix": "sqpm9"
+      }
+    },
+    "full-prefilters": {
+      "dir": "save-read-full-prefilters-20261106-v1"
+    },
+    "switch-matrix": {
+      "dir": "save-read-switch-matrix-20261106-v1",
+      "labels": {
+        "prefix": "sqsm9"
+      }
+    },
+    "edit-matrix": {
+      "dir": "save-read-edit-matrix-20261106-v1",
+      "labels": {
+        "prefix": "sqem9"
+      }
+    },
+    "fileops-matrix": {
+      "dir": "save-read-fileops-matrix-20261106-v1",
+      "labels": {
+        "prefix": "sqfm9"
+      }
+    }
+  },
+  "nativeLoadingProof": "save-read-native-loadgap-proof-20261106-v1",
+  "awakeClockProof": "save-read-awake-clock-validation-20261106-v1",
+  "nativeLoadingPrefix": "lgguard-sq9",
+  "initialSaveProof": "save-read-initial-proof-20261106-v1",
+  "saveReadProof": "save-read-concurrent-proof-20261106-v1"
+}

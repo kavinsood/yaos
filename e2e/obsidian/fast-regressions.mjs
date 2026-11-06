@@ -1,6 +1,6 @@
 // Permanent native regression gate for reproduced drawing, lifecycle and native outside-reload failures.
 // npm run test:obsidian-regressions -- --build DIR --relay URL --out DIR
-//   --negative-drawing DIR --negative-conversion DIR --negative-reload DIR --negative-first-save DIR --negative-quit DIR --negative-worker DIR --negative-uncommitted DIR --negative-worker-quit DIR --negative-external DIR --negative-plugin DIR --negative-key DIR [--versions 1.14.5,1.15.0]
+//   --negative-drawing DIR --negative-conversion DIR --negative-reload DIR --negative-first-save DIR --negative-save-read DIR --negative-quit DIR --negative-worker DIR --negative-uncommitted DIR --negative-worker-quit DIR --negative-external DIR --negative-plugin DIR --negative-key DIR [--versions 1.14.5,1.15.0]
 // Negative directories must be real failing captures accepted by each validator. Re-prove controls when the bench changes.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -20,7 +20,8 @@ const cases = [
  { name: "drawing", drawing: "qa drawing.excalidraw.md", negative: arg("--negative-drawing"), validator: "check-drawing.mjs" },
  { name: "drawing-conversion", drawing: "qa drawing.md", convert: true, negative: arg("--negative-conversion"), validator: "check-drawing.mjs" },
  { name: "dirty-reload", replay: "delete-restore-dirty-reload-continue.json", devices: 3, vaultSeed: "2", negative: arg("--negative-reload"), validator: "check-dirty-reload.mjs", candidateFirst: true },
- { name: "first-save", editing: true, negative: arg("--negative-first-save"), validator: "check-initial-save.mjs" },
+ { name: "first-save", editing: "first-save", negative: arg("--negative-first-save"), validator: "check-initial-save.mjs" },
+ { name: "save-read", editing: "concurrent", negative: arg("--negative-save-read"), validator: "check-save-read.mjs" },
  { name: "first-session", replay: "first-session-crash.json", negative: arg("--negative-key"), validator: "check-first-session.mjs", candidateFirst: true },
  { name: "plugin", replay: "plugin-dirty.json", negative: arg("--negative-plugin"), validator: "check-plugin-cycle.mjs", candidateFirst: true },
  { name: "external", replay: "external-contract.json", negative: arg("--negative-external"), validator: "check-external.mjs", candidateFirst: true },
@@ -49,7 +50,7 @@ for (const version of versions) for (const test of cases) {
  try {
   if(test.editing){
    run("edit-matrix.mjs", ["--label", name, "--build", build, "--relay", relay, "--out", dir,
-    "--asar", version, "--port", port, "--scenarios", "first-save", "--seeds", "6", "--stress", "2"], join(dir,"gate.log"),env);
+    "--asar", version, "--port", port, "--scenarios", test.editing, "--seeds", test.editing==="first-save"?"6":"2", "--stress", test.editing==="first-save"?"2":"0"], join(dir,"gate.log"),env);
   }else if(test.drawing){
    run("exp-excalidraw.mjs", ["--label", name, "--build", build, "--relay", relay, "--out", dir,
     "--asar", version, "--drawing-name", test.drawing, "--concurrent", ...(test.convert?["--convert"]:[])], join(dir,"gate.log"),env);
@@ -58,7 +59,7 @@ for (const version of versions) for (const test of cases) {
     "--asar", version, "--port", port, "--profile", "disrupt", "--seed", "91", "--vault-seed", test.vaultSeed ?? "1", "--devices", String(test.devices ?? 2),
     "--replay", new URL(`./replays/${test.replay}`, import.meta.url).pathname], join(dir, "gate.log"), env);
   }
-  const validationArgs = test.editing ? [dir, test.negative, "--build", build, "--cases", "6"] : test.drawing || test.candidateFirst ? [dir, test.negative] : test.quitAfterFault ? [dir, test.mode, test.negative] : [test.negative, dir, test.mode];
+  const validationArgs = test.editing ? [dir, test.negative, "--build", build, "--cases", test.editing==="first-save"?"6":"2"] : test.drawing || test.candidateFirst ? [dir, test.negative] : test.quitAfterFault ? [dir, test.mode, test.negative] : [test.negative, dir, test.mode];
   const proof = JSON.parse(run(test.validator, validationArgs, join(dir, "validation.log"), env));
   rows.push({ version, case: test.name, proof, status: "passed" });
   for(const key of ["a","b","c"].slice(0,test.devices??2))await down(`${name}-${key}`);
