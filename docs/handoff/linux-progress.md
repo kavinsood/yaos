@@ -3619,3 +3619,25 @@ models and the b30fac88 installed bundle. Full per-case backup verified:
 `8bcf43c752a54308e96208a0b9cc2cd97e0795a640f6125c5daf1a0d4f3fe52e`.
 The fresh matrix continues with edit seed one; one of sixty sessions is
 complete. The old failed run is retained as the permanent negative control.
+
+
+## 2026-11-06 22:26 IST — complete edit family passed after native editor-focus repair
+
+All three edit seeds on 1.14.5 completed thirty groups each with zero
+violations. All six stopped fifty-file vaults match their independent models
+and the exact candidate. The fresh campaign has completed three of sixty
+sessions/ninety groups; mixed seed three is running. Across these edit seeds,
+57 native editor focus actions avoided 6 actual centre-point links.
+
+- `linux-editor-focus-fileops-1145-edit-3-20261106-v1.tar`, 24,842,240 bytes,
+  `8bcf43c752a54308e96208a0b9cc2cd97e0795a640f6125c5daf1a0d4f3fe52e` (GitHub digest verified).
+
+- `linux-editor-focus-fileops-1145-edit-1-20261106-v1.tar`, 25,016,320 bytes,
+  `dc4343f35561fa06e340573d03a78b2e39fca88455ac5f0f6f7ee9d2eb490e9e` (GitHub digest verified).
+
+- `linux-editor-focus-fileops-1145-edit-2-20261106-v1.tar`, 23,961,600 bytes,
+  `6e53e0109dffe5463be417609022755824f311e5494e262c771263b379a910cd` (GitHub digest verified).
+
+All remaining profiles/version coverage, the complete thirty-two-case
+native gate, mixed validation, qualification and actual 24-hour gate remain
+required. No release clock or owner trial has started.
