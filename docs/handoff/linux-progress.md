@@ -3739,3 +3739,26 @@ Full private per-case backups have verified GitHub digests:
 All remaining profiles/version coverage, full thirty-two-case native gate,
 validation, qualification and actual 24-hour gate remain required.
 No release clock or owner trial has started.
+
+
+## 2026-11-06 23:33 IST — complete disruption family passed
+
+All three disruption seeds on 1.14.5 passed thirty groups each with zero
+violations. They exercised 23 reloads, 26 restarts, nine actual kill-9 crashes
+and two complete plugin disable/enable cycles. All six stopped vaults match
+their independent models and exact candidate bytes. The fresh matrix stands
+at twenty-one of sixty sessions/630 groups; network seed three is running.
+Full private per-case backups have verified GitHub digests:
+
+- `linux-editor-focus-fileops-1145-disrupt-3-20261106-v1.tar`, 32,266,240 bytes,
+  `fde579d9aa545540ba68c948211c880710921fb91061b317c0bf83cae306bbe5`.
+
+- `linux-editor-focus-fileops-1145-disrupt-1-20261106-v1.tar`, 33,003,520 bytes,
+  `57d03febbebb1522d938b1e880723b54b966d47b0456ff31dd260d1a0960677a`.
+
+- `linux-editor-focus-fileops-1145-disrupt-2-20261106-v1.tar`, 31,805,440 bytes,
+  `386af94ef2743aa6d800e71fc5e11dda668fc7886fba1b351fe878eae065251a`.
+
+The remaining network/external profiles and 1.15.0 matrix, full thirty-two-
+case native gate, validation, qualification and actual 24-hour gate remain
+required. No release clock or owner trial has started.
