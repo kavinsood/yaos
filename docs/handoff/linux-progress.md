@@ -3140,3 +3140,30 @@ focus switches, all clean. The final external-edit, offline, offline-closed
 and multiple-view seeds remain before full stopped-model checks and
 archives. The file-operation matrix, complete-suite qualification and
 actual 24-hour gate still follow. No release clock or owner trial started.
+
+
+## 2026-11-06 18:26 IST — complete 96-case edit matrix passed and archived
+
+The full prescribed editing matrix passed on b30fac88: 48 cases on each
+Obsidian version, all thirteen scenarios, sixteen big-note seeds and six
+pause/folder seeds per version. The combined total is 21,119 typed
+characters and 4,588 native window-focus switches with zero oracle
+violations. The 1.15.0 cases contributed 10,574 characters and 2,320 focus
+switches. All four stopped profiles match all fifty independent final
+model files and contain the exact candidate bytes.
+
+The 1.15.0 version's full evidence, profiles, vaults, device configs, XDG,
+recovery key, build and operations are in
+`linux-save-read-edit-1150-20261106-v1.tar`, 108,410,880 bytes,
+verified private GitHub digest
+`cb3cd43cbacfa8f65cf79c0da32cbd8c4068ce35d5dc65f240829aa8bc46fe46`.
+Both per-version backups are complete and their watcher exited successfully.
+
+The whole editing phase with all four profiles is also preserved in
+`linux-save-read-edit-matrix-20261106-v1.tar`, 214,364,160 bytes,
+verified digest
+`2a5c0d85c58e8c98b6705891db16f15f3c8aee400d43eca56d6dcb6336163442`.
+The main serial service is now running `sqfm9-1145-mixed-1`, the first of
+sixty file-operation sessions (both versions, ten profiles, three seeds,
+thirty groups each). Complete-suite qualification and the genuine 24-hour
+random gate still follow. No release clock or owner trial has started.
