@@ -132,6 +132,18 @@ export class Dev {
 	}
 	/** The centre of an explorer row, scrolled into view and hit-tested (a row under another element is not clickable). */
 	async rowPoint(path) {
+		const visible = () => this.ev(`(() => {
+			const el = app.workspace.getLeavesOfType('file-explorer')[0]?.view.containerEl;
+			const b = el?.getBoundingClientRect();
+			return !!b && b.width > 0 && b.height > 0;
+		})()`);
+		// Search can own the sidebar after closing a note. Its hidden explorer
+		// still has fileItems, but scrolling those rows cannot make them clickable.
+		if (!(await visible())) {
+			await this.front();
+			await this.o.click('.workspace-tab-header[aria-label="Files"]');
+			await waitFor(visible, { what: "native Files tab exposes the explorer" });
+		}
 		for (let i = 0; i < 6; i++) {
 			await this.expandAll();
 			await this.reveal(path);

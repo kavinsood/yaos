@@ -13,12 +13,14 @@ The installed versioned binaries are under `~/yaos-bench/apps/<version>/obsidian
 `Page.bringToFront` uses native window-manager focus; do not enable CDP focus
 emulation. Inputs go through raw CDP mouse/key events. The oracle reads Node fs.
 
-## Quit and worker regressions
+## Permanent real-app regressions
 
-The permanent combined command runs twenty cases across both public versions against the recorded
+The permanent combined command runs twenty-eight cases across both public versions against the recorded
 failure families: concurrent compressed drawing saves, existing-note conversion followed by concurrent drawing saves,
 first-session process death, plugin unload/reload, native outside reloads, rapid native quit/relaunch, a worker error after a durable
-prefix, a worker error before that prefix's frame commits, and native quit/relaunch after either worker-failure window. Each validator
+prefix, a worker error before that prefix's frame commits, and native quit/relaunch after either worker-failure window.
+It also covers dirty reload checkpoints, initial-save history, dirty reads after a queued native save,
+and explorer rows hidden by the Search pane. Each validator
 requires actual risky-window hits and an accepted failing control capture.
 A successful experiment without those hits fails the gate.
 
@@ -30,6 +32,10 @@ npm run test:obsidian-regressions -- \
   --out ~/yaos-bench/results/REGRESSION-RUN \
   --negative-drawing ~/yaos-bench/results/native-prerequisites-20261105/drawing-offline-1145 \
   --negative-conversion ~/yaos-bench/results/drawing-conversion-negative-20261105-v2/1145 \
+  --negative-reload ~/yaos-bench/results/reload-lineage-negative-20261105-v1/minimal3 \
+  --negative-first-save ~/yaos-bench/results/initial-save-negative-20261106-v7 \
+  --negative-save-read ~/yaos-bench/results/initial-save-concurrent-proof-20261106-v2 \
+  --negative-explorer-panel ~/yaos-bench/results/save-read-fileops-matrix-20261106-v1/sqfm9-1145-mixed-2 \
   --negative-quit ~/yaos-bench/results/rapid-quit-20261105/native-old-current \
   --negative-worker ~/yaos-bench/results/worker-ready-20261105/negative-durable \
   --negative-uncommitted ~/yaos-bench/results/worker-ready-20261105/negative-uncommitted \
@@ -45,6 +51,12 @@ zero-delay typing, 700 ms, 2 s and 5 s startup gaps. Re-prove the old-build
 controls when changing the bench, oracle, input method or relevant traces.
 Do not infer that a newly added runner or replay has passed: the progress record
 names the product revision and the actual completed experiments.
+
+The explorer regression is a driver correction. Native clicks select Search
+before opening, renaming and moving files on both devices. It requires four
+observed hidden-explorer windows, exact stopped models, and the preserved
+old-driver failure. The driver selects the visible Files tab before locating
+rows; pointer hit tests and every data-integrity check remain in place.
 
 ## Additional plugin matrix
 

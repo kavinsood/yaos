@@ -3195,3 +3195,61 @@ verified digest
 All four incremental edit/file-operation backup scripts were also checked
 byte for byte against the uploaded archive. The main session continues on
 mixed seed two. No release clock or owner trial has started.
+
+
+## 2026-11-06 18:52 IST — hidden explorer driver failure reproduced and repaired
+
+The second mixed file-operation session stopped after sixteen completed
+groups with a harness error opening
+`skill's tool/critic (benchmark)/über reading result.md`. Search owned the
+sidebar. The Files pane and target row still existed but both had zero-size
+bounds, so the old row locator could never hit the row. The queue stopped;
+the failed session is not counted as a pass. Both frozen vaults matched
+all 51 independent model files exactly, and both disk-diff artifacts were
+empty. No data divergence was found in this failure.
+
+Before any resume, all twelve processes, full profiles/vaults/configs/XDG,
+recovery key, exact build and evidence were backed up as
+`linux-save-read-fileops-explorer-failure-20261106-v1.tar`, 31,385,600 bytes,
+verified private GitHub digest
+`37285b2398890315c6a1b5309ab5448228c3429e13665ada764ff848bb8589db`.
+Only B's six processes were then resumed for inspection. The old locator
+failed again. A native Files-tab click exposed the target; actual pointer
+press/release/click all landed on that exact path, its editor matched the
+model and both vaults still matched all 51 files. The corrected locator
+was then exercised from Search again, with the same exact pointer/model
+checks passing. Both trees were frozen again and the probe state was
+backed up before scoped SIGKILL without resume:
+`linux-save-read-fileops-explorer-probe-20261106-v1.tar`, 32,092,160 bytes,
+verified digest
+`fde6288c5321bc50bcf367ddb87f5313fb514554ea5a9974a33ae770b568773f`.
+The failed phase/status and original pristine archive remain intact.
+
+`Dev.rowPoint` now selects the visible Files tab with native input when
+the explorer pane is hidden, before the existing scroll/hit tests. No
+integrity rule, model or pointer-target check was relaxed. A permanent
+six-group replay closes tabs, selects Search, opens and types on both
+devices, then renames and moves through the hidden explorer. Both desktop
+versions passed: eight observed hidden-pane windows, 24 native actions,
+zero violations and four stopped fifty-file models exact. Its validator
+accepts the preserved old failure/source snapshot and rejects incomplete
+window coverage and self-as-negative input. Lint and all nineteen existing
+oracle tests passed.
+
+The full development evidence, four profiles/vaults/configs/XDG, two keys,
+exact build, final harness snapshot and new persistent queues are in
+`linux-explorer-panel-proof-20261106-v1.tar`, 49,827,840 bytes,
+verified digest
+`b77b6c77f719085ede25e2e984a7936d93918019a42bf18b5b1fb63ac64f3ae1`.
+This development proof is explicitly not release qualification.
+
+The permanent gate now requires 28 cases and independently revalidates the
+new explorer proof, including four additional stopped-device checks.
+Campaign `20261106-explorer-panel-v10.json` retains the exact b30fac88
+product bundle and the already completed product prefilters, targeted
+proofs, 264-case switch and 96-case edit evidence. It requires a fresh
+expanded native gate and a completely fresh sixty-session file-operation
+matrix; it does not reuse the failed matrix or drop any seeds. New serial
+native/file-operation/qualification/24-hour and intermediate backup queues
+are prepared for startup after this commit. No release clock or owner
+trial has started.

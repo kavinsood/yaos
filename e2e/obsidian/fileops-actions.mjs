@@ -311,6 +311,16 @@ async function external(w, d, a) {
 }
 
 const view = {
+	async searchpane(w, d) {
+		await d.front();
+		await d.o.click('.workspace-tab-header[aria-label="Search"]');
+		await waitFor(() => d.ev(`(() => {
+			const rect = type => app.workspace.getLeavesOfType(type)[0]?.view.containerEl.getBoundingClientRect();
+			const search = rect('search'), files = rect('file-explorer');
+			return !!search && search.width > 0 && search.height > 0 && !!files && files.width === 0 && files.height === 0;
+		})()`), { what: "native Search tab hides the explorer" });
+		w.cover("explorer.hiddenBySearch");
+	},
 	async newtab(w, d) { await d.front(); await d.o.palette("New tab"); },
 	async closetab(w, d) { await d.front(); await d.o.press("w", d.o.MOD); },
 	async nexttab(w, d) { await d.front(); await d.o.palette("Go to next tab"); },

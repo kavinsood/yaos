@@ -1,6 +1,6 @@
 // Permanent native regression gate for reproduced drawing, lifecycle and native outside-reload failures.
 // npm run test:obsidian-regressions -- --build DIR --relay URL --out DIR
-//   --negative-drawing DIR --negative-conversion DIR --negative-reload DIR --negative-first-save DIR --negative-save-read DIR --negative-quit DIR --negative-worker DIR --negative-uncommitted DIR --negative-worker-quit DIR --negative-external DIR --negative-plugin DIR --negative-key DIR [--versions 1.14.5,1.15.0]
+//   --negative-drawing DIR --negative-conversion DIR --negative-reload DIR --negative-first-save DIR --negative-save-read DIR --negative-explorer-panel DIR --negative-quit DIR --negative-worker DIR --negative-uncommitted DIR --negative-worker-quit DIR --negative-external DIR --negative-plugin DIR --negative-key DIR [--versions 1.14.5,1.15.0]
 // Negative directories must be real failing captures accepted by each validator. Re-prove controls when the bench changes.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -22,6 +22,7 @@ const cases = [
  { name: "dirty-reload", replay: "delete-restore-dirty-reload-continue.json", devices: 3, vaultSeed: "2", negative: arg("--negative-reload"), validator: "check-dirty-reload.mjs", candidateFirst: true },
  { name: "first-save", editing: "first-save", negative: arg("--negative-first-save"), validator: "check-initial-save.mjs" },
  { name: "save-read", editing: "concurrent", negative: arg("--negative-save-read"), validator: "check-save-read.mjs" },
+ { name: "explorer-panel", replay: "explorer-hidden-panel.json", negative: arg("--negative-explorer-panel"), validator: "check-explorer-panel.mjs", candidateFirst: true, stopBeforeValidation: true },
  { name: "first-session", replay: "first-session-crash.json", negative: arg("--negative-key"), validator: "check-first-session.mjs", candidateFirst: true },
  { name: "plugin", replay: "plugin-dirty.json", negative: arg("--negative-plugin"), validator: "check-plugin-cycle.mjs", candidateFirst: true },
  { name: "external", replay: "external-contract.json", negative: arg("--negative-external"), validator: "check-external.mjs", candidateFirst: true },
@@ -60,9 +61,10 @@ for (const version of versions) for (const test of cases) {
     "--replay", new URL(`./replays/${test.replay}`, import.meta.url).pathname], join(dir, "gate.log"), env);
   }
   const validationArgs = test.editing ? [dir, test.negative, "--build", build, "--cases", test.editing==="first-save"?"6":"2"] : test.drawing || test.candidateFirst ? [dir, test.negative] : test.quitAfterFault ? [dir, test.mode, test.negative] : [test.negative, dir, test.mode];
+  if(test.stopBeforeValidation)for(const key of ['a','b'])await down(`${name}-${key}`);
   const proof = JSON.parse(run(test.validator, validationArgs, join(dir, "validation.log"), env));
   rows.push({ version, case: test.name, proof, status: "passed" });
-  for(const key of ["a","b","c"].slice(0,test.devices??2))await down(`${name}-${key}`);
+  if(!test.stopBeforeValidation)for(const key of ["a","b","c"].slice(0,test.devices??2))await down(`${name}-${key}`);
   if(test.name==="dirty-reload")run(test.validator,validationArgs,join(dir,"post-stop-validation.log"),env);
  } catch (e) {
   rows.push({ version, case: test.name, status: "failed", error: String(e?.message ?? e) });

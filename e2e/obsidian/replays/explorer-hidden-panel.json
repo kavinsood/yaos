@@ -1,0 +1,8 @@
+[
+  {"op":"closed-tab-explorer-a","steps":[[{"dev":"a","op":"closetab"}],[{"dev":"a","op":"searchpane"}],[{"dev":"a","op":"open","path":"merge note.md","via":"explorer"}]]},
+  {"op":"type-a","steps":[[{"dev":"a","op":"type","path":"merge note.md","text":" qa sidebar A"}]]},
+  {"op":"closed-tab-explorer-b","steps":[[{"dev":"b","op":"closetab"}],[{"dev":"b","op":"searchpane"}],[{"dev":"b","op":"open","path":"façade/episode relay.md","via":"explorer"}]]},
+  {"op":"type-b","steps":[[{"dev":"b","op":"type","path":"façade/episode relay.md","text":" qa sidebar B"}]]},
+  {"op":"hidden-explorer-rename","steps":[[{"dev":"a","op":"searchpane"}],[{"dev":"a","op":"rename","path":"merge note.md","newName":"qa sidebar renamed","via":"explorer"}]]},
+  {"op":"hidden-explorer-move","steps":[[{"dev":"b","op":"searchpane"}],[{"dev":"b","op":"move","path":"façade/episode relay.md","to":"replica (skill)","via":"menu"}]]}
+]
