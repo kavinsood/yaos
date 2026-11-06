@@ -3607,3 +3607,15 @@ backup watcher are active. The matrix and backup watcher run the edit family
 first, with seed order 3/1/2, so the full previously failing sequence is
 exercised immediately. All ten profiles × three seeds × both versions ×
 thirty groups are still required. Prior failed campaigns remain unchanged.
+
+## 2026-11-06 22:19 IST — full previously failing edit seed passed
+
+Fresh `sqfm12-1145-edit-3` completed all thirty groups, with zero violations
+and no harness error. Its 27 native editor focus actions avoided six actual
+links under the former centre-click point, including the old group-eleven
+failure. Both stopped fifty-file vaults exactly match their independent
+models and the b30fac88 installed bundle. Full per-case backup verified:
+`linux-editor-focus-fileops-1145-edit-3-20261106-v1.tar`, 24,842,240 bytes,
+`8bcf43c752a54308e96208a0b9cc2cd97e0795a640f6125c5daf1a0d4f3fe52e`.
+The fresh matrix continues with edit seed one; one of sixty sessions is
+complete. The old failed run is retained as the permanent negative control.
