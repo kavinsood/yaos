@@ -52,7 +52,8 @@ async function loaded(w, d, path, what) {
 	}
 }
 
-async function focusEditor(d) {
+async function focusEditor(w, d) {
+	await focusRoot(w, d);
 	if ((await d.recent())?.mode === "preview") {
 		await d.o.press("e", d.o.MOD);
 		await waitFor(async () => (await d.recent())?.mode === "source", { what: "editing mode before typing" });
@@ -72,7 +73,7 @@ async function onPath(d, path) {
 async function typeText(w, d, a) {
 	await d.front();
 	await onPath(d, a.path);
-	await focusEditor(d);
+	await focusEditor(w, d);
 	if (a.awaitBound) await waitFor(() => d.ev(`(() => {
 		const r = app.plugins.plugins.yaos?.controller?.runtime;
 		if (!r?.engine.isReady) return false;
@@ -227,7 +228,7 @@ async function del(w, d, a) {
 async function undoRedo(w, d, a) {
 	await d.front();
 	const l = await onPath(d, a.path);
-	await focusEditor(d);
+	await focusEditor(w, d);
 	const before = (await d.recent()).text;
 	await d.o.press("z", d.o.MOD | (a.redo ? MOD_SHIFT : 0));
 	await sleep(300);
@@ -246,7 +247,7 @@ async function pasteText(w, d, a) {
 	await onPath(d, a.path);
 	const text = blob(a.seed, a.size);
 	await d.ev(`navigator.clipboard.writeText(${JSON.stringify(text)})`); // setup: the clipboard holds what a person copied
-	await focusEditor(d);
+	await focusEditor(w, d);
 	await d.o.press("End", d.o.MOD);
 	const before = (await d.recent()).text.length;
 	await d.o.c.send("Input.dispatchKeyEvent", { type: "rawKeyDown", key: "v", code: "KeyV", windowsVirtualKeyCode: 86, modifiers: d.o.MOD, commands: ["paste"] });
@@ -258,7 +259,7 @@ async function pasteText(w, d, a) {
 async function replaceAll(w, d, a) {
 	await d.front();
 	await onPath(d, a.path);
-	await focusEditor(d);
+	await focusEditor(w, d);
 	await d.o.press("a", d.o.MOD);
 	const text = a.clear ? "" : blob(a.seed, a.size);
 	if (a.clear) await d.o.press("Backspace"); else await d.o.insertText(text);
@@ -310,7 +311,44 @@ async function external(w, d, a) {
 	else throw new HarnessError(`external: ${a.kind}`);
 }
 
+/** Select the intended root pane with a native click on non-interactive space. */
+async function focusRoot(w, d) {
+	await d.front();
+	const target = await d.ev(`(() => {
+		const leaf = app.workspace.getMostRecentLeaf();
+		if (!leaf || app.workspace.isInSidebar(leaf)) return null;
+		if (app.workspace.activeLeaf === leaf) return { id: leaf.id, already: true };
+		const info = { id: leaf.id, type: leaf.view.getViewType(), mode: leaf.view.getMode?.(), fromSidebar: !!app.workspace.activeLeaf && app.workspace.isInSidebar(app.workspace.activeLeaf) };
+		if (info.type === 'markdown' && info.mode === 'source') return { ...info, command: 'Focus on last note' };
+		const el = leaf.view.contentEl ?? leaf.view.containerEl, b = el.getBoundingClientRect();
+		const safe = '.view-content,.cm-scroller,.cm-editor,.cm-sizer,.markdown-preview-view,.markdown-reading-view,.markdown-source-view,.markdown-preview-sizer,.empty-state,.empty-state-container';
+		for (const x of [b.left + 4, b.right - 4, b.left + b.width / 2]) for (const y of [b.top + 4, b.bottom - 4, b.top + b.height / 2]) {
+			const top = document.elementFromPoint(x, y);
+			if (top && el.contains(top) && top.matches(safe) && !top.closest('a,button,input,textarea,select,[role="button"],.clickable-icon')) {
+				return { ...info, x, y };
+			}
+		}
+		return null;
+	})()`);
+	if (!target) throw new HarnessError("no non-interactive root-pane point to focus");
+	if (target.already) return target;
+	if (target.command) await d.o.palette(target.command);
+	else await d.o.clickAt(target.x, target.y);
+	await waitFor(() => d.ev(`app.workspace.activeLeaf?.id === ${JSON.stringify(target.id)} && !app.workspace.isInSidebar(app.workspace.activeLeaf)`), { what: "native input selects the intended root pane" });
+	w.cover(target.command ? "view.nativeRootCommandFocus" : "view.nativeRootPointerFocus");
+	if (target.fromSidebar) w.cover("view.rootFocusFromSidebar");
+	if (target.type === "empty") w.cover("view.emptyRootFocus");
+	if (target.mode === "preview") w.cover("view.previewRootFocus");
+	return target;
+}
+
 const view = {
+	async filespane(w, d) {
+		await d.front();
+		await d.o.click('.workspace-tab-header[aria-label="Files"]');
+		await waitFor(() => d.ev(`app.workspace.activeLeaf?.view.getViewType() === 'file-explorer' && app.workspace.isInSidebar(app.workspace.activeLeaf)`), { what: "native Files tab owns the sidebar context" });
+		w.cover("view.filesSidebarActive");
+	},
 	async searchpane(w, d) {
 		await d.front();
 		await d.o.click('.workspace-tab-header[aria-label="Search"]');
@@ -321,13 +359,30 @@ const view = {
 		})()`), { what: "native Search tab hides the explorer" });
 		w.cover("explorer.hiddenBySearch");
 	},
-	async newtab(w, d) { await d.front(); await d.o.palette("New tab"); },
-	async closetab(w, d) { await d.front(); await d.o.press("w", d.o.MOD); },
-	async nexttab(w, d) { await d.front(); await d.o.palette("Go to next tab"); },
-	async split(w, d) { await d.front(); await d.o.palette("Split right"); },
-	async back(w, d) { await d.front(); await d.o.palette("Navigate back"); },
-	async forward(w, d) { await d.front(); await d.o.palette("Navigate forward"); },
-	async togglemode(w, d) { await d.front(); await d.o.press("e", d.o.MOD); },
+	async newtab(w, d) { await focusRoot(w, d); await d.o.palette("New tab"); },
+	async closetab(w, d) { await focusRoot(w, d); await d.o.press("w", d.o.MOD); },
+	async nexttab(w, d) { await focusRoot(w, d); await d.o.palette("Go to next tab"); },
+	async split(w, d) {
+		await d.front();
+		if ((await d.recent())?.mode === "preview") w.cover("split.previewContext");
+		if (await d.ev(`!!app.workspace.activeLeaf && app.workspace.isInSidebar(app.workspace.activeLeaf)`)) {
+			if (!(await d.ev(`app.commands.commands['workspace:split-vertical'].checkCallback(true)`))) w.cover("split.sidebarDisabled");
+		}
+		if ((await focusRoot(w, d)).fromSidebar) w.cover("split.nativeNoteFocus");
+		const leaves = (await d.leaves()).length;
+		await d.o.palette("Split right");
+		await waitFor(async () => (await d.leaves()).length === leaves + 1, { what: "native Split right creates one root leaf" });
+		w.cover("split.nativeRootLeaf");
+	},
+	async back(w, d) { await focusRoot(w, d); await d.o.palette("Navigate back"); },
+	async forward(w, d) { await focusRoot(w, d); await d.o.palette("Navigate forward"); },
+	async togglemode(w, d) {
+		await focusRoot(w, d);
+		const before = await d.recent();
+		await d.o.press("e", d.o.MOD);
+		await waitFor(async () => { const after = await d.recent(); return after?.path === before?.path && after?.mode !== before?.mode; }, { what: "native command actually changes the note mode" });
+		w.cover("view.modeChanged");
+	},
 };
 
 async function reconnectReady(d) {

@@ -15,12 +15,12 @@ emulation. Inputs go through raw CDP mouse/key events. The oracle reads Node fs.
 
 ## Permanent real-app regressions
 
-The permanent combined command runs twenty-eight cases across both public versions against the recorded
+The permanent combined command runs thirty cases across both public versions against the recorded
 failure families: concurrent compressed drawing saves, existing-note conversion followed by concurrent drawing saves,
 first-session process death, plugin unload/reload, native outside reloads, rapid native quit/relaunch, a worker error after a durable
 prefix, a worker error before that prefix's frame commits, and native quit/relaunch after either worker-failure window.
 It also covers dirty reload checkpoints, initial-save history, dirty reads after a queued native save,
-and explorer rows hidden by the Search pane. Each validator
+explorer rows hidden by the Search pane, and root-pane commands after sidebar actions. Each validator
 requires actual risky-window hits and an accepted failing control capture.
 A successful experiment without those hits fails the gate.
 
@@ -36,6 +36,7 @@ npm run test:obsidian-regressions -- \
   --negative-first-save ~/yaos-bench/results/initial-save-negative-20261106-v7 \
   --negative-save-read ~/yaos-bench/results/initial-save-concurrent-proof-20261106-v2 \
   --negative-explorer-panel ~/yaos-bench/results/save-read-fileops-matrix-20261106-v1/sqfm9-1145-mixed-2 \
+  --negative-root-command ~/yaos-bench/results/explorer-panel-fileops-matrix-20261106-v1/sqfm10-1145-rename-3 \
   --negative-quit ~/yaos-bench/results/rapid-quit-20261105/native-old-current \
   --negative-worker ~/yaos-bench/results/worker-ready-20261105/negative-durable \
   --negative-uncommitted ~/yaos-bench/results/worker-ready-20261105/negative-uncommitted \
@@ -57,6 +58,12 @@ before opening, renaming and moving files on both devices. It requires four
 observed hidden-explorer windows, exact stopped models, and the preserved
 old-driver failure. The driver selects the visible Files tab before locating
 rows; pointer hit tests and every data-integrity check remain in place.
+
+The root-command replay requires actual disabled split commands in a sidebar,
+successful splits on both devices, a reading-mode window, and two empty-root
+focus windows. Root tab/history/mode actions first select the intended central
+pane through native input. Mode changes must actually occur before they count.
+The validator rejects a replay that merely sends an ignored shortcut.
 
 ## Additional plugin matrix
 

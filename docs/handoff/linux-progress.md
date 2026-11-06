@@ -3376,3 +3376,86 @@ The dedicated rename profile is now running. The fresh matrix is at three
 of sixty sessions and ninety completed groups, all clean; it retains all
 ten profiles/three seeds on both versions. Qualification and actual 24-hour
 random sessions still follow. No release clock or owner trial has started.
+
+
+## 2026-11-06 21:12 IST — root-pane command context repaired and proven
+
+The third dedicated rename seed stopped after two groups because the
+palette had no enabled “Split right” command. The active leaf was Files in
+the sidebar; the most recent root note was still open. Obsidian's actual
+command check rejects a sidebar leaf. Both frozen vaults matched all fifty
+model files. The five earlier complete sessions remain passing/backed up;
+the failed matrix is retained as failed, not accepted as complete.
+
+Before any resume, the complete twelve-process state was privately archived.
+A native “Focus on last note” command enabled Split right; the split created
+one extra root leaf, and all loaded editors and both filesystems matched
+the model. The first probe initially sampled the new leaf before its native
+async text load finished; its source/error note is preserved, and the final
+probe waited for loaded editors. The complete post-probe state was archived
+before scoped SIGKILL without resume. These verified archives are:
+
+- `linux-explorer-panel-rename-failure-20261106-v1.tar`, 39,495,680 bytes,
+  `d0040397f134f8c7cc60203784effc673f2c45e1d84a7015467fdfe2bf8b8b0d`.
+
+- `linux-explorer-panel-root-command-probe-20261106-v1.tar`, 39,936,000 bytes,
+  `2ccd965a200aa6cb00ad4b6569bf8ae63cc4d6889283975a8a13be0796b627ae`.
+
+The initial development replay completed six groups/eleven actions with zero
+file violations, but its proof was rejected: its mode shortcut had not
+actually entered reading mode while the sidebar held focus. Both stopped
+fifty-file models matched. This rejected run is preserved as:
+`linux-root-command-reading-coverage-rejection-20261106-v1.tar`, 23,029,760 bytes,
+`d2955d17733791448de7b91d2de5ab0d83ee732baaff2f1c376cadf4aa84b6e7`.
+
+Root tab/history/mode commands and editing focus now select the intended
+central pane through native input: the native last-note command for a source
+editor, or a hit-tested non-interactive point for reading/empty panes. The
+selected root leaf ID is verified before the command. A mode action must
+actually change mode. This also prevents next-tab commands from cycling the
+sidebar instead of the root notes. The oracle/model rules are unchanged.
+
+A later fresh run timed out with B holding two stale wiki-link updates and
+both sockets offline. This was my operational error: the new experiment
+reused proxy processes owned by the older experiment unit, and I stopped
+that older unit. Its exit at 20:45:08 IST followed the last successful sync
+at 20:45:03 IST. Both engines remained running, close code was 1006, and no
+proxy processes were left. Dedicated per-port user services restored the
+connections; both devices then matched all fifty files with zero conflicts,
+without manual file edits. The timed-out run remains failed. Its pristine
+and complete recovered states were separately verified before any kill:
+
+- `linux-root-command-rename-convergence-failure-20261106-v2.tar`, 28,139,520 bytes,
+  `0aa7157e0aadff0ad910d30717cf4a7d70156070453fbaa8511f8cd6523478b7`.
+
+- `linux-root-command-proxy-recovery-20261106-v2.tar`, 29,061,120 bytes,
+  `e113aa19c56c27d053c7c4bf82e67f1ae90c8568152376e7ceb1cda850814910`.
+
+Proxy ports 9440/9450/9460/9470/9480/9490 now have independently owned
+`yaos-bench-proxy-PORT` services. `ensure-bench-proxies-20261106.py` verifies
+listener/PID/command/cgroup ownership; clearing stale network flags requires
+zero active bench apps. The proxy PIDs survived stopping the failed runner
+and the subsequent successful runner's exit. New queues require this check.
+
+The final eight-group regression passed on both versions: sixteen groups,
+36 native actions, four actual sidebar-disabled split windows, two actual
+reading-mode windows, four empty-root focus windows, four native root splits,
+zero violations and four exact stopped fifty-file models. Its validator also
+rejected missing reading exposure and self-as-negative input. Lint and all
+nineteen oracle tests passed. Full development evidence/profiles/vaults/
+configs/XDG, two recovery keys, exact build, final harness snapshot and new
+persistent queues/proxy manager are preserved in:
+`linux-root-command-proof-20261106-v3.tar`, 50,237,440 bytes,
+verified GitHub digest
+`31ac1fff5a2c3645785b2110ac7e26d536edc4af965c100d30018e40bde1df4e`.
+
+The permanent gate now requires thirty cases and four additional independent
+stopped-device checks for root-command focus. Campaign
+`20261106-root-command-v11.json` retains the unchanged b30fac88 product and
+its completed product prefilters/targeted proofs/264-case switch/96-case edit
+evidence. The next persistent queue first runs a completely fresh sixty-
+session file-operation matrix, then the complete thirty-case native gate,
+open-peer and two-/three-device mixed validation, then independent complete-
+suite qualification and actual 24-hour random sessions. This exercises the
+full action profiles before final regression qualification. All old failed
+runs remain failed. No release clock or owner trial has started.
