@@ -2962,3 +2962,21 @@ six-seed dirty-switch families on 1.15.0 are now running, each with forty
 rounds per seed. The full editing/file-operation matrices, qualification
 and actual 24-hour random gate still follow. No release clock or owner
 trial has started.
+
+
+## 2026-11-06 16:12 IST — 1.15.0 small-note dirty switches passed
+
+All six small-note dirty-switch seeds on 1.15.0 passed on b30fac88: 240
+rounds, 48 actual native load-gap windows, zero premature opens and zero
+oracle violations. Both stopped profiles match all fifty independent final
+model files and the exact candidate bytes. Full evidence, profiles, vaults,
+configs, XDG and recovery key are in
+`linux-save-read-switch-1150-dirty-20261106-v1.tar`, 38,563,840 bytes,
+verified private GitHub digest
+`61099601b5b813c5f6d9b06cf73d7310434c570d52d726ade5c2f93c2b267902`.
+
+The full matrix is at 258 of 264 clean cases and 4,523 measured gap
+windows. The final six large-hub dirty-switch seeds are now running. The
+96-case edit matrix and sixty file-operation sessions still follow before
+complete-suite qualification and the actual 24-hour random gate. No
+release clock or owner trial has started.
