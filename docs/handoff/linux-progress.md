@@ -2203,3 +2203,18 @@ SHA256 `35438a97ea59de75cc86d335e257dfad8cdbffc7a34c4b755aa63bc6e42a64ea`.
 The 1.15.0 2M-hub family is running; its first row passed with 24 native load
 gap hits. The complete suite and actual 24-hour gate remain incomplete; no
 owner trial has started.
+
+
+## 2026-11-06 07:00 IST — 1.15.0 large-note family complete
+
+All forty 1.15.0 switching rows with the 2M-character hub passed: 1,034
+measured load gaps, zero premature opens and zero oracle problems. Both
+stopped vaults match all fifty independently modeled files and the exact
+candidate bundle. Suspend count remains 1 and the bench inhibitor is held.
+
+Full cold state and evidence are privately backed up as
+`linux-switch-v7-1150-h2m-20261106.tar`, 72,386,560 bytes, verified GitHub
+SHA256 `98cc2c4092c05be2f787b211e39e18f025c085d9801b3d17245acecb8dbfd00b`.
+The 1.15.0 stress family is running next. The first eight completed families
+total 212 passing rows and 4,864 native load-gap hits. The complete broad
+suite and actual 24-hour gate remain incomplete; no owner trial has started.
