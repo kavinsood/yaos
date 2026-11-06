@@ -4370,3 +4370,36 @@ on both versions, followed by forty-group two- and three-device mixed
 validation. Full native phase archiving, independent complete-suite
 qualification and its verified evidence backup, then 24 actual random-session
 hours remain required. No release clock or owner trial has started.
+
+
+## 2026-11-07 04:36 IST — complete-suite qualification passed; actual 24-hour stage entered
+
+All native/open-peer/mixed checks passed. The two- and three-device mixed
+validation completed eighty groups with zero violations and five exact
+stopped-vault checks, independently verified full case backups and cleanup.
+Its 559,085 ms of actual random activity is validation only and receives
+no release-clock credit.
+
+Independent `qualify-suite.mjs` passed all 386 referenced proof checks.
+The certificate records 264 switch cases, 96 edit cases, sixty file-operation
+sessions with all 120 stopped vaults rechecked, 34 permanent cases, twelve
+reload cases, six drawing cases, 72 tab closes, twelve key-survival cases,
+twelve plugin-compatibility cases, 148 base stopped-device checks and the
+additional loading/save/focus/merge checks. Product source is unchanged
+5176d4dc, exact bundle b30fac88.
+
+The full qualification evidence archive `linux-bounded-merge-qualification-20261107-v2.tar`,
+3,123,200 bytes, SHA-256 `dce7e30474916b382227906b45e93087d5b7195cb4216b595def1cb365c28f38`,
+is uploaded privately with its GitHub digest verified. It includes the
+certificate and all 391 unique referenced proof/build files. Certificate
+SHA-256 is `7bad87904cc155be3b6c7357a2133105af265617e33b5263fdb4c65588ceaf69`.
+
+The actual release runner started at 2026-11-06T23:05:58.379Z, label
+`bounded-merge-release-v14v2`, immutable harness tree
+`e72c1a41a83d49e071e321a34366b965cce75ddd`. The first two-device owner-plugin
+session is running; credited random time is initially zero during setup.
+Only completed actual monotonic random-action time counts toward the
+86,400,000 ms requirement. All 28 configurations and the required native
+fault/overlap exposure thresholds still must complete without any violation.
+The whole native phase archive is being verified independently.
+The 24-hour gate has not passed, and the owner week has not started.
