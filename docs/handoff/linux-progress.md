@@ -2168,3 +2168,23 @@ Full cold state and evidence are privately backed up as
 SHA256 `a44dc1a8a536f9b18af0a164e19bd4d55ed5922ff7eec55e8a43f0ad2858a546`.
 The 2M-hub dirty-switch family has started. V7 totals 126 passing matrix rows
 and 3,001 native load-gap hits. No 24-hour clock or owner trial has started.
+
+
+## 2026-11-06 06:09 IST — complete 1.14.5 native matrix; 1.15.0 started
+
+The last 1.14.5 family, dirty switching with a 2M-character hub, passed all
+six seeds and 240 rounds: 211 measured native load gaps, zero premature opens
+and zero problems. Both stopped vaults match all fifty final independently
+modeled files and the exact candidate bundle. Suspend count remains 1.
+Full cold state and evidence are privately backed up as
+`linux-switch-v7-1145-dirty-h2m-20261106.tar`, 38,983,680 bytes, verified GitHub
+SHA256 `f4741064ce984aa3d0e7743c0475bd2b513bc4a441e9b9c5e2b10953c6761146`.
+
+This completes all six 1.14.5 families: 132 passing rows, 480 dirty-input
+rounds, 3,212 measured load gaps and zero premature opens/oracle problems.
+All twelve stopped family-device vaults were independently checked against
+their final models, with full state privately backed up and digests verified.
+The 1.15.0 small-note family is running (first two rows passed). This completes
+half of the native-switch rows, not half of the entire release gate. Editing,
+file operations and the actual 24-hour gate remain incomplete; no owner trial
+has started.
