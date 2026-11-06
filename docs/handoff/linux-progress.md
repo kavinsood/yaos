@@ -2839,3 +2839,27 @@ The third vault-shape family is running. At the latest check, 106 of the 264
 switch cases were clean, with 1,813 actual gap windows and zero premature
 opens. The matrix and later phases remain required; no release clock or
 owner trial started.
+
+
+## 2026-11-06 14:37 IST — third vault shape and dirty switches passed
+
+The twenty third-vault-shape switch cases on 1.14.5 passed with 364 actual
+load-gap windows, zero premature opens and zero oracle violations. Both
+stopped profiles match all fifty independent final model files and contain
+b30fac88. Full evidence, profiles, vaults, configs, XDG and recovery key are
+in `linux-save-read-switch-1145-hub3-20261106-v1.tar`, 39,116,800 bytes,
+verified private GitHub digest
+`33242f58ab9b7f30f164e6abe8018ed25f2fa9fc187ac263890b6ed908ca25c7`.
+
+All six small-note dirty-switch seeds also passed: forty rounds each, 227
+actual load-gap windows, zero premature opens and zero violations. Both
+stopped fifty-file models match. Archive:
+`linux-save-read-switch-1145-dirty-20261106-v1.tar`, 32,583,680 bytes,
+verified digest
+`8ab524854aa43061c965c3c624b9c1e83915c2146ecdae09afdeee6f629c4f43`.
+
+That completes 126 of 264 switch cases with 2,292 measured load-gap windows
+and no violations. The large-hub dirty-switch family is running next, then
+the complete 1.15.0 switch matrix. The full edit/file-operation matrices,
+independent complete-suite qualification and genuine 24-hour random gate
+remain required. No release clock or owner trial has started.
