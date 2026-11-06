@@ -433,9 +433,21 @@ const SCENARIOS = {
 		const x = NOTE ?? pick(plain);
 		await A.open(x); await B.open(x);
 		await startTyping(A, x, "end"); await startTyping(B, x, "start");
-		const bt = typeFor(B, x, "start", { ms: 5000, chars: 2 });
-		await typeFor(A, x, "end", { ms: 5000, chars: 6 });
-		await bt;
+		const bTag = `Zq${++session}w `, aTag = `Zq${++session}w `;
+		act({ dev: B.name, a: "type-start", path: x, where: "start", tag: bTag.trim() });
+		act({ dev: A.name, a: "type-start", path: x, where: "end", tag: aTag.trim() });
+		const key = async (d, where, ch) => { await d.typeChar(x, where, ch); notes.typedChars++; };
+		const begin = now();
+		await key(B, "start", bTag[0]);
+		await key(A, "end", aTag[0]); // native blur saves B's first character
+		await key(B, "start", bTag[1]); // continue before another blur can repair the missing initial mark
+		act({ a: "first-save-continued", path: x, elapsedMs: now() - begin });
+		// Keep B in front while its dirty text settles, so no second focus-save hides the first-save race.
+		await until(() => devs.every(d => d.diskNotes().get(x) === finalText(x)), 5000, 50);
+		let aChars = 1;
+		if (!failed) for (const ch of aTag.slice(1) + "a") { await key(A, "end", ch); aChars++; await sleep(100); }
+		act({ dev: A.name, a: "type-end", path: x, chars: aChars });
+		act({ dev: B.name, a: "type-end", path: x, chars: 2 });
 	},
 	// 5b. B types in the editor; A's note is closed and a program edits its file (a whole line at its top, at once)
 	"concurrent-ext": async () => {

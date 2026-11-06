@@ -45,7 +45,7 @@ assert.ok(campaign?.initialSaveProof,'explicit native initial-save integrity pro
  assert.equal(q.cases,12);assert.equal(q.postStopDeviceChecks,4);assert.ok(q.riskyWindows>=12);assert.equal(q.violations,0);uninterrupted(q.awakeBaseline,q.awakeEnd);
  assert.deepEqual(Object.keys(q.modules).sort(),['first-save-trace.mjs','first-save-trace.test.mjs','check-initial-save.mjs','exp-edit.mjs','edit-matrix.mjs'].sort());
  for(const [file,sha]of Object.entries(q.modules))assert.equal(sha,hash('e2e/obsidian/'+file),'initial-save proof uses a different native harness');
- const unit=join(dir,'oracle-unit.log');assert.equal(hash(unit),q.unitLogSha256);assert.equal(q.traceTestsPassed,2);assert.match(readFileSync(unit,'utf8'),/ℹ pass 2\b/);assert.match(readFileSync(unit,'utf8'),/ℹ fail 0\b/);proofs.push({path:unit,sha256:hash(unit)});
+ const unit=join(dir,'oracle-unit.log');assert.equal(hash(unit),q.unitLogSha256);assert.equal(q.traceTestsPassed,3);assert.match(readFileSync(unit,'utf8'),/ℹ pass 3\b/);assert.match(readFileSync(unit,'utf8'),/ℹ fail 0\b/);proofs.push({path:unit,sha256:hash(unit)});
  assert.ok(resolve(q.negative).startsWith(ROOT+'/results/'));assert.notEqual(q.negativeBuildSha256,buildHash);
  assert.deepEqual(q.versions.map(v=>v.version).sort(),[...versions].sort());
  for(const version of versions){
