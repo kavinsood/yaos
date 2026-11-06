@@ -2585,3 +2585,23 @@ Confirmation is `run/save-read-full-prefilters-backup-confirmation.json`.
 This phase has no app profiles; the native proofs' full profiles are in their
 separately verified archives. Suspend count remained 1. The complete native
 suite and actual 24-hour release gate remain pending; no owner trial started.
+
+## 2026-11-06 11:20 IST — twelve fresh native reload proofs passed
+
+`results/save-read-reload-proof-20261106-v1` passed all twelve real-app
+reload cases on the exact b30fac88 bundle: each pinned version, two and three
+devices, three repetitions each. Every case completed its native-reload
+checkpoint and retained the full input. All thirty stopped-device checks
+passed, with zero violations. This also exercises native reload handling
+with the queued-save adapter correction; it does not substitute for the
+remaining full native suite.
+
+The phase's evidence and all thirty scoped stopped profiles/vaults/configs,
+XDG directories and recovery keys are backed up in
+`linux-save-read-reload-proof-20261106-v1.tar`, 390,615,040 bytes, verified
+private GitHub digest
+`d361f3e626dc4d51b3a6fe7c90dcb4f3ff4229995bd1ec109112e26b1ed15357`.
+The watcher confirmation is `run/save-read-reload-proof-backup-confirmation.json`.
+It has now actually completed both prefilter and native-profile backups.
+The pipeline has advanced to six fresh drawing/conversion cases, starting
+with native conversion on 1.14.5. No release clock or owner trial has started.
