@@ -2550,3 +2550,19 @@ Its first campaign-phase upload is still pending phase completion; startup
 alone is not proof that the upload loop has fired. The heartbeat's session
 paths now include the fresh mixed validation, awake validation and release
 soak. No release clock or owner week has begun.
+
+## 2026-11-06 10:12 IST — full engine sweep passed
+
+The new bundle's full engine prefilter passed all 62 units in 1665.5 seconds,
+including the 1000-seed measured replay and stale-epoch checks. The final
+prefilter is now the full 745 encrypted runs in nine matrices, over one
+worker. No prefilter failure has been reported. The native pipeline is still
+waiting for that complete result; no random release clock has started.
+
+The backup watcher now bounds failures to three attempts and exposes its
+status in the concise monitor, rather than retrying a permanent failure
+forever. Its transient unit was recreated after this waiting-only change.
+Updated persistent scripts, monitor and watch config are backed up in
+`linux-save-read-campaign-ops-20261106-v2.tar`, 1,095,680 bytes, verified private
+GitHub digest
+`dd164eee5c6678f9826458cc85479941a5af4e59120c59f9f2d5f3e16b03a720`.
