@@ -2137,3 +2137,18 @@ Full cold state and evidence are privately backed up as
 SHA256 `df4ef67b0c32d7e8afa6c55052e42c91077132c00e45ec348f867711a5a0ffec`.
 The second vault-seed family is running. No 24-hour clock or owner trial has
 started.
+
+
+## 2026-11-06 05:40 IST — second vault seed complete; dirty switching started
+
+The 1.14.5 hub3 family (vault seed 3) passed all twenty rows with 371 measured
+native load gaps, zero premature opens and zero problems. Both stopped vaults
+match all fifty independent modeled files and the exact candidate bundle.
+Suspend count remains 1. Full cold state is privately backed up as
+`linux-switch-v7-1145-hub3-20261106.tar`, 38,174,720 bytes, verified GitHub
+SHA256 `fa183cd5daf577ba101a1eb97f44016024b3f12e4b5c47fb71624641bc8064be`.
+
+The first four families total 120 passing rows and 2,774 measured gaps. The
+next two families type before immediate switches/closes (six seeds × forty
+rounds each, ordinary and 2M hub). Obsidian 1.15.0 follows in the same queue.
+The complete broad suite, actual 24-hour gate and owner week remain pending.
