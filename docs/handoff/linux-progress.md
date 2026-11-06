@@ -4264,3 +4264,20 @@ gate. Whole-phase matrix archiving is running independently. Open-peer
 operations, mixed validation, complete-suite qualification and evidence
 backup, and the actual 24-hour random-session gate remain required.
 The release clock and owner trial have not started.
+
+
+## 2026-11-07 03:20 IST — complete matrix phase backup verified; native gate continues
+
+The full matrix archive `linux-bounded-merge-fileops-matrix-20261107-v1.tar` is 985,190,400 bytes,
+SHA-256 `72b15b07a675421b96ba400bac88ed6de6473caf840a46cdbe2a28d73b978df1`. Its private GitHub stored
+digest is verified. It physically includes all sixty-four fresh profiles,
+full evidence and aggregate checks, plus references to the independently
+verified full archives containing the fifty-six retained profiles. All sixty
+individual case backups are also independently verified.
+
+The permanent native gate has twelve passes so far on 1.14.5: drawing,
+drawing conversion, dirty reload, first save, concurrent save-read, hidden
+Files panel, sidebar root commands, editor focus, external merge,
+first-session persistence, plugin lifecycle and external-edit recovery.
+The remaining cases and later qualification/actual 24-hour run are still
+pending. No release clock or owner trial has started.
