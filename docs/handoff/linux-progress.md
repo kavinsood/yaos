@@ -3786,7 +3786,7 @@ The remaining external-edit profiles and 1.15.0 matrix, full thirty-two-case
 native gate, validation, qualification and actual 24-hour gate remain
 required. No release clock or owner trial has started.
 
-## 2026-11-07 00:00 IST — guarded final handover queued
+## 2026-11-06 23:58 IST — guarded final handover queued
 
 The independent `yaos-editor-focus-final-handover-v1` service waits for the
 entire pipeline and all three phase backup confirmations. It cannot create
@@ -3812,3 +3812,26 @@ proxy ownership tools are preserved in verified private asset
 Future full phase archives also include the finalizer and its waiting queue.
 The file-operation matrix continues independently; external seed two is
 running after 26 clean sessions/780 groups.
+
+
+## 2026-11-07 00:01 IST — complete external-edit family passed
+
+All three external-edit seeds on 1.14.5 passed thirty groups each with zero
+violations, including outside appends/prepends and non-overlapping outside
+edits while an editor is dirty. All six stopped vaults match their independent
+models and exact candidate bytes. The fresh matrix stands at twenty-seven
+of sixty sessions/810 groups; explicit external-overlap seed three is running.
+Full private per-case backups have verified GitHub digests:
+
+- `linux-editor-focus-fileops-1145-external-3-20261106-v1.tar`, 22,210,560 bytes,
+  `eda9a110d06bfec05e5cef77ab67020d4e00a64fa905f29177abe5622e7df974`.
+
+- `linux-editor-focus-fileops-1145-external-1-20261106-v1.tar`, 21,401,600 bytes,
+  `c066cb1c3ea22f4455a1306b37bf6cceecf63f463662fb4a7a22d266414338f0`.
+
+- `linux-editor-focus-fileops-1145-external-2-20261106-v1.tar`, 20,623,360 bytes,
+  `5602cdef6802421344ea7f12bf862a228653023f92cbfcf2a38f754f0265c59b`.
+
+The overlap profile and complete 1.15.0 matrix, full thirty-two-case native
+gate, validation, qualification and actual 24-hour gate remain required.
+No release clock or owner trial has started.
