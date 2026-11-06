@@ -34,7 +34,7 @@ const input=json(join(bad,'actions.json')),originals=resolve(value(input.args,'-
 const base=readFileSync(join(originals,copyWrite.path),'utf8'),at=copy.indexOf(base);assert.ok(at>=0&&copy.length>base.length,'the false copy must be a typed prefix/suffix of the original');
 for(const name of namesOf(bad)){
  const expected=json(join(bad,'expected-files.json')).find(row=>row.path===copyWrite.path);assert.ok(expected);
- assert.equal(hash(join(bad,'disk',name,copyWrite.path)),expected.sha256,'the canonical concurrent result must match the independent model');
+ assert.equal(hash(join(device(name).vault,copyWrite.path)),expected.sha256,'the canonical concurrent result must match the independent model');
 }
 const rows=json(join(candidate,'summary.json'));assert.equal(rows.length,count);assert.deepEqual(rows.map(r=>r.seed),Array.from({length:count},(_,i)=>i+1));
 let nativeWrites=0,dirtyWrites=0,typedCharacters=0;
