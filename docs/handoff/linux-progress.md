@@ -3595,3 +3595,15 @@ file-operation matrix, then the full native gate/open-peer/mixed validation,
 independent suite qualification and actual 24-hour gate. Unchanged product
 prefilters, targeted product proofs, 264 switch cases and 96 edit cases remain
 retained on the exact candidate. No release clock or owner trial has started.
+
+The full accepted development proof, all four profiles/vaults/configs/XDG,
+two private recovery keys, exact build, source snapshots and persistent
+queues/archivers/proxy manager are backed up in
+`linux-editor-focus-proof-20261106-v1.tar`, 47,718,400 bytes, verified digest
+`07c7cf3752870cc2ffbb3c312bcd4b81e0c09b4463da66b78add02f054ff223e`.
+Repair/regression commit `f98f72a1` is pushed. The new
+`yaos-editor-focus-full-native-pipeline-v1`, phase backup watcher and case
+backup watcher are active. The matrix and backup watcher run the edit family
+first, with seed order 3/1/2, so the full previously failing sequence is
+exercised immediately. All ten profiles × three seeds × both versions ×
+thirty groups are still required. Prior failed campaigns remain unchanged.
