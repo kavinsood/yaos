@@ -3903,3 +3903,27 @@ backup watcher and guarded final-handover service are active. The remaining
 seeds and all thirty 1.15.0 sessions. The complete manifest still requires
 60 sessions/1,800 groups, plus all subsequent gates. Old failed campaigns and
 their blocked handover services are not resumed or overwritten.
+
+
+## 2026-11-07 00:30 IST — full overlap seed three passed; qualification evidence capture queued
+
+Fresh `sqfm13-1145-extoverlap-3` passed all thirty groups with zero violations,
+including the previously rejected clean-prefix window. Both stopped vaults
+match their independent final models and exact candidate. Full backup verified:
+`linux-external-merge-fileops-1145-extoverlap-3-20261107-v1.tar`, 27,064,320 bytes,
+`4792d9527a95699d61767e0cb8c5ab411777813318f5a454dbcba8ba91d5b5c5`.
+
+The full manifest now has 28 completed sessions/840 groups: 27 retained and
+one fresh; overlap seed one is running. The remaining 32 fresh cases and
+all subsequent release gates remain required. No 24-hour clock has started.
+
+Before the release clock starts, the queue now archives the complete suite
+certificate and every evidence file it hashes, verifies every stored member
+and GitHub digest, and records that proof. Final handover rechecks that
+qualification archive as well as all sixty case backups, all soak cases,
+all phase archives, actual 24-hour time and the complete configuration set.
+Both the qualification archiver and finalizer reject the current incomplete
+gate. Persistent queues/verifiers/backup/finalization tools and the complete
+27-case retained precheck are preserved in verified private asset
+`linux-external-merge-queues-20261107-v1.tar`, 1,361,920 bytes,
+`a2ba4cd6b8f4e6ee45ce06e2ea43d8a9fadb694e603ff3c0bd70daba79806163`.
