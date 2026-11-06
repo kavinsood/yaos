@@ -3459,3 +3459,34 @@ open-peer and two-/three-device mixed validation, then independent complete-
 suite qualification and actual 24-hour random sessions. This exercises the
 full action profiles before final regression qualification. All old failed
 runs remain failed. No release clock or owner trial has started.
+
+
+## 2026-11-06 21:26 IST — committed root-focus matrix underway, mixed family clean
+
+Root-pane repair/regression commit `f13c706c` is pushed. The exact product
+source/bundle check remains identical to 5176d4dc/b30fac88. The new
+`yaos-root-command-full-native-pipeline-v1`, phase backup watcher and
+per-session backup watcher are active; independent proxy services are
+healthy. This queue runs the full file-operation matrix before final native
+regression qualification.
+
+All three fresh mixed seeds on 1.14.5 passed thirty groups each, with zero
+oracle violations. They exercised eleven actual sidebar-to-root focus
+restorations, four confirmed mode changes and one empty-root focus. All six
+stopped vaults match their independent models (48/51/46 files by seed) and
+contain the exact candidate bytes. Full per-session backups are verified:
+
+- `linux-root-command-fileops-1145-mixed-1-20261106-v1.tar`, 26,234,880 bytes,
+  `b7231e86e03b43229902d10c9b72df0f052e448a2a84b189ab8166dcd22b86da`.
+
+- `linux-root-command-fileops-1145-mixed-2-20261106-v1.tar`, 28,119,040 bytes,
+  `bdee953f88cef1dc13fc95efbc468f4e81490985b44afb1a4ab3eb8898299c12`.
+
+- `linux-root-command-fileops-1145-mixed-3-20261106-v1.tar`, 23,746,560 bytes,
+  `ce7cd6b803f97e472ec5e782a53bc05a6966242357aefbef10083684c4c5e20b`.
+
+The first dedicated rename session is running. This fresh campaign has
+completed three of sixty sessions/ninety groups; the remaining profiles and
+both versions retain their full counts. The full thirty-case native gate,
+open-peer/mixed validation, complete-suite qualification and actual 24-hour
+gate still follow. No release clock or owner trial has started.
