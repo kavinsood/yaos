@@ -3253,3 +3253,28 @@ matrix; it does not reuse the failed matrix or drop any seeds. New serial
 native/file-operation/qualification/24-hour and intermediate backup queues
 are prepared for startup after this commit. No release clock or owner
 trial has started.
+
+
+## 2026-11-06 19:08 IST — expanded permanent gate running after committed driver repair
+
+Repair/regression commit `4c30a85d` is pushed. The immutable candidate's
+source check still reports identical product source 5176d4dc and exact
+bundle b30fac88. `yaos-explorer-panel-full-native-pipeline-v1`,
+`yaos-explorer-panel-backup-watch-v1` and
+`yaos-explorer-panel-fileops-case-backups-v1` are active. Their scripts and
+archivers are preserved in the verified development-proof archive above.
+
+The first eight permanent cases on 1.14.5 have passed: drawing, drawing
+conversion, three-device dirty reload, initial save, queued save, hidden
+explorer, first-session process death and plugin lifecycle. The initial-save
+case exercised six required windows over seven attempts/56 typed characters.
+The queued-save case passed both full one-minute seeds with 1,091 characters
+and 887 actual native writes, all marked; it observed no dirty native reads
+on 1.14.5, as before. The committed hidden-explorer replay exercised all four
+required hidden-pane windows and both stopped models matched.
+
+The remaining permanent cases and 1.15.0 version, open-peer operations and
+fresh two-/three-device mixed validation precede the completely fresh
+sixty-session file-operation matrix. Full qualification and actual 24-hour
+random sessions remain queued afterward. The old failed matrix is retained
+as failed; no release clock or owner trial has started.
