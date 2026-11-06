@@ -2352,3 +2352,41 @@ empty, pre-push and unrelated-view marks. The complete native gate now
 requires 24 cases instead of 22; broad editing defaults retain all 48 cases
 per version. No old-bundle result qualifies the new candidate. No 24-hour
 clock or owner trial has started.
+
+
+## 2026-11-06 08:08 IST — minimized first-save fix proven on both versions
+
+The corrected v3 mutation control failed seed eleven after seven typed
+characters. Its twelve processes stayed frozen under the corrected wrapper
+until the full archive was verified. Only then were those exact processes
+killed without resuming. The copy is exactly the first native saved character
+plus the original note; its trace contains the initial-version pending-save
+window. Verified private full frozen backup:
+`linux-initial-save-negative-frozen-20261106-v3.tar`, 32,409,600 bytes,
+SHA256 `6a33ecefaef7b11cc4ac8c6d1b64826d2027574cf11a9c4ee19f88892a0a5ede`.
+
+Candidate `initial-save-history-v1` (8b9b03c5…39f2e06f) passed six minimized
+seeds on each public version: twelve cases, twelve actual first-push /
+initial-version pending-save windows, 96 typed characters, zero violations.
+All four stopped vaults match all fifty final independently modeled files.
+Suspend count stayed 1. Full profiles, vaults, XDG, device configs, exact two
+recovery keys, candidate and evidence are privately backed up as
+`linux-initial-save-candidate-proof-20261106-v1.tar`, 48,496,640 bytes,
+verified GitHub SHA256
+`0b7ea9e17c4eb3d9384705593dffd84f5171f4c6f88a2c6eee142a5714d8b50a`.
+
+The standalone native validator accepted the valid proof and rejected four
+altered captures: removed native save-window evidence, a missing seed, a wrong
+final file hash, and the candidate bundle masquerading as its own mutation
+control. Logs and confirmation are in
+`results/initial-save-validator-guards-20261106`.
+The immutable candidate and focused investigation/bootstrap scripts are also
+privately backed up as `linux-initial-save-candidate-bootstrap-20261106.tar`,
+1,136,640 bytes, verified GitHub SHA256
+`12c718e2a6ddb783ed100c07cf48a979aa1da32cc52936e70b9e31f95408f8d2`.
+
+A separate fresh run now repeats the original sixty-second concurrent-edit
+scenario at seeds 1 and 2 on both versions, with the same strict oracle and
+native focus minimum. It runs as `yaos-initial-save-concurrent-proof-v1`.
+The minimized regression is green; the longer proof and fresh full
+same-bundle suite remain pending. No 24-hour clock or owner trial has started.
