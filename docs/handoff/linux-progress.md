@@ -2887,3 +2887,21 @@ The same 132-case matrix is now running on 1.15.0. The 96-case editing
 matrix, sixty file-operation sessions, complete-suite qualification and
 24 actual random-session hours still follow. The release clock and owner
 week have not started.
+
+
+## 2026-11-06 15:12 IST — first full 1.15.0 switch family passed
+
+All forty small-note switch cases on 1.15.0 passed on b30fac88, with 649
+actual native load-gap windows, zero premature opens and zero oracle
+violations. Both stopped profiles match all fifty independent model files
+and the exact candidate bytes. Full evidence, profiles, vaults, configs,
+XDG and recovery key are in
+`linux-save-read-switch-1150-small-20261106-v1.tar`, 62,504,960 bytes,
+verified private GitHub digest
+`1bf70ed44b989877ef461cbe4817a38c1cadce5c1e0ca7e2231e1c9f64fd2f54`.
+
+Together with the complete 1.14.5 matrix, this completes 172 of 264 switch
+cases, with 3,147 measured gap windows and no violations. The 1.15.0
+large-hub family is running. All remaining matrices and complete-suite
+qualification still precede the actual 24-hour gate; no release clock or
+owner trial has started.
