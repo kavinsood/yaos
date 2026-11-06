@@ -4228,3 +4228,39 @@ Full private backups have verified GitHub digests:
 Three overlap sessions and the combined 120-vault recheck, full native gate,
 validation, qualification/evidence archive and actual 24-hour gate remain
 required. No release clock or owner trial has started.
+
+
+## 2026-11-07 02:59 IST — complete sixty-session file-operation matrix passed
+
+All sixty selected sessions (thirty per Obsidian version) passed 1,800 groups
+with zero violations. The combined verifier independently rechecked all
+120 stopped vaults against the complete expected file sets and raw-byte
+hashes, exact installed candidate, and verified private archive witnesses.
+The explicit campaign selects twenty-eight unchanged retained sessions plus
+thirty-two fresh sessions; failed historical runs remain failed. No suspend
+occurred between the retained baseline and final aggregate check.
+
+Aggregate: `bounded-merge-fileops-matrix-20261107-v1/`
+`all-cases-confirmation.json`, SHA-256
+`1b808a9fa6e356f25dad2df16a49fb0e4e4ada471ff8f3b5915d0ffaf19eab4c`.
+
+The final 1.15.0 overlap family passed all ninety groups, exercising 68 actual
+overlap windows and exact outside-text conflict copies, six clean-prefix
+merges and three bounded whole-editor outcomes. All six stopped vaults match
+the independent model (71/72/75 files per device at seeds three/one/two).
+Its full private backups have verified GitHub digests:
+
+- `linux-bounded-merge-fileops-1150-extoverlap-3-20261107-v1.tar`, 29,972,480 bytes,
+  `a5c1f47ca174b4db77430dd99fe16ada2711cf08627e57d1d3099aa3a80950f0`.
+
+- `linux-bounded-merge-fileops-1150-extoverlap-1-20261107-v1.tar`, 37,601,280 bytes,
+  `1e903e6f383f1edd2b85d60cf0d5ed87a7988fce40017d1480ab4befd057b5af`.
+
+- `linux-bounded-merge-fileops-1150-extoverlap-2-20261107-v1.tar`, 44,810,240 bytes,
+  `ce7746b41895c9a15d5906430e994af1756bf63926036b910337ec3c1bd71a8b`.
+
+The detached pipeline has moved directly to the full thirty-four-case native
+gate. Whole-phase matrix archiving is running independently. Open-peer
+operations, mixed validation, complete-suite qualification and evidence
+backup, and the actual 24-hour random-session gate remain required.
+The release clock and owner trial have not started.
