@@ -59,9 +59,28 @@ async function focusEditor(w, d) {
 		await waitFor(async () => (await d.recent())?.mode === "source", { what: "editing mode before typing" });
 		d.editModeSwitches = (d.editModeSwitches ?? 0) + 1;
 	}
-	const p = await d.ev(`(() => { const v = app.workspace.getMostRecentLeaf()?.view; const s = v?.contentEl?.querySelector?.(".cm-scroller"); if (!s) return null; const b = s.getBoundingClientRect(); return { x: b.left + Math.min(b.width / 2, 300), y: b.top + b.height / 2 }; })()`);
-	if (!p) throw new HarnessError("no editor to focus (reading mode?)");
-	await d.o.clickAt(p.x, p.y);
+	const before = await d.recent();
+	const centerLink = await editorCenterLink(d);
+	// Live Preview follows an ordinary click on a rendered wikilink. An arbitrary
+	// scroller centre is therefore a navigation action, not an editor focus action.
+	await d.o.palette("Focus on last note");
+	await waitFor(() => d.ev(`(() => {
+		const l = app.workspace.getMostRecentLeaf(), v = l?.view;
+		return l?.id === ${JSON.stringify(before.id)} && v?.file?.path === ${JSON.stringify(before.path)}
+			&& v?.getMode?.() === 'source' && v.contentEl.querySelector('.cm-content')?.contains(document.activeElement);
+	})()`), { what: "native command focuses the intended editor" });
+	w.cover("editor.nativeFocus");
+	if (centerLink) w.cover("editor.avoidedCenterLink");
+}
+
+async function editorCenterLink(d) {
+	return d.ev(`(() => {
+		const s = app.workspace.getMostRecentLeaf()?.view.contentEl?.querySelector('.cm-scroller');
+		if (!s) return null;
+		const b = s.getBoundingClientRect(), x = b.left + Math.min(b.width / 2, 300), y = b.top + b.height / 2;
+		const e = document.elementFromPoint(x, y)?.closest('a,.internal-link,.cm-hmd-internal-link');
+		return e ? { x, y, html: e.outerHTML } : null;
+	})()`);
 }
 
 async function onPath(d, path) {
@@ -343,6 +362,21 @@ async function focusRoot(w, d) {
 }
 
 const view = {
+	async editorend(w, d, a) {
+		await d.front();
+		await onPath(d, a.path);
+		await focusEditor(w, d);
+		await d.o.press("End", d.o.MOD);
+		await waitFor(() => d.ev(`(() => {
+			const e = app.workspace.getMostRecentLeaf()?.view.editor, c = e?.getCursor();
+			return !!e && c.line === e.lastLine() && c.ch === e.getLine(c.line).length;
+		})()`), { what: "native End reaches the end of the intended editor" });
+		await d.ev("new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))");
+		const centerLink = await editorCenterLink(d);
+		appendFileSync(join(w.out, "editor-end-windows.ndjson"), `${JSON.stringify({ device: d.name, path: a.path, centerLink, currentPath: (await d.recent())?.path })}\n`);
+		w.cover("editor.nativeEnd");
+		if (centerLink) w.cover("editor.centerLinkWindow");
+	},
 	async filespane(w, d) {
 		await d.front();
 		await d.o.click('.workspace-tab-header[aria-label="Files"]');

@@ -1,6 +1,6 @@
 // Permanent native regression gate for reproduced drawing, lifecycle and native outside-reload failures.
 // npm run test:obsidian-regressions -- --build DIR --relay URL --out DIR
-//   --negative-drawing DIR --negative-conversion DIR --negative-reload DIR --negative-first-save DIR --negative-save-read DIR --negative-explorer-panel DIR --negative-root-command DIR --negative-quit DIR --negative-worker DIR --negative-uncommitted DIR --negative-worker-quit DIR --negative-external DIR --negative-plugin DIR --negative-key DIR [--versions 1.14.5,1.15.0]
+//   --negative-drawing DIR --negative-conversion DIR --negative-reload DIR --negative-first-save DIR --negative-save-read DIR --negative-explorer-panel DIR --negative-root-command DIR --negative-editor-focus DIR --negative-quit DIR --negative-worker DIR --negative-uncommitted DIR --negative-worker-quit DIR --negative-external DIR --negative-plugin DIR --negative-key DIR [--versions 1.14.5,1.15.0]
 // Negative directories must be real failing captures accepted by each validator. Re-prove controls when the bench changes.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -24,6 +24,7 @@ const cases = [
  { name: "save-read", editing: "concurrent", negative: arg("--negative-save-read"), validator: "check-save-read.mjs" },
  { name: "explorer-panel", replay: "explorer-hidden-panel.json", negative: arg("--negative-explorer-panel"), validator: "check-explorer-panel.mjs", candidateFirst: true, stopBeforeValidation: true },
  { name: "root-command", replay: "sidebar-root-command.json", negative: arg("--negative-root-command"), validator: "check-root-command.mjs", candidateFirst: true, stopBeforeValidation: true },
+ { name: "editor-focus", replay: "editor-link-focus.json", negative: arg("--negative-editor-focus"), validator: "check-editor-focus.mjs", candidateFirst: true, stopBeforeValidation: true },
  { name: "first-session", replay: "first-session-crash.json", negative: arg("--negative-key"), validator: "check-first-session.mjs", candidateFirst: true },
  { name: "plugin", replay: "plugin-dirty.json", negative: arg("--negative-plugin"), validator: "check-plugin-cycle.mjs", candidateFirst: true },
  { name: "external", replay: "external-contract.json", negative: arg("--negative-external"), validator: "check-external.mjs", candidateFirst: true },

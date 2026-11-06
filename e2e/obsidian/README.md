@@ -15,7 +15,7 @@ emulation. Inputs go through raw CDP mouse/key events. The oracle reads Node fs.
 
 ## Permanent real-app regressions
 
-The permanent combined command runs thirty cases across both public versions against the recorded
+The permanent combined command runs thirty-two cases across both public versions against the recorded
 failure families: concurrent compressed drawing saves, existing-note conversion followed by concurrent drawing saves,
 first-session process death, plugin unload/reload, native outside reloads, rapid native quit/relaunch, a worker error after a durable
 prefix, a worker error before that prefix's frame commits, and native quit/relaunch after either worker-failure window.
@@ -37,6 +37,7 @@ npm run test:obsidian-regressions -- \
   --negative-save-read ~/yaos-bench/results/initial-save-concurrent-proof-20261106-v2 \
   --negative-explorer-panel ~/yaos-bench/results/save-read-fileops-matrix-20261106-v1/sqfm9-1145-mixed-2 \
   --negative-root-command ~/yaos-bench/results/explorer-panel-fileops-matrix-20261106-v1/sqfm10-1145-rename-3 \
+  --negative-editor-focus ~/yaos-bench/results/root-command-fileops-matrix-20261106-v1/sqfm11-1145-edit-3 \
   --negative-quit ~/yaos-bench/results/rapid-quit-20261105/native-old-current \
   --negative-worker ~/yaos-bench/results/worker-ready-20261105/negative-durable \
   --negative-uncommitted ~/yaos-bench/results/worker-ready-20261105/negative-uncommitted \
@@ -158,3 +159,9 @@ environments omit GitHub tokens and the saved GitHub bus variable. Native apps
 continue on the private bench bus. Validation must actually exercise full
 backup, digest verification, relay cleanup and pruning before a release clock
 can be accepted; this runner's implementation alone is not proof.
+
+The editor-focus replay requires a rendered wikilink under the former centre
+click position on both devices. Native editor focus must retain the intended
+note and place all typing there; both stopped vaults must match the model.
+The negative control preserves the actual edit-seed failure and the native
+pointer events proving that the old focus click followed the link.

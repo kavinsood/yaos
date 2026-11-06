@@ -1,0 +1,8 @@
+[
+  {"op":"open-link-note-a","steps":[[{"dev":"a","op":"open","path":"window question week (review).md","via":"explorer"}]]},
+  {"op":"establish-bottom-a","steps":[[{"dev":"a","op":"type","path":"window question week (review).md","text":" zq4x468787"}]]},
+  {"op":"link-at-centre-a","steps":[[{"dev":"a","op":"editorend","path":"window question week (review).md"}]]},
+  {"op":"type-without-following-link-a","steps":[[{"dev":"a","op":"type","path":"window question week (review).md","text":" qa safe focus A"}]]},
+  {"op":"link-at-centre-b","steps":[[{"dev":"b","op":"open","path":"window question week (review).md","via":"explorer"}],[{"dev":"b","op":"editorend","path":"window question week (review).md"}]]},
+  {"op":"type-without-following-link-b","steps":[[{"dev":"b","op":"type","path":"window question week (review).md","text":" qa safe focus B"}]]}
+]

@@ -3551,3 +3551,47 @@ The remaining file-operation profiles and both-version coverage, final
 thirty-case native gate, open-peer/mixed validation, independent complete-
 suite qualification and actual 24-hour random gate remain required. No
 release clock or owner trial has started.
+
+
+## 2026-11-06 22:12 IST — native editor focus followed a wikilink; repaired and proven
+
+The root-command campaign passed fourteen complete thirty-group sessions,
+then edit seed three on 1.14.5 stopped after twelve groups with one transient
+editor-wrong-text violation. The failed run remains failed. The two device
+process trees were frozen before inspection. Full pristine state was uploaded
+and its GitHub digest verified before resuming only device B for diagnosis:
+`linux-root-command-edit-3-failure-20261106-v1.tar`, 52,275,200 bytes,
+`5db57303946ed6c041e515b1fb5e6a8c35e9222f43b70a0a35708cd134701d55`.
+
+The old harness focused an editor by clicking the centre of its scroller.
+After Ctrl+End scrolled `window question week (review).md`, that point lay
+on the rendered `déjà-vu` wikilink. A native pointerdown/up/click with no
+modifier opened `déjà-vu/déjà-vu.md`; the following input reached the new
+note while the model still attributed it to the previous note. The preserved
+trace shows Obsidian loading the proper new file before YAOS attached it.
+A separate native probe reproduced the exact centre-link navigation without
+sending any new text. This is an input-driver error; no product change or
+oracle exception was made.
+
+Full post-probe state was frozen, uploaded and verified before retiring all
+twelve scoped app processes without resuming them:
+`linux-root-command-edit-link-probe-20261106-v1.tar`, 52,428,800 bytes,
+`4b93e4a063d00df64be73239cf55183d52952a119c06938d1a1172c5595f6863`.
+Independent proxy services stayed active throughout.
+
+Editor actions now use native **Focus on last note**, and require the same
+leaf/path in source mode with its CodeMirror content owning keyboard focus.
+The six-group regression passed on both versions: twelve groups, fourteen
+native actions, four actual wikilinks under the former focus point, ten native
+focus commands, six avoided centre links, zero violations and four exact
+stopped fifty-file models. Missing risky exposure and self-as-negative were
+both rejected. Lint and all nineteen existing oracle tests passed. Product
+source remains 5176d4dc and bundle b30fac88, verified identical.
+
+The permanent gate now requires thirty-two cases, with four additional
+independent stopped-device checks for this regression. Campaign
+`20261106-editor-focus-v12.json` prepares a fresh complete sixty-session
+file-operation matrix, then the full native gate/open-peer/mixed validation,
+independent suite qualification and actual 24-hour gate. Unchanged product
+prefilters, targeted product proofs, 264 switch cases and 96 edit cases remain
+retained on the exact candidate. No release clock or owner trial has started.
