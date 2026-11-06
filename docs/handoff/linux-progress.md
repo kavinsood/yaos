@@ -2713,3 +2713,30 @@ All six basic cases and the first two wallet cases have passed so far.
 The wallet validator observes the exact recovered process and requires
 `encryptionAvailable=true`; the backend name alone is insufficient.
 No owner wallet/profile is used. No release clock or owner trial started.
+
+## 2026-11-06 12:47 IST — all twelve fresh key-survival tests passed
+
+Three fresh-pairing repetitions per pinned version passed on both basic
+storage and isolated KWallet6: twelve first-session kill-9 events, twelve
+unsaved durable prefixes retained, twenty-four isolated profiles, zero
+violations. Each test observes the recovered process's actual storage
+backend; all wallet cases also require real encryption availability. No
+warm quit precedes the crash, and no owner wallet/profile is touched.
+
+All twenty-four profiles, vaults, configs, XDG and exact recovery keys are
+backed up as `linux-save-read-key-survival-20261106-v1.tar`, 308,398,080 bytes,
+verified private GitHub digest
+`bf7d44b30256d80c7494f461b5d3bebf310190a5e867d719badd35c436777a4a`.
+The isolated bench wallet's persistent data/config and generated bench-only
+password are separately preserved in
+`linux-save-read-keyring-state-20261106-v1.tar`, 30,720 bytes,
+verified digest
+`6a666a4c3be9dcab6c37ec9f9caf1bd3b3e3d64cd311d007a1b0e7fc4703b935`.
+All four persistent files had unchanged sizes, timestamps and hashes across
+that snapshot. No owner keyring data is included.
+
+Both three-device offline/rejoin/rename replays also passed: three macro
+groups and fifteen actual actions per version, zero violations, with native
+focus/input on every actor and no premature opens. The pipeline is now on
+the full twelve-case plugin matrix and actual command/drawing workflows.
+Broad matrices and the real 24-hour release gate remain pending.
