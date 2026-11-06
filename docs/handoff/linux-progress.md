@@ -2218,3 +2218,19 @@ SHA256 `98cc2c4092c05be2f787b211e39e18f025c085d9801b3d17245acecb8dbfd00b`.
 The 1.15.0 stress family is running next. The first eight completed families
 total 212 passing rows and 4,864 native load-gap hits. The complete broad
 suite and actual 24-hour gate remain incomplete; no owner trial has started.
+
+
+## 2026-11-06 07:09 IST — 1.15.0 stress family complete
+
+All twenty 1.15.0 stress rows passed with two CPU workers active. Later seeds
+exercised two measured native load gaps; both had zero premature opens. There
+were zero oracle problems. The other eighteen rows are recorded as passes,
+without claiming they exercised that timing. Both stopped vaults match all
+fifty independently modeled files and the exact candidate bundle. Suspend
+count remains 1 with the inhibitor held.
+
+Full cold state and evidence are privately backed up as
+`linux-switch-v7-1150-stress-20261106.tar`, 36,341,760 bytes, verified GitHub
+SHA256 `7fc991ed8022e48155c5e240be5110ebd58eceeef115d2460c4b4776daf8a04e`.
+The 1.15.0 second vault-seed family is running. The complete broad suite and
+actual 24-hour gate remain incomplete; no owner trial has started.
