@@ -2250,3 +2250,19 @@ The ordinary dirty-switch family is running next, followed by dirty switching
 with the 2M hub. The first ten families total 252 passing rows and 5,192 load
 gap hits. The complete broad suite and actual 24-hour gate remain incomplete;
 no owner trial has started.
+
+
+## 2026-11-06 07:31 IST — 1.15.0 ordinary dirty switching complete
+
+All six 1.15.0 ordinary dirty-switch seeds passed their forty rounds each:
+240 real input rounds, 45 measured native load gaps, zero premature opens
+and zero oracle problems. Both stopped vaults match all fifty final modeled
+files exactly, including typed tokens. Both installed bundles match the
+candidate, and suspend count remains 1.
+
+Full cold state and evidence are privately backed up as
+`linux-switch-v7-1150-dirty-20261106.tar`, 34,805,760 bytes, verified GitHub
+SHA256 `e00e075e1f1c083432d946b0034434c2fd64f0a623990d86d44df2d9a49445c1`.
+The final native family, dirty switching with the 2M hub, is running. V7 has
+258 passing matrix rows and 5,237 native load-gap hits. The complete broad
+suite and actual 24-hour gate remain incomplete; no owner trial has started.
