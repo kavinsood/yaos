@@ -3684,3 +3684,35 @@ groups; move seed three is running. Full private backups are verified:
 The remaining profiles and both-version matrix, full thirty-two-case native
 gate, validation, qualification and actual 24-hour gate remain required.
 No release clock or owner trial has started.
+
+
+## 2026-11-06 23:06 IST — complete move and tab families passed
+
+All three move and all three tab seeds on 1.14.5 passed thirty groups each
+with zero oracle violations. All twelve stopped vaults match their independent
+models and exact candidate bytes. The fresh matrix has completed fifteen of
+sixty sessions/450 groups; dirty seed three is running. These two families
+exercised 26 native drag moves, 15 with the note open on the peer,
+3 native splits and 4 confirmed mode changes.
+
+- `linux-editor-focus-fileops-1145-move-3-20261106-v1.tar`, 20,142,080 bytes,
+  `1d1aabef717a91a7ae730851c8a4cb4769f1d7e2e3e1d19020ec61f31e437a35` (GitHub digest verified).
+
+- `linux-editor-focus-fileops-1145-move-1-20261106-v1.tar`, 21,340,160 bytes,
+  `57530fd754b228bf3a7ef82439730dca58c98f9ea4007ea6e54c4c0a854782d8` (GitHub digest verified).
+
+- `linux-editor-focus-fileops-1145-move-2-20261106-v1.tar`, 24,442,880 bytes,
+  `b22138ad9b3b7234e3a78049d7b2dbbe69ba2e42c8dc19693e74c32d80ca83b9` (GitHub digest verified).
+
+- `linux-editor-focus-fileops-1145-tabs-3-20261106-v1.tar`, 22,108,160 bytes,
+  `fb7122d42c4bbb4859ef51585154e74283cee8422fb142ebdbcf8a18a164e9a5` (GitHub digest verified).
+
+- `linux-editor-focus-fileops-1145-tabs-1-20261106-v1.tar`, 21,790,720 bytes,
+  `cd68611ddfbde4fd9be57ce96021556d99a44081b4077cd4f050840d2f507a66` (GitHub digest verified).
+
+- `linux-editor-focus-fileops-1145-tabs-2-20261106-v1.tar`, 21,688,320 bytes,
+  `1e819aa94c04fb06e24d97bd05a5781858aff302bed5bd6b40769ddc580265c1` (GitHub digest verified).
+
+All remaining profiles, both-version coverage, full thirty-two-case native
+gate, mixed validation, independent qualification and actual 24-hour gate
+remain required. No release clock or owner trial has started.
