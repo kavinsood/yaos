@@ -4203,3 +4203,28 @@ verified full backups retain the evidence.
 Six external-edit sessions and all combined/native/validation/qualification/
 evidence/actual 24-hour gates remain required. No release clock or owner
 trial has started.
+
+
+## 2026-11-07 02:48 IST — complete 1.15.0 external-edit family passed
+
+All three external-edit seeds passed thirty groups each with zero violations.
+All six stopped vaults match their independent models and installed candidate
+(fifty files per device for seed three, forty-nine for seed one, fifty-three
+for seed two). Coverage includes 66 outside edits, ten against this device's
+dirty editor and two against a dirty peer, plus twenty native-focus/typing
+actions. The combined matrix has 57 completed sessions/1,710 groups,
+28 retained plus twenty-nine fresh. Overlap seed three is running.
+Full private backups have verified GitHub digests:
+
+- `linux-bounded-merge-fileops-1150-external-3-20261107-v1.tar`, 25,272,320 bytes,
+  `e66edd5eed00749a333cde845d2682f6050e605956c801c301ab28f623317ff7`.
+
+- `linux-bounded-merge-fileops-1150-external-1-20261107-v1.tar`, 24,586,240 bytes,
+  `01d66df560f84156f6bcf94ca10fe8f3b10df30585290928b12034b7162747a1`.
+
+- `linux-bounded-merge-fileops-1150-external-2-20261107-v1.tar`, 23,746,560 bytes,
+  `d7008546a0175d56c59468454d115c23b590c688aaa1b5426bc7e371c19f1734`.
+
+Three overlap sessions and the combined 120-vault recheck, full native gate,
+validation, qualification/evidence archive and actual 24-hour gate remain
+required. No release clock or owner trial has started.
