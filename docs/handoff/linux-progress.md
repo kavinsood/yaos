@@ -3278,3 +3278,24 @@ fresh two-/three-device mixed validation precede the completely fresh
 sixty-session file-operation matrix. Full qualification and actual 24-hour
 random sessions remain queued afterward. The old failed matrix is retained
 as failed; no release clock or owner trial has started.
+
+
+## 2026-11-06 19:24 IST — twenty expanded permanent cases passed
+
+All fourteen permanent cases on 1.14.5 passed. The first six on 1.15.0
+also passed: drawing, drawing conversion, three-device dirty reload,
+initial save, queued save and the new hidden-explorer regression. No
+permanent case has failed in this expanded run.
+
+The repeated 1.15.0 queued-save proof completed two one-minute seeds with
+1,092 typed characters and 901 actual native writes, including 25 dirty
+native writes, all marked. The committed hidden-explorer test passed on
+both versions with eight observed hidden-pane windows and four exact
+stopped fifty-file models. The preserved old driver failure remains its
+accepted control. This is in addition to the earlier development proof;
+it ran from the committed harness in the permanent gate.
+
+The remaining eight 1.15.0 cases, open-peer operations and fresh two-/
+three-device mixed validation still precede the fresh sixty-session
+file-operation matrix. Complete-suite qualification and actual 24-hour
+random activity remain queued. No release clock or owner trial started.
