@@ -120,8 +120,14 @@ class Dev {
 	/** The explorer is a virtual list: a person scrolls (mouse wheel over it) until the row is there. */
 	async scrollTo(path) {
 		const sel = `.nav-file-title[data-path=${JSON.stringify(path)}], .nav-folder-title[data-path=${JSON.stringify(path)}]`;
-		const has = () => this.ev(`!!document.querySelector(${JSON.stringify(sel)})`);
-		const box = await this.ev(`(() => { const r = document.querySelector(".nav-files-container").getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
+		const has = () => this.ev(`(() => {
+			const e = document.querySelector(${JSON.stringify(sel)}); if (!e) return false;
+			const r = e.getBoundingClientRect(), c = document.querySelector(".nav-files-container").getBoundingClientRect();
+			const x = r.left + r.width / 2, y = r.top + r.height / 2;
+			return r.width > 0 && r.height > 0 && x > Math.max(0, c.left) && x < Math.min(innerWidth, c.right) && y > Math.max(0, c.top) && y < Math.min(innerHeight, c.bottom);
+		})()`);
+		const box = await this.ev(`(() => { const r = document.querySelector(".nav-files-container").getBoundingClientRect(); return { x: (Math.max(0, r.left) + Math.min(innerWidth, r.right)) / 2, y: (Math.max(0, r.top) + Math.min(innerHeight, r.bottom)) / 2 }; })()`);
+		await this.o.c.send("Input.dispatchMouseEvent", { type: "mouseMoved", ...box });
 		for (const dir of [1, -1]) {
 			for (let i = 0; i < 40 && !(await has()); i++) {
 				await this.o.c.send("Input.dispatchMouseEvent", { type: "mouseWheel", x: box.x, y: box.y, deltaX: 0, deltaY: dir * 250 });
@@ -149,7 +155,11 @@ class Dev {
 	async open(path) {
 		act({ dev: this.name, a: "click", path });
 		for (let attempt = 0; attempt < 3; attempt++) {
-			await this.click(path);
+			try { await this.click(path); } catch (e) {
+				if (attempt === 2 || !String(e?.message).startsWith("not found: .nav-file-title")) throw e;
+				act({ dev: this.name, a: "explorer-row-retry", path });
+				continue;
+			}
 			for (let i = 0; i < 50; i++) {
 				const s = await this.current();
 				if (s.path === path && s.editor !== null && allowed(path, s.editor)) { await this.ensureTracer(); return s; }

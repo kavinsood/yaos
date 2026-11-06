@@ -2390,3 +2390,39 @@ scenario at seeds 1 and 2 on both versions, with the same strict oracle and
 native focus minimum. It runs as `yaos-initial-save-concurrent-proof-v1`.
 The minimized regression is green; the longer proof and fresh full
 same-bundle suite remain pending. No 24-hour clock or owner trial has started.
+
+
+## 2026-11-06 08:16 IST — longer proof hit an explorer harness failure before typing
+
+The first longer concurrent case stopped before typing: the harness could not
+find the target explorer row on B. Both canonical vaults matched the model,
+with no conflict notice/copy. Both apps stayed frozen until a full archive
+was verified: `linux-concurrent-explorer-harness-failure-20261106-v1.tar`,
+26,214,400 bytes, GitHub SHA256
+`9557b36c691e0b3d7333cea26a1dbc5fc5881e4bcd260796e5aeefec93099f1f`.
+The failed run stays failed and proves no sixty-second editing coverage.
+
+After backup, the exact pair was resumed for layout inspection and native
+wheel probes. Wheel input made the virtual row appear. The original helper
+then succeeded when replayed, so the intermittent failure's exact trigger was
+not reproduced. Its existence-only test did return true for a row centered at
+y=1049, outside the visible explorer pane. Navigation now requires a row
+center inside the visible pane, moves the native pointer into that pane and
+retries a missing-row lookup at most twice before failing. The actual click,
+text checks and filesystem oracle are unchanged. Both apps were closed
+normally after the probe; both stopped vaults matched all fifty original
+modeled files. Inspection/probe logs are retained alongside the failed case.
+
+The simulator's worker mirror now retains the attachment version too, matching
+the recorded real first-save contract. The focused BoundBody/binding-fuzz
+prefilters, typecheck and lint passed. This model correction does not stand
+in for real proof. A new immutable production build will verify byte identity
+with 8b9b03c5…39f2e06f. Fresh native controls and minimized/longer confirmations
+will use the corrected navigation, before the new full campaign.
+
+Campaign `20261106-initial-save-v8.json` names fresh evidence for every phase
+of the new exact bundle. Qualification requires the twelve first-save native
+cases and rechecks their four stopped devices, binds the proof to its current
+collector/validator/test sources and requires 24 permanent native gate cases.
+Its native-loading labels are explicit and fresh. No new full-suite phase or
+24-hour clock has started, and no owner trial has started.

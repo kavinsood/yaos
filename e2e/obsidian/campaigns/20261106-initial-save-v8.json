@@ -1,0 +1,73 @@
+{
+  "schema": 1,
+  "name": "20261106-initial-save-8",
+  "iteration": "8",
+  "date": "20261106",
+  "buildSha256": "8b9b03c50f43e55a610d9aeaf6950e8577bebdb3d2727d6540b7db9839f2e06f",
+  "drawingProof": "initial-save-drawing-proof-20261106-v1",
+  "reloadProof": "initial-save-reload-proof-20261106-v1",
+  "phases": {
+    "native-gate": {
+      "dir": "initial-save-native-gate-20261106-v1",
+      "labels": {
+        "open": "isno8"
+      }
+    },
+    "tab-close": {
+      "dir": "initial-save-tab-close-20261106-v1",
+      "labels": {
+        "prefix": "ist8"
+      }
+    },
+    "safety": {
+      "dir": "initial-save-safety-20261106-v1",
+      "labels": {
+        "prefix": "iss8"
+      }
+    },
+    "offline": {
+      "dir": "initial-save-offline-20261106-v1",
+      "labels": {
+        "prefix": "iso8"
+      }
+    },
+    "key-survival": {
+      "dir": "initial-save-key-survival-20261106-v1",
+      "labels": {
+        "prefix": "isk8"
+      }
+    },
+    "plugin-and-triple": {
+      "dir": "initial-save-plugin-and-triple-20261106-v1",
+      "labels": {
+        "triple": "istr8",
+        "matrix": "ispm8"
+      }
+    },
+    "full-prefilters": {
+      "dir": "initial-save-full-prefilters-20261106-v1"
+    },
+    "switch-matrix": {
+      "dir": "initial-save-switch-matrix-20261106-v1",
+      "labels": {
+        "prefix": "issm8"
+      }
+    },
+    "edit-matrix": {
+      "dir": "initial-save-edit-matrix-20261106-v1",
+      "labels": {
+        "prefix": "isem8"
+      }
+    },
+    "fileops-matrix": {
+      "dir": "initial-save-fileops-matrix-20261106-v1",
+      "labels": {
+        "prefix": "isfm8"
+      }
+    }
+  },
+  "nativeLoadingProof": "initial-save-native-loadgap-proof-20261106-v1",
+  "awakeClockProof": "initial-save-awake-clock-validation-20261106-v1",
+  "nativeLoadingPrefix": "lgguard-is8",
+  "initialSaveProof": "initial-save-candidate-proof-20261106-v2"
+}

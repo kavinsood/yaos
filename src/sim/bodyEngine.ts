@@ -172,6 +172,11 @@ export class SimBodyEngine {
 			if (target !== text) this.apply(d, ChangeSet.fromJSON(editsToChanges(minimalDiff(text, target), text.length)), "merge", null);
 		}
 		d.attached.add(m.viewId);
+		// Recorded first-save blur: the first push may precede a save naming this attachment's version.
+		if (d.recent[d.recent.length - 1]?.version !== d.version) {
+			d.recent.push({ version: d.version, text: target });
+			if (d.recent.length > RECENT_TEXTS) d.recent.shift();
+		}
 		const changes = editor === target ? (editor.length > 0 ? [editor.length] : []) : editsToChanges(minimalDiff(editor, target), editor.length);
 		this.emit(d, { t: "bound", viewId: m.viewId, attach: m.editor, version: d.version, changes, length: target.length, recovery: null });
 		if (d.diskText === null) d.diskText = saved ?? editor;
