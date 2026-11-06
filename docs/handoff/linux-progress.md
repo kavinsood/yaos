@@ -2924,3 +2924,22 @@ The two completed 1.15.0 families plus the full 1.14.5 matrix account for
 remaining switch families and complete edit/file-operation matrices still
 precede qualification and the genuine 24-hour random gate. No release
 clock or owner trial has started.
+
+
+## 2026-11-06 15:49 IST — 1.15.0 CPU-stress switch family passed
+
+All twenty CPU-stress switch cases on b30fac88 passed on 1.15.0. This
+family measured two actual load-gap windows, zero premature opens and zero
+oracle violations. Most stress cases were quiet on the native gap; the
+required nonzero family coverage check remains unchanged. Both stopped
+profiles match all fifty final model files and the exact candidate bytes.
+Full evidence, profiles, vaults, configs, XDG and recovery key are in
+`linux-save-read-switch-1150-stress-20261106-v1.tar`, 37,294,080 bytes,
+verified private GitHub digest
+`8ded84ba08c5884bcb312f1cddcea060b1687583cb18b1824c8120c0df63d7a6`.
+
+The completed families account for 232 clean cases and 4,097 measured gap
+windows. The third-vault-shape family is running; its first case also
+passed with 27 gap windows. Both dirty families and the full editing and
+file-operation matrices still precede qualification and the actual
+24-hour random gate. No release clock or owner trial has started.
