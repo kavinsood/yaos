@@ -4175,3 +4175,31 @@ Full private backups have verified GitHub digests:
 The remaining nine sessions and all combined/native/validation/
 qualification/evidence/actual 24-hour gates remain required. No release
 clock or owner trial has started.
+
+
+## 2026-11-07 02:36 IST — complete 1.15.0 network family passed
+
+All three network seeds passed thirty groups each with zero violations.
+All six stopped fifty-file vaults exactly match their independent models and
+installed candidate. Coverage includes 108 network-state changes, seventeen
+renames, five moves and ten deletes with a dirty open peer, and 99 native
+editor-focus/typing actions. The combined matrix has 54 completed sessions/
+1,620 groups, 28 retained plus twenty-six fresh. External seed three is running.
+Full private backups have verified GitHub digests:
+
+- `linux-bounded-merge-fileops-1150-net-3-20261107-v1.tar`, 29,624,320 bytes,
+  `16b174e99d1e1d34b73186c9fd8526c63a47ef7e182515176d9ebc005ad9263e`.
+
+- `linux-bounded-merge-fileops-1150-net-1-20261107-v1.tar`, 36,505,600 bytes,
+  `be1c24675029ab4e028b5cb7e85a1032aae6ceb0964aeedfb243e6fcb6380108`.
+
+- `linux-bounded-merge-fileops-1150-net-2-20261107-v1.tar`, 29,276,160 bytes,
+  `ba23f111196b09f7165adc31fd5d2da415186b81c3751ecffa8651d279bc1ce5`.
+
+The preceding disruption family exercised nine actual process kills,
+23 reloads, 26 restarts and forty typing actions after relaunch. Its existing
+verified full backups retain the evidence.
+
+Six external-edit sessions and all combined/native/validation/qualification/
+evidence/actual 24-hour gates remain required. No release clock or owner
+trial has started.
