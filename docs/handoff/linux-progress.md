@@ -2624,3 +2624,27 @@ Confirmation: `run/save-read-drawing-proof-backup-confirmation.json`.
 The pipeline advanced to the full 26-case permanent native gate; its first
 1.14.5 drawing case has passed. Remaining native phases and broad matrices
 still gate qualification. No 24-hour release clock or owner trial started.
+
+## 2026-11-06 12:10 IST — all 26 permanent native regressions passed
+
+The complete permanent gate passed all thirteen regressions on each pinned
+version. This includes drawing/conversion, native dirty reload with further
+typing, six stressed first-save seeds per version, two sixty-second
+concurrent-save seeds per version, first-session crash, plugin cycles,
+external edits, quit/relaunch and durable/uncommitted worker-crash variants
+with and without quit. The 1.15.0 queued-save proof counted 1,101 typed
+characters, 918 actual native writes and 26 writes read after re-dirtying;
+all had matching save marks, with zero violations. Each validator accepted
+its required real failing old-build control.
+
+Both open-peer folder/large-note replays also passed: nine groups and fifteen
+actions per version, zero violations. Immediate independent post-shutdown
+checks of all four profiles match each complete 49-file model; those checks
+are saved in each open-peer case's `post-stop-confirmation.json`.
+
+The native-gate phase now runs two real random 40-group validations, across
+two and three devices, with verified per-case backups and scoped cleanup.
+These are validation sessions and cannot count toward the 24-hour release
+gate. The first session is in progress. The phase's full-profile archive
+waits for these remaining validations, while the prior reload/drawing and
+prefilter archives are already verified off-machine. No owner trial started.
