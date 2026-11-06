@@ -30,18 +30,17 @@ assert.ok(!old.problems.some(p=>p.kind==='harness-error'));
 const violation=old.problems.find(p=>p.kind==='conflict-copy');assert.ok(violation,'control must actually create a false conflict');
 const oldWindows=windows(oldDir);assert.ok(oldWindows.length>0,'control must exercise the actual first-save window');
 const input=json(join(oldDir,'actions.json'));const originals=resolve(value(input.args,'--orig'));assert.ok(originals.startsWith(ROOT+'/originals/'));
-const typedPath=old.typedPaths[0];assert.equal(old.typedPaths.length,1);
-const base=readFileSync(join(originals,typedPath),'utf8'),copy=readFileSync(join(oldDir,'disk',violation.dev,violation.path),'utf8');
-assert.ok(input.actions.filter(a=>a.a==='type-start').some(a=>copy===(a.where==='start'?a.tag[0]+base:base+a.tag[0])),'control copy must be the first native save, not unrelated text');
+const copy=readFileSync(join(oldDir,'disk',violation.dev,violation.path),'utf8');
+assert.ok(input.actions.filter(a=>a.a==='type-start'&&old.typedPaths.includes(a.path)&&oldWindows.some(w=>w.path===a.path)).some(a=>{const base=readFileSync(join(originals,a.path),'utf8');return copy===(a.where==='start'?a.tag[0]+base:base+a.tag[0])}),'control copy must be the first native save, not unrelated text');
 const rows=json(join(candidate,'summary.json'));assert.equal(rows.length,count);assert.deepEqual(rows.map(r=>r.seed),Array.from({length:count},(_,i)=>i+1));
-let riskyWindows=0;
+let riskyWindows=0,attempts=0,typedCharacters=0;
 for(const row of rows){
  assert.equal(row.scenario,'first-save');assert.equal(row.stress,2);assert.deepEqual(row.problems,[]);
  const dir=resolve(row.dir);assert.ok(dir.startsWith(resolve(candidate)+'/'));
  const r=json(join(dir,'result.json'));assert.equal(r.scenario,'first-save');assert.deepEqual(r.problems,[]);
- assert.equal(r.notes.typedChars,8);assert.ok(r.notes.nativeInputActions>=8&&r.notes.nativeFocusSwitches>=4&&r.notes.checks>0);
+ assert.ok(Number.isSafeInteger(r.notes.firstSaveAttempts)&&r.notes.firstSaveAttempts>=1&&r.notes.firstSaveAttempts<=12);assert.equal(r.typedPaths.length,r.notes.firstSaveAttempts);assert.equal(r.notes.typedChars,8*r.notes.firstSaveAttempts);assert.ok(r.notes.nativeInputActions>=r.notes.typedChars&&r.notes.nativeFocusSwitches>=4&&r.notes.checks>0);attempts+=r.notes.firstSaveAttempts;typedCharacters+=r.notes.typedChars;
  const hits=windows(dir);assert.ok(hits.length>0,'candidate must exercise the initial-version save after its first push');riskyWindows+=hits.length;
  for(const name of namesOf(dir))assert.equal(hash(join(device(name).vault,'.obsidian/plugins/yaos/main.js')),buildSha256);
 }
 const last=resolve(rows.at(-1).dir),devices=checkStoppedDevices(namesOf(last),join(last,'expected-files.json'),join(candidate,'post-stop-initial-save.json'));
-console.log(JSON.stringify({version:rows[0].obsidianVersion,cases:count,typedCharacters:count*8,riskyWindows,negativeWindows:oldWindows.length,negativeControlCaught:true,buildSha256,postStopDevices:devices,violations:0}));
+console.log(JSON.stringify({version:rows[0].obsidianVersion,cases:count,attempts,typedCharacters,riskyWindows,negativeWindows:oldWindows.length,negativeControlCaught:true,buildSha256,postStopDevices:devices,violations:0}));
