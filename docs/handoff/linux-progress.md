@@ -4403,3 +4403,36 @@ Only completed actual monotonic random-action time counts toward the
 fault/overlap exposure thresholds still must complete without any violation.
 The whole native phase archive is being verified independently.
 The 24-hour gate has not passed, and the owner week has not started.
+
+
+## 2026-11-07 04:58 IST — first actual random session failed; clock reset required
+
+The first two-device owner-plugin release session stopped at group 141
+`extOverwriteDirty` (142 groups/250 actions captured): a 140,000-character
+file received twelve native typed characters, followed fifty milliseconds
+later by an outside overwrite of 6,000 characters. Both devices converged
+to the 140,012-character editor branch, but the mandatory exact outside-text
+conflict copy is missing. The only reported violation is `not-settled` with
+`expected-conflict-copy-missing`; both disk/model comparisons otherwise pass.
+This is being investigated as a possible data-preservation bug. No production
+change or oracle relaxation has been made.
+
+The complete frozen phase, both full profiles/vaults/XDG stores, recovery key,
+exact build, IndexedDB/trace/screenshots and failure metadata were preserved
+before any resume/termination: `linux-bounded-merge-random-overwrite-failure-20261107-v1.tar`,
+78,049,280 bytes, SHA-256
+`b0e438435af559cbcfa596b13ac6e1c9f1af0fe3e2e1311b8b1462e89170a7cb`.
+Private GitHub stored digest and size are verified. The apps remain frozen.
+Native tracing shows no outside modify event before the native editor saved
+its branch roughly two seconds later. Root cause is not yet established.
+
+The release summary is failed, `clockResetRequired: true`, with zero credited
+random milliseconds. The 24-hour gate will restart only after root cause,
+repair and real-app regressions. All prior completed gates remain recorded,
+and the owner week has not started.
+
+The full preceding native phase archive is independently verified:
+`linux-bounded-merge-native-gate-20261107-v2.tar`, 970,526,720 bytes, SHA-256
+`52864d39ebb8d879983de4cca06468d854be32b4189905dd725b9b79b6741390`,
+with 74 full profiles and two verified case-archive references for the five
+pruned mixed-validation profiles.
