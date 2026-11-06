@@ -3012,3 +3012,26 @@ prescribed scenario, sixteen big-note seeds, six folder and pause seeds,
 and real two-window focus checks. Both versions, sixty file-operation
 sessions, complete-suite qualification and the genuine 24-hour random gate
 still remain. No release clock or owner trial has started.
+
+
+## 2026-11-06 16:30 IST — editing underway with intermediate backup queue
+
+Both broad concurrent-edit seeds on 1.14.5 passed with 1,084 typed
+characters and 795 native focus switches. The first solo-other seed passed
+too; the current total is three cases, 1,649 characters, 1,222 native focus
+switches and zero oracle violations. The complete 96-case matrix continues.
+
+`yaos-save-read-edit-version-backups-v1` is active and waiting for the
+completed 1.14.5 version. It requires the exact 48 prescribed
+scenario/seed pairs, no violations, stopped profiles, exact installed
+candidate bytes and the independent final model before uploading full
+profiles/vaults/configs/XDG/keys/evidence. It then does the same for 1.15.0.
+The original whole-phase backup remains required. Syntax checks passed,
+and the archiver rejected the current incomplete matrix before creating
+any archive; the full backup has not yet run.
+
+The added archiver/watcher and current operations are privately preserved
+in `linux-save-read-campaign-ops-20261106-v4.tar`, 1,126,400 bytes,
+verified GitHub digest
+`8c49d61cc93901719dda2b2a7768fdc4eb55d7d686c0870da706c861f557f748`.
+No product or oracle code changed. No release clock or owner trial started.
