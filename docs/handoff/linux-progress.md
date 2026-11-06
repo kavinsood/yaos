@@ -3641,3 +3641,25 @@ sessions/ninety groups; mixed seed three is running. Across these edit seeds,
 All remaining profiles/version coverage, the complete thirty-two-case
 native gate, mixed validation, qualification and actual 24-hour gate remain
 required. No release clock or owner trial has started.
+
+
+## 2026-11-06 22:36 IST — complete mixed family passed
+
+All three mixed seeds on 1.14.5 completed thirty groups each with zero
+violations. The fresh matrix has completed six of sixty sessions/180 groups;
+rename seed three is running. All six stopped vaults match their independent
+models (46/48/51 files by seed 3/1/2) and exact candidate bytes. Full private
+per-case backups have verified GitHub digests:
+
+- `linux-editor-focus-fileops-1145-mixed-3-20261106-v1.tar`, 23,695,360 bytes,
+  `fa94ae78c65a7e3493aca5f6bce7df7fea1b44e75507cf6953b5aaae90a62fb2`.
+
+- `linux-editor-focus-fileops-1145-mixed-1-20261106-v1.tar`, 26,296,320 bytes,
+  `e8a4bdc16de6cade7b2aed6ab43133568db467fe3328b9492d0ef096aad24da2`.
+
+- `linux-editor-focus-fileops-1145-mixed-2-20261106-v1.tar`, 28,037,120 bytes,
+  `38bce8bbe9ac920cf7109b8c5815bec963f81c539c19b5115060f3f50a8dbfcf`.
+
+The remaining matrix, final thirty-two-case native gate, mixed validation,
+qualification and actual 24-hour gate remain required. No release clock or
+owner trial has started.
