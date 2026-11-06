@@ -4109,3 +4109,25 @@ backups have verified GitHub digests:
 The remaining eighteen sessions and all combined/native/validation/
 qualification/evidence/actual 24-hour gates remain required. No release
 clock or owner trial has started.
+
+
+## 2026-11-07 01:53 IST — complete 1.15.0 tab family passed
+
+All three dedicated tab seeds on 1.15.0 passed thirty groups each with zero
+violations. All six stopped fifty-file vaults exactly match their models and
+installed candidate. The combined matrix has 45 completed sessions/1,350
+groups, 28 retained plus seventeen fresh. Dirty seed three is running. Full
+private backups have verified GitHub digests:
+
+- `linux-bounded-merge-fileops-1150-tabs-3-20261107-v1.tar`, 25,108,480 bytes,
+  `86e19080d1ed34f30403345b6fffd37ceecbba3fa17916a92b6f1ecf456efada`.
+
+- `linux-bounded-merge-fileops-1150-tabs-1-20261107-v1.tar`, 24,842,240 bytes,
+  `d8291831efc20ffc9386322000c5aeacda4935f165a56623d9f451bf8b8dc5bb`.
+
+- `linux-bounded-merge-fileops-1150-tabs-2-20261107-v1.tar`, 24,647,680 bytes,
+  `377484c6e86b53facac91eaeccb2f329fc4cb657d6611157053df304f3e60122`.
+
+The remaining fifteen sessions and all combined/native/validation/
+qualification/evidence/actual 24-hour gates remain required. No release
+clock or owner trial has started.
