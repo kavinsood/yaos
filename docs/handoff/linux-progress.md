@@ -3097,3 +3097,19 @@ The backup watcher is now waiting for the complete 1.15.0 version.
 The other 48 editing cases are running on fresh 1.15.0 profiles. The sixty
 file-operation sessions and complete-suite qualification still precede the
 actual 24-hour random gate. No release clock or owner trial has started.
+
+
+## 2026-11-06 17:43 IST — first fourteen 1.15.0 editing cases passed
+
+Both seeds of concurrent, solo-other, solo-idle and solo-open editing,
+followed by all six pause seeds, passed on 1.15.0. The two concurrent
+cases typed 1,124 characters and made 857 actual native focus switches
+without an oracle violation. This version's first fourteen cases total
+4,152 typed characters and 1,752 native focus switches, all clean.
+
+Combined with the fully completed and archived 1.14.5 version, the edit
+matrix stands at 62 of 96 cases, 14,697 typed characters, 4,020 native
+focus switches and zero oracle violations. All remaining 1.15.0 scenarios
+retain their prescribed counts, including six folder seeds and sixteen
+big-note seeds. The file-operation matrix, independent qualification and
+actual 24-hour gate still follow; no release clock or owner trial started.
