@@ -2817,3 +2817,25 @@ The current two-million-character hub family is continuing: 53 total switch
 cases passed so far, with 1,025 actual gap windows and zero premature opens
 or oracle violations. Full switch/edit/file-operation completion still gates
 the 24-hour release run; no release clock or owner week has started.
+
+## 2026-11-06 14:16 IST — hub and CPU-stress switch families passed
+
+The forty two-million-character hub cases on 1.14.5 passed with 978 actual
+load-gap windows, zero premature opens and zero violations. Both stopped
+profiles match all fifty final model files. Full evidence/profiles/keys are
+in `linux-save-read-switch-1145-h2m-20261106-v1.tar`, 71,639,040 bytes,
+verified digest
+`16eaa163ea80ba126213e1eae86fae5127b9b1aa183fc7859089c13f9d03180e`.
+
+The twenty CPU-stress cases passed too, with one measured load-gap window.
+The early cases were quiet; the family retained its required nonzero
+coverage check and eventually exercised it. There were zero premature opens
+and zero oracle violations, and both stopped fifty-file models match.
+Archive: `linux-save-read-switch-1145-stress-20261106-v1.tar`, 34,498,560 bytes,
+verified digest
+`7cde4cfe9e1b4f81fa6e9a9f482a59145386eab5b7f910c8975fbe9d223c7869`.
+
+The third vault-shape family is running. At the latest check, 106 of the 264
+switch cases were clean, with 1,813 actual gap windows and zero premature
+opens. The matrix and later phases remain required; no release clock or
+owner trial started.
