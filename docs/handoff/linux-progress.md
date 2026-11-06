@@ -3927,3 +3927,55 @@ gate. Persistent queues/verifiers/backup/finalization tools and the complete
 27-case retained precheck are preserved in verified private asset
 `linux-external-merge-queues-20261107-v1.tar`, 1,361,920 bytes,
 `a2ba4cd6b8f4e6ee45ce06e2ea43d8a9fadb694e603ff3c0bd70daba79806163`.
+
+
+## 2026-11-07 00:51 IST — bounded large-note overwrite is now part of the independent reference
+
+The full overlap seed one stopped at group 27 after its 120-second settle
+limit. The old LCS reference required a fine-grained clean prefix even though
+the product's documented bounded diff deliberately returned one coarse hunk.
+The failed session remains failed. Full pristine frozen state was uploaded
+and verified before resume:
+`linux-external-merge-large-overlap-failure-20261107-v1.tar`, 47,564,800 bytes,
+`4ed1150721a5b4b27337a02c8406f868f32d2447b86d134a9b51c0083c2ca2a8`.
+
+The captured inputs prove the fallback independently: 2,792 base lines versus
+109 outside lines gives a minimum edit distance of 2,683, above the native
+line-diff search budget of 2,000. There are no unique shared anchors and no
+shared first/last lines, so the fallback is one whole conflicting replacement.
+The exact whole editor and exact outside copy are required. A read-only resume
+confirmed both native editor hashes and all seventy files on each device
+match the full independent model, with no new editing or file actions. Full
+probe state was refrozen, backed up and verified before retiring all twelve
+scoped app processes without resume:
+`linux-bounded-whole-editor-probe-20261107-v1.tar`, 46,612,480 bytes,
+`c8cc6b422d4e01c5371cc3312d23eb47142b52f702f1a83d9df21fa79abf7cf8`.
+
+The reference now handles that mathematically proven bounded case; shared
+anchors/end lines outside its supported form fail closed. Under-budget
+merges still must apply their predicted clean prefix, and truncated or
+duplicated typing and wrong copies are still rejected. Production source
+and bundle are unchanged. All 26 oracle tests and lint passed.
+
+The same permanent merge regression now has eight groups: small-note clean
+prefix, large-note bounded whole-editor conflict, exact copies of both
+outside branches, and continued typing from both devices after both merges.
+It passed on 1.14.5 and 1.15.0: sixteen groups, 24 actions, two clean-prefix
+windows, two bounded windows, four exact outside copies and four exact
+stopped 52-file models. Missing clean/bounded exposure, lost large-note
+continued typing, wrong large copy, missing large control and self-as-negative
+are rejected. The full native gate still has 34 required cases, now including
+both independently preserved oracle-mismatch controls.
+
+Campaign `20261107-bounded-merge-v14.json` explicitly retains the original
+27 complete sessions plus the completed full overlap seed three. A fresh
+precheck revalidated all 28 sessions, all 56 stopped vaults and exact installed
+bundle, every local/GitHub archive digest, and byte-for-byte result/model/
+harness-snapshot agreement with those archives. The remaining 32 cases start
+with full overlap seed one, then seed two and all thirty 1.15.0 sessions.
+Final qualification still checks every one of the sixty cases and all 120
+stopped vaults, with witness hashes bound to the complete-suite aggregate.
+All failed sessions retain their original status/evidence. The subsequent
+34-case gate, mixed validation, qualification/evidence archive, actual
+24-hour random gate and owner week remain required. No release clock has
+started and no build is qualified for owner installation.

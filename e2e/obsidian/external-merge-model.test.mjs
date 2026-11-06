@@ -35,8 +35,8 @@ test('unsupported edits and a terminal line shared with the replacement fail clo
  assert.throws(()=>outsideMergeModel('head\ntail','outside\nextra\ntail','head\ntail typed'));
 });
 test('repeated blank alignments remain compact and never permit a truncated typing token',()=>{
- const base='head\n'+'\n'.repeat(2000)+'tail\n',editor=base+' unique-input',disk='outside\n\nreplacement\n';
- const model=outsideMergeModel(base,disk,editor);assert.ok(model.anchors.length<=2000);
+ const base='head\n'+'\n'.repeat(1000)+'tail\n',editor=base+' unique-input',disk='outside\n\nreplacement\n';
+ const model=outsideMergeModel(base,disk,editor);assert.ok(model.anchors.length<=1000);
  for(const [b,d]of model.anchors){const text=disk.slice(0,d)+editor.slice(b);assert.equal(matchesOutsideMerge(model,text),true);assert.equal(matchesOutsideMerge(model,text.slice(0,-1)),false);}
 });
 test('World accepts only predicted convergent alternatives and still requires the exact whole outside copy',()=>{
@@ -54,4 +54,14 @@ test('World accepts only predicted convergent alternatives and still requires th
   w.collapse('note.md',f.actual);assert.equal(w.model.get('note.md').merge,null);assert.equal(w.model.get('note.md').text,f.actual);
   w.typed('note.md',' next');assert.equal(finalOk(w.model.get('note.md'),f.actual+' next'),true);
  }finally{rmSync(out,{recursive:true,force:true});}
+});
+
+test('the documented distance overflow with no unique anchors keeps the whole editor, while an in-budget prefix remains mandatory',()=>{
+ for(const n of [2000,2800]){
+  const base='head\n'+'\n'.repeat(n)+'tail\n',editor=base+' unique-input',disk='outside\n\nreplacement\n';
+  const model=outsideMergeModel(base,disk,editor);assert.ok(model.boundedDiff.minimumEditDistance>2000);assert.equal(model.boundedDiff.uniqueAnchors,0);
+  assert.equal(matchesOutsideMerge(model,editor),true);assert.equal(matchesOutsideMerge(model,editor.slice(0,-1)),false);assert.equal(matchesOutsideMerge(model,'outside\n\ntail\n unique-input'),false);
+ }
+ const base='head\n\ntail\n',model=outsideMergeModel(base,'outside\n\nreplacement\n',base+' typed');
+ assert.equal(model.boundedDiff,undefined);assert.equal(matchesOutsideMerge(model,base+' typed'),false);
 });

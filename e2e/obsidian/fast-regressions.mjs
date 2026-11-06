@@ -1,6 +1,6 @@
 // Permanent native regression gate for reproduced drawing, lifecycle and native outside-reload failures.
 // npm run test:obsidian-regressions -- --build DIR --relay URL --out DIR
-//   --negative-drawing DIR --negative-conversion DIR --negative-reload DIR --negative-first-save DIR --negative-save-read DIR --negative-explorer-panel DIR --negative-root-command DIR --negative-editor-focus DIR --negative-external-merge DIR --negative-quit DIR --negative-worker DIR --negative-uncommitted DIR --negative-worker-quit DIR --negative-external DIR --negative-plugin DIR --negative-key DIR [--versions 1.14.5,1.15.0]
+//   --negative-drawing DIR --negative-conversion DIR --negative-reload DIR --negative-first-save DIR --negative-save-read DIR --negative-explorer-panel DIR --negative-root-command DIR --negative-editor-focus DIR --negative-external-merge DIR --negative-external-large DIR --negative-quit DIR --negative-worker DIR --negative-uncommitted DIR --negative-worker-quit DIR --negative-external DIR --negative-plugin DIR --negative-key DIR [--versions 1.14.5,1.15.0]
 // Negative directories must be real failing captures accepted by each validator. Re-prove controls when the bench changes.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -25,7 +25,7 @@ const cases = [
  { name: "explorer-panel", replay: "explorer-hidden-panel.json", negative: arg("--negative-explorer-panel"), validator: "check-explorer-panel.mjs", candidateFirst: true, stopBeforeValidation: true },
  { name: "root-command", replay: "sidebar-root-command.json", negative: arg("--negative-root-command"), validator: "check-root-command.mjs", candidateFirst: true, stopBeforeValidation: true },
  { name: "editor-focus", replay: "editor-link-focus.json", negative: arg("--negative-editor-focus"), validator: "check-editor-focus.mjs", candidateFirst: true, stopBeforeValidation: true },
- { name: "external-merge", replay: "external-clean-prefix.json", negative: arg("--negative-external-merge"), validator: "check-external-merge.mjs", candidateFirst: true, stopBeforeValidation: true },
+ { name: "external-merge", replay: "external-clean-prefix.json", negative: arg("--negative-external-merge"), negativeLarge: arg("--negative-external-large"), validator: "check-external-merge.mjs", candidateFirst: true, stopBeforeValidation: true },
  { name: "first-session", replay: "first-session-crash.json", negative: arg("--negative-key"), validator: "check-first-session.mjs", candidateFirst: true },
  { name: "plugin", replay: "plugin-dirty.json", negative: arg("--negative-plugin"), validator: "check-plugin-cycle.mjs", candidateFirst: true },
  { name: "external", replay: "external-contract.json", negative: arg("--negative-external"), validator: "check-external.mjs", candidateFirst: true },
@@ -35,7 +35,7 @@ const cases = [
  { name: "worker-quit-durable", replay: "worker-quit-durable.json", negative: arg("--negative-worker-quit"), validator: "check-worker-quit.mjs", mode: "durable", quitAfterFault: true },
  { name: "worker-quit-uncommitted", replay: "worker-quit-uncommitted.json", negative: arg("--negative-worker-quit"), validator: "check-worker-quit.mjs", mode: "uncommitted", quitAfterFault: true },
 ];
-for (const test of cases) assert.ok(test.negative, `a failing control is required for ${test.name}`);
+for (const test of cases) { assert.ok(test.negative, `a failing control is required for ${test.name}`); if (test.name === "external-merge") assert.ok(test.negativeLarge, "the measured large-note bounded control is required"); }
 mkdirSync(out, { recursive: true });
 function run(file, args, log, env) {
  const child = spawnSync(process.execPath, [new URL(file, import.meta.url).pathname, ...args], {
@@ -64,6 +64,7 @@ for (const version of versions) for (const test of cases) {
     "--replay", new URL(`./replays/${test.replay}`, import.meta.url).pathname], join(dir, "gate.log"), env);
   }
   const validationArgs = test.editing ? [dir, test.negative, "--build", build, "--cases", test.editing==="first-save"?"6":"2"] : test.drawing || test.candidateFirst ? [dir, test.negative] : test.quitAfterFault ? [dir, test.mode, test.negative] : [test.negative, dir, test.mode];
+  if(test.negativeLarge)validationArgs.push(test.negativeLarge);
   if(test.stopBeforeValidation)for(const key of ['a','b'])await down(`${name}-${key}`);
   const proof = JSON.parse(run(test.validator, validationArgs, join(dir, "validation.log"), env));
   rows.push({ version, case: test.name, proof, status: "passed" });

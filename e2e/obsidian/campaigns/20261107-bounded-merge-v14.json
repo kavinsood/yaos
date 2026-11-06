@@ -1,0 +1,560 @@
+{
+  "schema": 1,
+  "name": "20261107-bounded-merge-14",
+  "iteration": "14",
+  "date": "20261107",
+  "buildSha256": "b30fac8864f9bf1eb80f64628f25fdc595310235523759dab80439ba680433b9",
+  "drawingProof": "save-read-drawing-proof-20261106-v1",
+  "reloadProof": "save-read-reload-proof-20261106-v1",
+  "phases": {
+    "native-gate": {
+      "dir": "bounded-merge-native-gate-20261107-v1",
+      "labels": {
+        "open": "sqno14"
+      }
+    },
+    "tab-close": {
+      "dir": "save-read-tab-close-20261106-v1",
+      "labels": {
+        "prefix": "sqt9"
+      }
+    },
+    "safety": {
+      "dir": "save-read-safety-20261106-v1",
+      "labels": {
+        "prefix": "sqs9"
+      }
+    },
+    "offline": {
+      "dir": "save-read-offline-20261106-v1",
+      "labels": {
+        "prefix": "sqo9"
+      }
+    },
+    "key-survival": {
+      "dir": "save-read-key-survival-20261106-v1",
+      "labels": {
+        "prefix": "sqk9"
+      }
+    },
+    "plugin-and-triple": {
+      "dir": "save-read-plugin-and-triple-20261106-v1",
+      "labels": {
+        "triple": "sqtr9",
+        "matrix": "sqpm9"
+      }
+    },
+    "full-prefilters": {
+      "dir": "save-read-full-prefilters-20261106-v1"
+    },
+    "switch-matrix": {
+      "dir": "save-read-switch-matrix-20261106-v1",
+      "labels": {
+        "prefix": "sqsm9"
+      }
+    },
+    "edit-matrix": {
+      "dir": "save-read-edit-matrix-20261106-v1",
+      "labels": {
+        "prefix": "sqem9"
+      }
+    },
+    "fileops-matrix": {
+      "dir": "bounded-merge-fileops-matrix-20261107-v1",
+      "labels": {
+        "prefix": "sqfm14"
+      }
+    }
+  },
+  "nativeLoadingProof": "save-read-native-loadgap-proof-20261106-v1",
+  "awakeClockProof": "save-read-awake-clock-validation-20261106-v1",
+  "nativeLoadingPrefix": "lgguard-sq9",
+  "initialSaveProof": "save-read-initial-proof-20261106-v1",
+  "saveReadProof": "save-read-concurrent-proof-20261106-v1",
+  "fileOperationCases": [
+    {
+      "version": "1.14.5",
+      "profile": "mixed",
+      "seed": 1,
+      "phase": "editor-focus-fileops-matrix-20261106-v1",
+      "label": "sqfm12-1145-mixed-1",
+      "retained": true
+    },
+    {
+      "version": "1.14.5",
+      "profile": "mixed",
+      "seed": 2,
+      "phase": "editor-focus-fileops-matrix-20261106-v1",
+      "label": "sqfm12-1145-mixed-2",
+      "retained": true
+    },
+    {
+      "version": "1.14.5",
+      "profile": "mixed",
+      "seed": 3,
+      "phase": "editor-focus-fileops-matrix-20261106-v1",
+      "label": "sqfm12-1145-mixed-3",
+      "retained": true
+    },
+    {
+      "version": "1.14.5",
+      "profile": "rename",
+      "seed": 1,
+      "phase": "editor-focus-fileops-matrix-20261106-v1",
+      "label": "sqfm12-1145-rename-1",
+      "retained": true
+    },
+    {
+      "version": "1.14.5",
+      "profile": "rename",
+      "seed": 2,
+      "phase": "editor-focus-fileops-matrix-20261106-v1",
+      "label": "sqfm12-1145-rename-2",
+      "retained": true
+    },
+    {
+      "version": "1.14.5",
+      "profile": "rename",
+      "seed": 3,
+      "phase": "editor-focus-fileops-matrix-20261106-v1",
+      "label": "sqfm12-1145-rename-3",
+      "retained": true
+    },
+    {
+      "version": "1.14.5",
+      "profile": "move",
+      "seed": 1,
+      "phase": "editor-focus-fileops-matrix-20261106-v1",
+      "label": "sqfm12-1145-move-1",
+      "retained": true
+    },
+    {
+      "version": "1.14.5",
+      "profile": "move",
+      "seed": 2,
+      "phase": "editor-focus-fileops-matrix-20261106-v1",
+      "label": "sqfm12-1145-move-2",
+      "retained": true
+    },
+    {
+      "version": "1.14.5",
+      "profile": "move",
+      "seed": 3,
+      "phase": "editor-focus-fileops-matrix-20261106-v1",
+      "label": "sqfm12-1145-move-3",
+      "retained": true
+    },
+    {
+      "version": "1.14.5",
+      "profile": "tabs",
+      "seed": 1,
+      "phase": "editor-focus-fileops-matrix-20261106-v1",
+      "label": "sqfm12-1145-tabs-1",
+      "retained": true
+    },
+    {
+      "version": "1.14.5",
+      "profile": "tabs",
+      "seed": 2,
+      "phase": "editor-focus-fileops-matrix-20261106-v1",
+      "label": "sqfm12-1145-tabs-2",
+      "retained": true
+    },
+    {
+      "version": "1.14.5",
+      "profile": "tabs",
+      "seed": 3,
+      "phase": "editor-focus-fileops-matrix-20261106-v1",
+      "label": "sqfm12-1145-tabs-3",
+      "retained": true
+    },
+    {
+      "version": "1.14.5",
+      "profile": "edit",
+      "seed": 1,
+      "phase": "editor-focus-fileops-matrix-20261106-v1",
+      "label": "sqfm12-1145-edit-1",
+      "retained": true
+    },
+    {
+      "version": "1.14.5",
+      "profile": "edit",
+      "seed": 2,
+      "phase": "editor-focus-fileops-matrix-20261106-v1",
+      "label": "sqfm12-1145-edit-2",
+      "retained": true
+    },
+    {
+      "version": "1.14.5",
+      "profile": "edit",
+      "seed": 3,
+      "phase": "editor-focus-fileops-matrix-20261106-v1",
+      "label": "sqfm12-1145-edit-3",
+      "retained": true
+    },
+    {
+      "version": "1.14.5",
+      "profile": "dirty",
+      "seed": 1,
+      "phase": "editor-focus-fileops-matrix-20261106-v1",
+      "label": "sqfm12-1145-dirty-1",
+      "retained": true
+    },
+    {
+      "version": "1.14.5",
+      "profile": "dirty",
+      "seed": 2,
+      "phase": "editor-focus-fileops-matrix-20261106-v1",
+      "label": "sqfm12-1145-dirty-2",
+      "retained": true
+    },
+    {
+      "version": "1.14.5",
+      "profile": "dirty",
+      "seed": 3,
+      "phase": "editor-focus-fileops-matrix-20261106-v1",
+      "label": "sqfm12-1145-dirty-3",
+      "retained": true
+    },
+    {
+      "version": "1.14.5",
+      "profile": "disrupt",
+      "seed": 1,
+      "phase": "editor-focus-fileops-matrix-20261106-v1",
+      "label": "sqfm12-1145-disrupt-1",
+      "retained": true
+    },
+    {
+      "version": "1.14.5",
+      "profile": "disrupt",
+      "seed": 2,
+      "phase": "editor-focus-fileops-matrix-20261106-v1",
+      "label": "sqfm12-1145-disrupt-2",
+      "retained": true
+    },
+    {
+      "version": "1.14.5",
+      "profile": "disrupt",
+      "seed": 3,
+      "phase": "editor-focus-fileops-matrix-20261106-v1",
+      "label": "sqfm12-1145-disrupt-3",
+      "retained": true
+    },
+    {
+      "version": "1.14.5",
+      "profile": "net",
+      "seed": 1,
+      "phase": "editor-focus-fileops-matrix-20261106-v1",
+      "label": "sqfm12-1145-net-1",
+      "retained": true
+    },
+    {
+      "version": "1.14.5",
+      "profile": "net",
+      "seed": 2,
+      "phase": "editor-focus-fileops-matrix-20261106-v1",
+      "label": "sqfm12-1145-net-2",
+      "retained": true
+    },
+    {
+      "version": "1.14.5",
+      "profile": "net",
+      "seed": 3,
+      "phase": "editor-focus-fileops-matrix-20261106-v1",
+      "label": "sqfm12-1145-net-3",
+      "retained": true
+    },
+    {
+      "version": "1.14.5",
+      "profile": "external",
+      "seed": 1,
+      "phase": "editor-focus-fileops-matrix-20261106-v1",
+      "label": "sqfm12-1145-external-1",
+      "retained": true
+    },
+    {
+      "version": "1.14.5",
+      "profile": "external",
+      "seed": 2,
+      "phase": "editor-focus-fileops-matrix-20261106-v1",
+      "label": "sqfm12-1145-external-2",
+      "retained": true
+    },
+    {
+      "version": "1.14.5",
+      "profile": "external",
+      "seed": 3,
+      "phase": "editor-focus-fileops-matrix-20261106-v1",
+      "label": "sqfm12-1145-external-3",
+      "retained": true
+    },
+    {
+      "version": "1.14.5",
+      "profile": "extoverlap",
+      "seed": 1,
+      "phase": "bounded-merge-fileops-matrix-20261107-v1",
+      "label": "sqfm14-1145-extoverlap-1",
+      "retained": false
+    },
+    {
+      "version": "1.14.5",
+      "profile": "extoverlap",
+      "seed": 2,
+      "phase": "bounded-merge-fileops-matrix-20261107-v1",
+      "label": "sqfm14-1145-extoverlap-2",
+      "retained": false
+    },
+    {
+      "version": "1.14.5",
+      "profile": "extoverlap",
+      "seed": 3,
+      "phase": "external-merge-fileops-matrix-20261107-v1",
+      "label": "sqfm13-1145-extoverlap-3",
+      "retained": true
+    },
+    {
+      "version": "1.15.0",
+      "profile": "mixed",
+      "seed": 1,
+      "phase": "bounded-merge-fileops-matrix-20261107-v1",
+      "label": "sqfm14-1150-mixed-1",
+      "retained": false
+    },
+    {
+      "version": "1.15.0",
+      "profile": "mixed",
+      "seed": 2,
+      "phase": "bounded-merge-fileops-matrix-20261107-v1",
+      "label": "sqfm14-1150-mixed-2",
+      "retained": false
+    },
+    {
+      "version": "1.15.0",
+      "profile": "mixed",
+      "seed": 3,
+      "phase": "bounded-merge-fileops-matrix-20261107-v1",
+      "label": "sqfm14-1150-mixed-3",
+      "retained": false
+    },
+    {
+      "version": "1.15.0",
+      "profile": "rename",
+      "seed": 1,
+      "phase": "bounded-merge-fileops-matrix-20261107-v1",
+      "label": "sqfm14-1150-rename-1",
+      "retained": false
+    },
+    {
+      "version": "1.15.0",
+      "profile": "rename",
+      "seed": 2,
+      "phase": "bounded-merge-fileops-matrix-20261107-v1",
+      "label": "sqfm14-1150-rename-2",
+      "retained": false
+    },
+    {
+      "version": "1.15.0",
+      "profile": "rename",
+      "seed": 3,
+      "phase": "bounded-merge-fileops-matrix-20261107-v1",
+      "label": "sqfm14-1150-rename-3",
+      "retained": false
+    },
+    {
+      "version": "1.15.0",
+      "profile": "move",
+      "seed": 1,
+      "phase": "bounded-merge-fileops-matrix-20261107-v1",
+      "label": "sqfm14-1150-move-1",
+      "retained": false
+    },
+    {
+      "version": "1.15.0",
+      "profile": "move",
+      "seed": 2,
+      "phase": "bounded-merge-fileops-matrix-20261107-v1",
+      "label": "sqfm14-1150-move-2",
+      "retained": false
+    },
+    {
+      "version": "1.15.0",
+      "profile": "move",
+      "seed": 3,
+      "phase": "bounded-merge-fileops-matrix-20261107-v1",
+      "label": "sqfm14-1150-move-3",
+      "retained": false
+    },
+    {
+      "version": "1.15.0",
+      "profile": "tabs",
+      "seed": 1,
+      "phase": "bounded-merge-fileops-matrix-20261107-v1",
+      "label": "sqfm14-1150-tabs-1",
+      "retained": false
+    },
+    {
+      "version": "1.15.0",
+      "profile": "tabs",
+      "seed": 2,
+      "phase": "bounded-merge-fileops-matrix-20261107-v1",
+      "label": "sqfm14-1150-tabs-2",
+      "retained": false
+    },
+    {
+      "version": "1.15.0",
+      "profile": "tabs",
+      "seed": 3,
+      "phase": "bounded-merge-fileops-matrix-20261107-v1",
+      "label": "sqfm14-1150-tabs-3",
+      "retained": false
+    },
+    {
+      "version": "1.15.0",
+      "profile": "edit",
+      "seed": 1,
+      "phase": "bounded-merge-fileops-matrix-20261107-v1",
+      "label": "sqfm14-1150-edit-1",
+      "retained": false
+    },
+    {
+      "version": "1.15.0",
+      "profile": "edit",
+      "seed": 2,
+      "phase": "bounded-merge-fileops-matrix-20261107-v1",
+      "label": "sqfm14-1150-edit-2",
+      "retained": false
+    },
+    {
+      "version": "1.15.0",
+      "profile": "edit",
+      "seed": 3,
+      "phase": "bounded-merge-fileops-matrix-20261107-v1",
+      "label": "sqfm14-1150-edit-3",
+      "retained": false
+    },
+    {
+      "version": "1.15.0",
+      "profile": "dirty",
+      "seed": 1,
+      "phase": "bounded-merge-fileops-matrix-20261107-v1",
+      "label": "sqfm14-1150-dirty-1",
+      "retained": false
+    },
+    {
+      "version": "1.15.0",
+      "profile": "dirty",
+      "seed": 2,
+      "phase": "bounded-merge-fileops-matrix-20261107-v1",
+      "label": "sqfm14-1150-dirty-2",
+      "retained": false
+    },
+    {
+      "version": "1.15.0",
+      "profile": "dirty",
+      "seed": 3,
+      "phase": "bounded-merge-fileops-matrix-20261107-v1",
+      "label": "sqfm14-1150-dirty-3",
+      "retained": false
+    },
+    {
+      "version": "1.15.0",
+      "profile": "disrupt",
+      "seed": 1,
+      "phase": "bounded-merge-fileops-matrix-20261107-v1",
+      "label": "sqfm14-1150-disrupt-1",
+      "retained": false
+    },
+    {
+      "version": "1.15.0",
+      "profile": "disrupt",
+      "seed": 2,
+      "phase": "bounded-merge-fileops-matrix-20261107-v1",
+      "label": "sqfm14-1150-disrupt-2",
+      "retained": false
+    },
+    {
+      "version": "1.15.0",
+      "profile": "disrupt",
+      "seed": 3,
+      "phase": "bounded-merge-fileops-matrix-20261107-v1",
+      "label": "sqfm14-1150-disrupt-3",
+      "retained": false
+    },
+    {
+      "version": "1.15.0",
+      "profile": "net",
+      "seed": 1,
+      "phase": "bounded-merge-fileops-matrix-20261107-v1",
+      "label": "sqfm14-1150-net-1",
+      "retained": false
+    },
+    {
+      "version": "1.15.0",
+      "profile": "net",
+      "seed": 2,
+      "phase": "bounded-merge-fileops-matrix-20261107-v1",
+      "label": "sqfm14-1150-net-2",
+      "retained": false
+    },
+    {
+      "version": "1.15.0",
+      "profile": "net",
+      "seed": 3,
+      "phase": "bounded-merge-fileops-matrix-20261107-v1",
+      "label": "sqfm14-1150-net-3",
+      "retained": false
+    },
+    {
+      "version": "1.15.0",
+      "profile": "external",
+      "seed": 1,
+      "phase": "bounded-merge-fileops-matrix-20261107-v1",
+      "label": "sqfm14-1150-external-1",
+      "retained": false
+    },
+    {
+      "version": "1.15.0",
+      "profile": "external",
+      "seed": 2,
+      "phase": "bounded-merge-fileops-matrix-20261107-v1",
+      "label": "sqfm14-1150-external-2",
+      "retained": false
+    },
+    {
+      "version": "1.15.0",
+      "profile": "external",
+      "seed": 3,
+      "phase": "bounded-merge-fileops-matrix-20261107-v1",
+      "label": "sqfm14-1150-external-3",
+      "retained": false
+    },
+    {
+      "version": "1.15.0",
+      "profile": "extoverlap",
+      "seed": 1,
+      "phase": "bounded-merge-fileops-matrix-20261107-v1",
+      "label": "sqfm14-1150-extoverlap-1",
+      "retained": false
+    },
+    {
+      "version": "1.15.0",
+      "profile": "extoverlap",
+      "seed": 2,
+      "phase": "bounded-merge-fileops-matrix-20261107-v1",
+      "label": "sqfm14-1150-extoverlap-2",
+      "retained": false
+    },
+    {
+      "version": "1.15.0",
+      "profile": "extoverlap",
+      "seed": 3,
+      "phase": "bounded-merge-fileops-matrix-20261107-v1",
+      "label": "sqfm14-1150-extoverlap-3",
+      "retained": false
+    }
+  ],
+  "fileOperationCaseCounts": {
+    "retained": 28,
+    "fresh": 32
+  }
+}

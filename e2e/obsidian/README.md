@@ -39,6 +39,7 @@ npm run test:obsidian-regressions -- \
   --negative-root-command ~/yaos-bench/results/explorer-panel-fileops-matrix-20261106-v1/sqfm10-1145-rename-3 \
   --negative-editor-focus ~/yaos-bench/results/root-command-fileops-matrix-20261106-v1/sqfm11-1145-edit-3 \
   --negative-external-merge ~/yaos-bench/results/editor-focus-fileops-matrix-20261106-v1/sqfm12-1145-extoverlap-3 \
+  --negative-external-large ~/yaos-bench/results/external-merge-fileops-matrix-20261107-v1/sqfm13-1145-extoverlap-1 \
   --negative-quit ~/yaos-bench/results/rapid-quit-20261105/native-old-current \
   --negative-worker ~/yaos-bench/results/worker-ready-20261105/negative-durable \
   --negative-uncommitted ~/yaos-bench/results/worker-ready-20261105/negative-uncommitted \
@@ -174,3 +175,9 @@ imports the product merge or infers success from app output. Every new typed
 character, the exact outside copy, convergence and both stopped models remain
 required. `fileOperationCases` explicitly maps all sixty version/profile/seed
 cases, preserving each retained case’s original source and verified backup.
+
+The same eight-group merge regression also requires the 474K-character note’s
+measured bounded-diff conflict: a line-distance lower bound above 2,000, no
+unique anchors or shared end lines, the whole editor retained, the exact
+outside copy, and continued native input. An in-budget overwrite still must
+apply its independently predicted clean prefix.

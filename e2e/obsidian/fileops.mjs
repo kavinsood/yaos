@@ -410,6 +410,7 @@ export class World {
 		if (e.merge) {
 			appendFileSync(join(this.out, "external-merge-resolutions.ndjson"), `${JSON.stringify({ path: p, text, cleanPrefixApplied: text !== e.text })}\n`);
 			if (text !== e.text) this.cover("external.clean-prefix-merge");
+			if (e.merge.boundedDiff) this.cover("external.bounded-whole-editor");
 		}
 		e.text = text; e.par = new Set(); e.may = []; e.merge = null;
 		this.lineage.get(p).push({ base: text, tokens: new Set() });
