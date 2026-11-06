@@ -3315,3 +3315,36 @@ mixed validation. The whole-phase archive follows those checks; it has
 not yet been created. Then the complete fresh sixty-session file-operation
 matrix, independent qualification and actual 24-hour random gate remain.
 No release clock or owner trial has started.
+
+
+## 2026-11-06 19:52 IST — expanded native phase complete and archived
+
+The expanded native phase passed all 28 permanent cases, both nine-group/
+fifteen-action open-peer folder/large-note replays, and both forty-group
+mixed validation sessions on two and three devices. The mixed sessions
+recorded 561,722 actual monotonic milliseconds of random activity with
+zero violations; validation is true and 24-hour qualification is false.
+Both open-peer runs also passed independent post-shutdown checks: all
+four stopped vaults match their 49-file models exactly.
+
+The complete native phase is preserved with 62 retained full profiles,
+vaults, configs, XDG, recovery keys, build and evidence in
+`linux-explorer-panel-native-gate-20261106-v1.tar`, 823,244,800 bytes,
+verified private GitHub digest
+`3e8a9ca420150bd94c94eaedb6798fb68f74696873ecd407bfe6eccda011396e`.
+The five mixed-validation profiles were separately verified and archived
+before scoped cleanup/pruning:
+
+- `explorer-panel-validation-v1-s1.tar`, 33,914,880 bytes,
+  `046f35c639a306a54ba834e4c57b6cd77bf2b5ba7374f846ce7e7c51dcd2e20e`;
+- `explorer-panel-validation-v1-s2.tar`, 45,025,280 bytes,
+  `6681e3f48ca7f5cc21773774a0f4426fad1156553b2c45458933378c897e77cd`.
+
+The pruning-aware whole-phase archiver rechecked those two local archives,
+GitHub digests, full tar members, installed build hashes, exact stopped
+models and relay cleanup records before referencing them. The main
+persistent queue is now running `sqfm10-1145-mixed-1`, the first of the
+completely fresh sixty-session file-operation matrix. Per-session and
+whole-phase backup watchers are waiting normally. The independent complete
+suite qualification and actual 24-hour gate still follow. No release clock
+or owner trial has started.
