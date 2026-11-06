@@ -2686,3 +2686,30 @@ verified digest
 `625b59eb9a00e91fa0f400f2c98e06f3ff89a0809f194978391fe828f4e448c7`.
 The pipeline is now on text/binary local recovery safety, with both 1.14.5
 positive cases passed. No release clock or owner trial has started.
+
+## 2026-11-06 12:40 IST — recovery safety and beyond-history offline checks passed
+
+Both text/binary recovery safety cases passed on each pinned version:
+four native preimages per text case, three exact raw preimages per binary
+case, a recovered copy and process kill in every case, and the required
+blocked-overwrite checks. The old worker-ready binary control still failed
+for its missing raw preimage. The ten full scoped profiles and evidence are
+backed up as `linux-save-read-safety-20261106-v1.tar`, 129,218,560 bytes,
+verified private GitHub digest
+`7e3f6cbd8d6029230b8e8c92cf71479936f2db30f5ab7b358f033f8e8256c628`.
+
+The offline-history proof passed on both versions. With one offline peer
+edit, 1.14.5 exercised 605 confirmed remote pushes and a 604-version span;
+1.15.0 exercised 606 pushes and a 605-version span. Both exceed the 512-text
+history bound with zero violations. The 1.15.0 session needed time to drain
+its reconnect backlog, then completed all 606 actions cleanly. Four full
+scoped profiles and evidence are preserved in
+`linux-save-read-offline-20261106-v1.tar`, 56,924,160 bytes, verified digest
+`d0217833dbc07da08a6320db004e6076071bacb333a21ac004500e55cbe8e7c7`.
+
+The pipeline is now on twelve fresh-session kill-9/key-survival cases:
+three repetitions per version on basic storage and isolated KWallet6.
+All six basic cases and the first two wallet cases have passed so far.
+The wallet validator observes the exact recovered process and requires
+`encryptionAvailable=true`; the backend name alone is insufficient.
+No owner wallet/profile is used. No release clock or owner trial started.
