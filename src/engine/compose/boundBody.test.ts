@@ -32,15 +32,18 @@ function changesBetween(a: string, b: string): BodyChanges {
 	return out as BodyChanges;
 }
 
-function world() {
-	let text = "";
+function world(initial = "") {
+	let text = initial;
 	const bound = new BoundDocs({ post: () => undefined, window: () => 1e9, durableNow: () => false });
 	bound.add(DOC, "n.md" as VaultPath, 1);
 	const b = bound.get(DOC)!;
 	b.attached.add(1);
 	const body = new BoundBody({
-		bound, disk: undefined as never, diag: () => undefined,
-		runtime: () => ({ log: { boundText: () => text } }) as never,
+		bound, disk: { detachOpaque: () => false } as never, diag: () => undefined,
+		runtime: () => ({
+			rec: { ctx: { synced: () => undefined } },
+			log: { boundText: () => text, boundFrozen: () => false, bodyDurable: () => false, boundRecovery: () => null },
+		}) as never,
 	});
 	/** The replica changes to `next` (a remote entry). */
 	const change = (next: string): void => {
@@ -48,8 +51,41 @@ function world() {
 		text = next;
 		bound.onText(DOC, changes, next.length, "remote", () => text);
 	};
-	return { b, body, change };
+	const attach = async (): Promise<void> => {
+		bound.get(DOC)!.attached.delete(1);
+		body.textChunk({ t: "textChunk", uploadId: 1, bytes: encodeUtf16(text), last: true });
+		body.textChunk({ t: "textChunk", uploadId: 2, bytes: encodeUtf16(text), last: true });
+		await body.attach({ t: "bodyAttach", docId: DOC, viewId: 1, editor: 1, base: null, saved: 2, recovery: [] });
+		assert.ok(bound.get(DOC)!.attached.has(1), "the real attachment path must complete");
+	};
+	return { b, body, change, attach, bound };
 }
+
+// Real concurrent-s1 trace: first push advances version 0 before the blur-triggered save mark arrives.
+test("the first attached version resolves a save mark after local and remote typing", async () => {
+	const { b, body, change, attach } = world("note");
+	await attach();
+	change("Znote");
+	change("ZnoteA");
+	body.saveMark(mark(0, [[0, "Z"], 4]));
+	assert.deepEqual(b.candidates, ["Znote"]);
+	body.saveMark(mark(0, null));
+	assert.deepEqual(b.candidates, ["Znote", "note"]);
+});
+
+test("a reopened document retains its nonzero attachment version for the first save", async () => {
+	const { body, change, attach, bound } = world("note");
+	await attach();
+	change("Znote");
+	bound.drop(DOC);
+	bound.add(DOC, "n.md" as VaultPath, 1);
+	const reopened = bound.get(DOC)!;
+	assert.equal(reopened.version, 1);
+	await attach();
+	change("rZnote");
+	body.saveMark(mark(1, [[0, "r"], 5]));
+	assert.deepEqual(reopened.candidates, ["rZnote"]);
+});
 
 test("a save mark of an older version with nothing pending records that version's text", () => {
 	const { b, body, change } = world();

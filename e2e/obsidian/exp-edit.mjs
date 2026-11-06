@@ -418,6 +418,15 @@ const SCENARIOS = {
 		await typeFor(A, x, "end", { ms: SECS * 1000 });
 		await bt;
 	},
+	// Minimized concurrent-s1: native focus changes save B's first unconfirmed character after its first push.
+	"first-save": async () => {
+		const x = NOTE ?? pick(plain);
+		await A.open(x); await B.open(x);
+		await startTyping(A, x, "end"); await startTyping(B, x, "start");
+		const bt = typeFor(B, x, "start", { ms: 5000, chars: 2 });
+		await typeFor(A, x, "end", { ms: 5000, chars: 6 });
+		await bt;
+	},
 	// 5b. B types in the editor; A's note is closed and a program edits its file (a whole line at its top, at once)
 	"concurrent-ext": async () => {
 		const x = NOTE ?? pick(plain);

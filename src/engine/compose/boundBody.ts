@@ -13,7 +13,7 @@ import type { BodyChanges, MainToEngine } from "../../protocol/messages";
 import { decodeUtf16 } from "../../protocol/utf16";
 import { rebaseSnapshot } from "../body/rebaseSnapshot";
 import { applyToString, editsToChanges, type TextChanges } from "../body/textChanges";
-import { SAVE_CANDIDATES, type BoundDocs } from "./boundDocs";
+import { RECENT_TEXTS, SAVE_CANDIDATES, type BoundDocs } from "./boundDocs";
 import type { BoundDisk } from "./boundDisk";
 import type { VaultRuntime } from "./vaultRuntime";
 
@@ -130,6 +130,12 @@ export class BoundBody {
 			}
 		}
 		b.attached.add(m.viewId);
+		// The first push can reach the worker before the native blur-save mark. That mark still names the
+		// attachment version (including a nonzero version after reopening), so retain its text before any entry.
+		if (b.recent[b.recent.length - 1]?.version !== b.version) {
+			b.recent.push({ version: b.version, text: target });
+			if (b.recent.length > RECENT_TEXTS) b.recent.shift();
+		}
 		const changes = editor === target ? (editor.length > 0 ? [editor.length] : []) : editsToChanges(minimalDiff(editor, target), editor.length);
 		this.deps.bound.queue(b, { t: "bound", viewId: m.viewId, attach: m.editor, version: b.version, changes, length: target.length, recovery: rt.log.boundRecovery(m.docId, b.frameFailed) });
 		if (b.diskText === null) b.diskText = saved ?? editor;

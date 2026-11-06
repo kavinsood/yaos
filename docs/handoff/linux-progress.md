@@ -2266,3 +2266,47 @@ SHA256 `e00e075e1f1c083432d946b0034434c2fd64f0a623990d86d44df2d9a49445c1`.
 The final native family, dirty switching with the 2M hub, is running. V7 has
 258 passing matrix rows and 5,237 native load-gap hits. The complete broad
 suite and actual 24-hour gate remain incomplete; no owner trial has started.
+
+
+## 2026-11-06 07:49 IST — native matrix complete; concurrent-edit conflict blocks release
+
+V7 completed the full native-switch matrix with status exit 0: all 264 rows
+across both public versions, 960 dirty-input rounds, 5,274 measured load gaps,
+zero premature opens and zero oracle problems. Each of the 24 stopped
+family-device vaults matched its final independent model. A completion audit
+also checked every expected seed/gap pair and each underlying case result.
+The final 1.15.0 dirty-h2m family passed 240 rounds and 37 gaps; its full cold
+backup is `linux-switch-v7-1150-dirty-h2m-20261106.tar`, 41,543,680 bytes,
+verified GitHub SHA256
+`e89cff8b41505bb71cbd34cec9b69bf116d352b7284711319835d1468e4ac73f`.
+All native matrix evidence, provenance and the completion audit are backed up
+as `linux-switch-v7-complete-evidence-20261106.tar`, 268,113,920 bytes,
+verified GitHub SHA256
+`ef1b89b3b42682005e026fb27eac2e43af1e1ab5023ac4e0b2d676a00b6c0237`.
+
+The automatically following editing matrix failed its first concurrent seed
+on 1.14.5: B created a conflict copy after its first two characters while A
+was typing at the opposite end. The canonical files matched the model, but
+the extra copy is a genuine integrity failure until repaired. The harness
+froze all twelve scoped app processes. Full profiles, vaults, XDG, device
+configs, exact recovery key, traces, IndexedDB and candidate were archived
+before killing those frozen processes without resuming them. Verified private
+backup: `linux-concurrent-edit-conflict-20261106-v1.tar`, 26,664,960 bytes,
+SHA256 `549d2cbeef84eecd60de2caddf6a0ad96e51276ecc76b71d7620cbbe67620a10`.
+The editing phase stays failed and both downstream phases stopped. No 24-hour
+clock or owner trial has started.
+
+Trace B posts its first bodyPush at 71 ms and bodySaveMark(version=0,
+pending=first-character) at 72 ms. BoundDocs retained post-change texts only;
+the initial attachment's version 0 was absent, so the save mark could not
+resolve. The reconciler consequently treated that native save as an outside
+edit and copied it. Two focused unit regressions reproduce missing initial
+history after a fresh attachment and after reopening at a nonzero version.
+Both fail on original source and pass when attachment text is retained;
+all fifteen BoundBody tests pass. Initial test-harness attempts omitted the
+attachment's format-classification dependency and are retained separately;
+the valid before/after evidence is unit-before-v2.log/unit-after-v2.log.
+The candidate retains the initial text within the existing 512-version bound.
+Real-app proof and a permanent native regression are still required; this is
+not a proven fix yet. Any product change requires fresh same-bundle suite and
+24-hour evidence.

@@ -1,7 +1,7 @@
 import {freezeDevices} from "./freeze.mjs";
 import {snapshotHarness} from "./source-snapshot.mjs";
 // Sequential confirmation of the editing scenarios on fresh, paired, real Obsidian devices.
-// node e2e/obsidian/edit-matrix.mjs --label edit --build DIR --relay URL --out DIR [--asar 1.14.5] [--secs 60]
+// node e2e/obsidian/edit-matrix.mjs --label edit --build DIR --relay URL --out DIR [--asar 1.14.5] [--secs 60] [--scenarios concurrent,first-save]
 // A has the owner's plugin set; B has core plugins only. Stop before any restore after a failing run.
 import { spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -25,7 +25,9 @@ const root = join(homedir(), "yaos-bench");
 const orig = join(root, "originals", `${label}-owner`);
 const plain = join(root, "originals", `${label}-plain`);
 const empty = join(root, "originals", `${label}-empty`);
-const scenarios = ["concurrent", "solo-other", "solo-idle", "solo-open", "pauses", "switchback", "postsync", "folder", "big", "concurrent-ext", "offline", "offline-closed", "views"];
+const fullScenarios = ["concurrent", "solo-other", "solo-idle", "solo-open", "pauses", "switchback", "postsync", "folder", "big", "concurrent-ext", "offline", "offline-closed", "views"];
+const scenarios = arg("--scenarios", fullScenarios.join(",")).split(",");
+if (new Set(scenarios).size !== scenarios.length || scenarios.some(s => ![...fullScenarios, "first-save"].includes(s))) throw new Error("invalid or duplicate editing scenarios");
 const rows = [];
 mkdirSync(out, { recursive: true });
 snapshotHarness(out);
