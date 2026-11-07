@@ -299,6 +299,13 @@ async function replaceAll(w, d, a) {
 
 async function external(w, d, a) {
 	const abs = (p) => join(d.vault, p);
+	if (a.watchFolders) {
+		const snapshot = await d.ev(`(() => {
+			const a = app.vault.adapter;
+			return { watchers: Object.keys(a.watchers ?? {}), folders: Object.entries(a.files ?? {}).filter(([, f]) => f.type === 'folder').map(([p]) => p) };
+		})()`);
+		appendFileSync(join(w.out, "folder-watchers.ndjson"), `${JSON.stringify({ device: d.name, ...a.watchFolders, ...snapshot })}\n`);
+	}
 	let overlap = false;
 	if (a.expectOverlap) {
 		const expected = w.model.get(a.path);

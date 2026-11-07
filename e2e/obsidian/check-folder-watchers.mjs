@@ -1,0 +1,41 @@
+// Native folder moves must preserve observation of outside edits in every descendant.
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {readFileSync} from 'node:fs';
+import {join,dirname,resolve} from 'node:path';
+import {ROOT,device} from './bench.mjs';
+import {checkStoppedDevices} from './stopped-oracle.mjs';
+const[candidate,negative]=process.argv.slice(2);
+for(const p of[candidate,negative])assert.ok(p&&resolve(p).startsWith(ROOT+'/results/'));
+assert.notEqual(resolve(candidate),resolve(negative));
+const json=(d,n)=>JSON.parse(readFileSync(join(d,n),'utf8'));
+const lines=(d,n)=>readFileSync(join(d,n),'utf8').trim().split('\n').filter(Boolean).map(JSON.parse);
+const sha=x=>createHash('sha256').update(x).digest('hex');
+const inside=(p,parent)=>p===parent||p.startsWith(parent+'/');
+const bad=json(negative,'result.json');
+assert.equal(bad.steps,4);assert.equal(bad.harnessError,null);
+assert.equal(bad.violations.length,1);assert.equal(bad.violations[0].kind,'not-settled');
+assert.ok(bad.violations[0].diffs.some(x=>x.kind==='expected-conflict-copy-missing'));
+const map=json(dirname(negative),'watcher-map-before-timeout.json');
+assert.ok(map.watchers.some(w=>w.path.startsWith('buffer/')));
+assert.ok(!map.watchers.some(w=>w.path==="skill's tool/buffer/relay"));
+assert.ok(map.files.some(f=>f.path==="skill's tool/buffer/relay"&&f.type==='folder'));
+const r=json(candidate,'result.json');assert.equal(r.steps,6);assert.equal(r.devices,2);
+assert.equal(r.harnessError,null);assert.deepEqual(r.violations,[]);
+assert.equal(r.coverage['move.menu'],2);assert.equal(r.coverage['external.overlap-window'],2);assert.equal(r.coverage['external.expected-copy'],2);
+const windows=lines(candidate,'folder-watchers.ndjson');assert.equal(windows.length,2);assert.equal(new Set(windows.map(w=>w.device)).size,2);
+for(const w of windows){
+ const folders=w.folders.filter(p=>inside(p,w.to));assert.ok(folders.length>=4);
+ assert.ok(folders.every(p=>w.watchers.includes(p)),'each actual descendant folder has its native watcher');
+ assert.ok(!w.watchers.some(p=>inside(p,w.from)),'no callback keeps the old folder prefix');
+}
+const writes=lines(candidate,'external-writes.ndjson');assert.equal(writes.length,2);
+assert.ok(writes.every(w=>w.overlap&&w.disk.length===6000));assert.equal(writes[0].before.length,140000);
+const expected=writes[0].before+' zq126x52120'+' qa after second folder move';
+const model=json(candidate,'model.json');for(const w of writes)assert.ok(model.some(m=>m.path.includes('(conflict')&&m.sha256===sha(w.disk)));
+const names=['a','b'].map(s=>r.label+'-'+s);
+for(const name of names)assert.equal(readFileSync(join(device(name).vault,'naïve/buffer/relay/training version.md'),'utf8'),expected);
+const postStopDevices=checkStoppedDevices(names,join(candidate,'model.json'),join(candidate,'post-stop-folder-watchers.json'));
+const hashes=names.map(n=>sha(readFileSync(join(device(n).vault,'.obsidian/plugins/yaos/main.js'))));assert.equal(new Set(hashes).size,1);
+assert.notEqual(hashes[0],sha(readFileSync(join(ROOT,'builds/save-read-context-v1/main.js'))),'old product must remain a negative control');
+console.log(JSON.stringify({folderWatchersGreen:true,groups:6,parentMoves:2,observedDescendantWindows:2,exactOutsideCopies:2,continuedTypingPreserved:true,negativeControlCaught:true,negative:resolve(negative),buildSha256:hashes[0],postStopDevices,violations:0}));

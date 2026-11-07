@@ -107,6 +107,12 @@ async function smokePlugin(mainJs, manifest, carrier) {
 	// The actual pre-overwrite guarantee is exercised by the filesystem and real-app regressions.
 	vault.adapter.fsPromises = nativeFiles;
 	vault.adapter.getBasePath = () => "/yaos-bundle-smoke-no-native-writes";
+	// Recorded Linux adapter shape; the native folder-event guarantee has real-app coverage.
+	vault.adapter.files = { '/': { type: 'folder' } };
+	vault.adapter.watchers = { '/': {} };
+	vault.adapter.startWatchPath = async (path) => { vault.adapter.watchers[path] = {}; };
+	vault.adapter.stopWatchPath = (path) => { delete vault.adapter.watchers[path]; };
+	const nativeRename = vault.adapter.rename;
 	vault.put("hello.md", "hello from the smoke vault");
 	const workspace = { getLeavesOfType: () => [], on: () => ({}), offref() {}, onLayoutReady: (cb) => cb() };
 	// App.loadLocalStorage / saveLocalStorage: the vault registration's storage (the install record).
@@ -161,9 +167,10 @@ async function smokePlugin(mainJs, manifest, carrier) {
 		const scripts = workerScripts.slice(scriptsBefore);
 		plugin.onunload();
 		await plugin.unloaded;
-		for (const d of plugin.disposers.reverse()) d();
+		for (const d of plugin.disposers.reverse()) await d();
 		await Promise.resolve();
 		if (vault.adapter.fsPromises !== nativeFiles) fail("desktop recovery hook leaked after unload");
+		if (vault.adapter.rename !== nativeRename) fail("desktop folder observation hook leaked after unload");
 		if (nativeCloseListeners.size) fail("desktop close listener leaked after unload");
 		if (ctl.runState().phase !== "stopped") fail(`after unload: ${JSON.stringify(ctl.runState())}`);
 		if (logged.join("\n").includes(TOKEN) || saved.notices.join("\n").includes(TOKEN)) fail("grant secret leaked to logs/notices");

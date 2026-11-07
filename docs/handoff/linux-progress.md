@@ -4436,3 +4436,43 @@ The full preceding native phase archive is independently verified:
 `52864d39ebb8d879983de4cca06468d854be32b4189905dd725b9b79b6741390`,
 with 74 full profiles and two verified case-archive references for the five
 pruned mixed-validation profiles.
+
+
+## 2026-11-07 21:39 IST — missing-copy failure minimized to Linux descendant watchers
+
+The corrected sequential three-group control (80K replacement, 60K paste,
+short native typing and 6K outside overwrite) passes with the exact outside
+copy and two complete fifty-one-file stopped models. An earlier setup-order
+error scheduled open/replace together; that exploratory run is preserved
+separately and is not relied on as the sequential control. Both full pairs
+are backed up in `linux-random-overwrite-simple-controls-20261107-v1.tar`,
+48,762,880 bytes, SHA-256
+`9c927ba0caa3137fbe065cfa1d23ca58a833b53eeb9e6502ceb2339a918987d1`,
+with private GitHub stored digest verified.
+
+Adding one native parent-folder move reproduces the original missing-copy
+failure in four groups/six actions. A read-only raw-CDP snapshot before
+timeout shows Obsidian folder metadata under `skill's tool/buffer/...`,
+while child watchers retain `buffer/embedding` and `buffer/reading`, and
+there is no watcher for the moved `relay` descendant. The pinned native
+adapter.rename implementation restarts only the renamed root watcher and
+reparents descendant file metadata without restarting descendant watchers.
+
+The complete pristine frozen negative pair is privately backed up and its
+GitHub digest verified: `linux-random-overwrite-folder-move-negative-20261107-v1.tar`,
+26,490,880 bytes, SHA-256
+`ebba77d715c2604b9202a09b4e43c85f9ccfef43ca5d95b2f29a99d39d98f663`.
+The exact 6,000 outside bytes are present in the local recovery journal in
+both the original random failure and this minimal failure (same SHA-256
+`7d85843b4ad02d4c1ad87c580b5e2c6ee1e5a2e0cb166a3e87fad6b2d03cf9db`).
+That recovery protection does not excuse the missing merge/conflict copy.
+
+A targeted Linux native-adapter watcher repair is implemented but NOT YET
+proven in the real app. It reparents descendant watchers after native folder
+renames, repairs stale paths at plugin start, shares its lifecycle across
+plugin reloads and reports watcher failures rather than silently continuing.
+Four tests derived from the captured native behavior and client typechecking
+pass. A new six-group real-app regression drives parent moves on each device,
+records actual watcher maps and requires both exact outside-text copies plus
+all continued typing. Real positive proofs and all new-product gates remain
+required; no owner trial or passing 24-hour claim is authorized.

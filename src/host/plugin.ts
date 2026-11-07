@@ -30,6 +30,7 @@ import { leaveGrant } from "./ui/pairing";
 import { registerUi } from "./ui/registerUi";
 import { LocalUndo, installLocalUndo, type NativeFiles } from "./localUndo";
 import { LocalUndoModal } from "./ui/localUndoModal";
+import { installFolderWatchers } from "./folderWatchers";
 
 function resumedEnrollmentNotice(r: ResumedEnrollment | null): void {
 	if (r?.ok) new Notice(`YAOS: this device is now paired with ${r.identity.host}.`);
@@ -76,6 +77,13 @@ export default class YaosPlugin extends Plugin {
 		const desktop = window as unknown as { electron: { remote: { getCurrentWindow(): NativeQuitWindow & { webContents: { session: { flushStorageData(): void } } } } } };
 		const nativeWindow = Platform.isDesktopApp ? desktop.electron.remote.getCurrentWindow() : null;
 		if (nativeWindow && typeof nativeWindow.webContents?.session?.flushStorageData !== "function") throw new Error("YAOS: desktop secret persistence is unavailable; sync was not started");
+		if (Platform.isDesktopApp && Platform.isLinux) {
+			const dispose = await installFolderWatchers(app.vault.adapter, (error) => {
+				new Notice(`YAOS stopped because folder observation failed: ${errorMessage(error)}`, 15_000);
+				void this.controller?.stop();
+			});
+			this.register(() => this.unloaded.then(dispose, dispose));
+		}
 		if (Platform.isDesktopApp) {
 			const desktopAdapter = app.vault.adapter as unknown as { fsPromises: NativeFiles; getBasePath(): string };
 			for (const method of ["stat", "mkdir", "copyFile", "open", "rename", "unlink", "readdir", "readFile", "writeFile"] as const) {
