@@ -4681,3 +4681,19 @@ remain strict. Three adversarial tests cover those distinctions. A fresh
 drawing phase uses a new directory/labels; real-app confirmation is pending.
 Production source/build is unchanged (ecb9cbe0). Completed unrelated checks
 remain evidence; no release-clock or owner-week credit is claimed.
+
+The native control's full stopped profile and evidence are also backed up:
+`linux-native-create-window-control-20261108-v1.tar`, 6,666,240 bytes,
+SHA-256 `318e9eca399a21490f5fb756df693efc02d4302484b25c86a9c21d179436a2ba`,
+with verified GitHub digest. All 29 oracle tests pass. Commit 8d895192 is
+pushed; the first fresh conversion case has passed. Other fresh drawing
+cases are still running, so the drawing phase is not yet claimed green.
+
+A detached v2 parent waits for the fresh drawing phase, then continues from
+native-gate without repeating completed product prefilters or reloads. The
+backup watcher, monitor and guarded final handover follow the revised phase;
+all later qualification and 24-hour requirements remain intact. Restore
+snapshot `linux-folder-watchers-campaign15-bootstrap-20261108-v4.tar.gz`,
+644,691 bytes, SHA-256
+`35927ec985e2662c33cf0cfce8f74e33aa83e5392db1723e729b517aade5c360`,
+is verified privately. The old failed statuses and original evidence remain.
