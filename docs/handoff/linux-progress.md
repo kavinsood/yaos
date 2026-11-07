@@ -4573,3 +4573,24 @@ The ordinary health/awake timer and isolated displays/proxies remain active.
 Use `/home/kavin/yaos-bench/run/folder-watchers-monitor.py` for the current
 combined status. The old failed b30fac88 clock remains failed and reset;
 none of this setup or diagnostic time counts toward the new 24-hour gate.
+
+
+## 2026-11-07 22:30 IST — both full failure histories passed; fresh first-save gate running
+
+The exact original 142-group/250-action history passed on both 1.14.5 and
+1.15.0 with candidate ecb9cbe0: 284 groups/500 actions total, zero violations,
+all eighteen expected exact outside-text copies, and four stopped sixty-one-
+file models matching byte for byte. Both full private backups have verified
+GitHub stored digests:
+
+- `linux-folder-watchers-full-history-1145-20261107-v1.tar`, 62,750,720 bytes,
+  `131c9542a4017a56c0b8df9dc87ec0cf375c5f9f64dab597d2b9b7d61038dd8a`.
+
+- `linux-folder-watchers-full-history-1150-20261107-v1.tar`, 65,198,080 bytes,
+  `53d6cbb65d9c0bc459d13cd2d1b4bd713961ea688deec8e21a35f95b112e77b3`.
+
+Both history prerequisite and backup services exited successfully. Machine
+load fell below the admission threshold, and the detached full campaign
+started its fresh first-save proofs on 1.14.5. All later fresh gates remain
+required. Current actual 24-hour release credit is still zero; the owner
+week has not started.
