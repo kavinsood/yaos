@@ -4799,3 +4799,12 @@ five pruned profiles in the two independently verified complete case archives.
 The queue advanced automatically to tab-close, completed its 1.14.5 portion,
 and is running 1.15.0. All completed earlier phases stay retained. No new
 integrity failure occurred; no dependent test needed to be stopped.
+
+The tab-close phase also passed all 72 trials (Mod+W, X, and palette; vanilla
+and owner-plugin/YAOS comparisons across both versions), with zero violations
+and zero stuck rows in this run. Full archive
+`linux-folder-watchers-tab-close-20261107-v1.tar.gz`, 14,685,290 bytes,
+SHA-256 `e3fba33e22deb116ca1d16e23738d1f10bb3f27814ca977fe7b5aa11c454c24a`,
+contains six complete profiles and has a verified private GitHub digest.
+The parent advanced automatically to current-product local safety-copy and
+recovery checks; all valid completed phases remain retained.
