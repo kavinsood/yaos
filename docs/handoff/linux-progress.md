@@ -4745,3 +4745,24 @@ Updated restore snapshot and controls:
 SHA-256 `3b5b87841e9eec9e09af9937af8759f6ca54a958e5f890e8e24d99d74622bdd5`,
 with verified private GitHub digest. The candidate remains unchanged; the
 24-hour release clock and owner week have not started.
+
+## 2026-11-08 — resumed native queue monitored; future backup watchers repaired
+
+The permanent gate has passed 26/36 cases without failures; all 25 completed
+cases at the initial audit had valid passed checkpoints. All 1.14.5 cases are
+complete and 1.15.0 is progressing. No native run was interrupted or repeated.
+
+Health inspection found the future switch-family and edit-version backup
+watchers had exited at startup because `set -e` treated their not-yet-created
+phase status files as errors. Fresh v2 watcher scripts now treat a missing
+status as not started, preserve the historical failed scripts, and wait under
+separate low-priority user units. Both units remain active; the monitor now
+shows their status explicitly. This is an operational wait-loop correction,
+not an application failure or a reason to invalidate completed tests.
+
+Restore snapshot `linux-folder-watchers-campaign15-bootstrap-20261108-v6.tar.gz`,
+2,407,358 bytes, SHA-256
+`02bea13248e776469ecdd562bc070ac8e0a7d7dcca3a9e243a6e96914f8dfe9f`,
+has a verified private GitHub digest. Product ec b9 (full hash in campaign15)
+is unchanged. All later gates, 24 actual random-session hours and the owner's
+copy-vault week remain required; no release-clock credit is claimed.
