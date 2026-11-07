@@ -87,7 +87,7 @@
           "dev": "a",
           "op": "move",
           "path": "skill's tool/buffer",
-          "to": "na\u00efve",
+          "to": "d\u00e9j\u00e0-vu",
           "via": "menu"
         }
       ]
@@ -100,7 +100,7 @@
         {
           "dev": "a",
           "op": "open",
-          "path": "na\u00efve/buffer/relay/training version.md",
+          "path": "d\u00e9j\u00e0-vu/buffer/relay/training version.md",
           "via": "explorer"
         }
       ],
@@ -108,7 +108,7 @@
         {
           "dev": "a",
           "op": "type",
-          "path": "na\u00efve/buffer/relay/training version.md",
+          "path": "d\u00e9j\u00e0-vu/buffer/relay/training version.md",
           "text": " qa after second folder move",
           "delay": 0,
           "gap": 50
@@ -119,13 +119,13 @@
           "dev": "a",
           "op": "external",
           "kind": "overwrite",
-          "path": "na\u00efve/buffer/relay/training version.md",
+          "path": "d\u00e9j\u00e0-vu/buffer/relay/training version.md",
           "seed": 128,
           "size": 6000,
           "expectOverlap": true,
           "watchFolders": {
             "from": "skill's tool/buffer",
-            "to": "na\u00efve/buffer"
+            "to": "d\u00e9j\u00e0-vu/buffer"
           }
         }
       ]

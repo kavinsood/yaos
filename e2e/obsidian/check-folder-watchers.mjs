@@ -34,7 +34,7 @@ assert.ok(writes.every(w=>w.overlap&&w.disk.length===6000));assert.equal(writes[
 const expected=writes[0].before+' zq126x52120'+' qa after second folder move';
 const model=json(candidate,'model.json');for(const w of writes)assert.ok(model.some(m=>m.path.includes('(conflict')&&m.sha256===sha(w.disk)));
 const names=['a','b'].map(s=>r.label+'-'+s);
-for(const name of names)assert.equal(readFileSync(join(device(name).vault,'naïve/buffer/relay/training version.md'),'utf8'),expected);
+for(const name of names)assert.equal(readFileSync(join(device(name).vault,'déjà-vu/buffer/relay/training version.md'),'utf8'),expected);
 const postStopDevices=checkStoppedDevices(names,join(candidate,'model.json'),join(candidate,'post-stop-folder-watchers.json'));
 const hashes=names.map(n=>sha(readFileSync(join(device(n).vault,'.obsidian/plugins/yaos/main.js'))));assert.equal(new Set(hashes).size,1);
 assert.notEqual(hashes[0],sha(readFileSync(join(ROOT,'builds/save-read-context-v1/main.js'))),'old product must remain a negative control');

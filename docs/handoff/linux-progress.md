@@ -4476,3 +4476,30 @@ pass. A new six-group real-app regression drives parent moves on each device,
 records actual watcher maps and requires both exact outside-text copies plus
 all continued typing. Real positive proofs and all new-product gates remain
 required; no owner trial or passing 24-hour claim is authorized.
+
+
+## 2026-11-07 21:44 IST — watcher candidate built; positive replay destination corrected
+
+Production fix `479397ad` is pushed. Build/typecheck, all four focused tests
+and lint pass; the bundle smoke verifies native-hook installation/disposal
+and worker wiring. The immutable candidate is `builds/folder-watchers-v1`,
+SHA-256 `ecb9cbe07b83e9219c1941da7f62aa284a27e1e4d29401b660672a9f163aa7da`,
+with source 479397ad and identical-source verification. This is a new product;
+the old b30fac88 qualification cannot qualify it.
+
+Its first 1.14.5 overlap window after the parent move preserved the exact
+outside copy. The test subsequently failed because its second destination,
+`naïve`, is absent from vault seed one. This is a fixture error, and the run
+is not counted as a complete positive proof. Before retirement, all twelve
+frozen processes and full state were privately backed up and verified:
+`linux-folder-watchers-destination-fixture-failure-20261107-v1.tar`,
+26,716,160 bytes, SHA-256
+`5ddede164bbc8148f3fc1f2a9015356a8086698a93e4f49fad7f0facf6cdc9ec`.
+
+The corrected second destination `déjà-vu` was confirmed to exist and contain
+no `buffer` child on both actual vaults. A fresh proof is running under
+`yaos-folder-watchers-proof-v2`, result `folder-watchers-proof-20261107-v2`,
+labels fwfix2-1145/fwfix2-1150. The six-group replay must preserve two exact
+outside branches, the full continued editor text and both stopped models,
+while recording valid descendant watcher maps after moves on both devices.
+The 24-hour clock remains reset and no owner trial has started.
