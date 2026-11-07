@@ -4728,3 +4728,20 @@ windows, two native conversions and twelve stopped-device checks, zero
 violations. The queue metadata parent was briefly held while installing retry
 support; no native app was paused. Completed simulations/reloads stay retained,
 and the queue resumes at the permanent native gate with the new checkpoints.
+
+The live native gate has now passed its first drawing case and sealed a real
+checkpoint: 27 hashed input roots/files, nine physical roots (two complete
+vault/profile/XDG/config sets plus recovery key), and 145 artifact entries.
+The metadata hold is cleared and the serial native queue is running. Lint and
+the no-real-time guard pass. Scoped prefilter controls on the final code again
+proved actual `retained: true`, with `fullGate: false`.
+
+The complete fresh drawing phase is privately backed up, digest verified:
+`linux-folder-watchers-drawing-proof-20261108-v2.tar.gz`, 173,165,950 bytes,
+SHA-256 `ee12838aed47b2f79806cd0c1545ae552d2353f5763688a6e8bd4ab3a3ced2a9`.
+The failure classification is saved beside the original failed attempt.
+Updated restore snapshot and controls:
+`linux-folder-watchers-campaign15-bootstrap-20261108-v5.tar.gz`, 2,407,058 bytes,
+SHA-256 `3b5b87841e9eec9e09af9937af8759f6ca54a958e5f890e8e24d99d74622bdd5`,
+with verified private GitHub digest. The candidate remains unchanged; the
+24-hour release clock and owner week have not started.

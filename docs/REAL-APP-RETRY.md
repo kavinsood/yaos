@@ -55,6 +55,10 @@ failures, changed inputs, altered evidence or profiles, and live profiles
 force a fresh run. The original attempt stays intact. Old captures without
 checkpoints are not automatically certified retroactively. All 36 required
 cases and the existing qualification checks still have to pass.
+The locked dependency environment is a campaign prerequisite: compare the
+current dependency lock with the capture's `harness-snapshot.json` Git commit
+before native resume. If dependencies changed, run fresh native cases instead
+of reusing their checkpoints. Keep dependencies pinned during a campaign.
 
 ## Independent prefilter checkpoints
 
