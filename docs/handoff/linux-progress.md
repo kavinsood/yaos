@@ -4763,6 +4763,21 @@ not an application failure or a reason to invalidate completed tests.
 Restore snapshot `linux-folder-watchers-campaign15-bootstrap-20261108-v6.tar.gz`,
 2,407,358 bytes, SHA-256
 `02bea13248e776469ecdd562bc070ac8e0a7d7dcca3a9e243a6e96914f8dfe9f`,
-has a verified private GitHub digest. Product ec b9 (full hash in campaign15)
+has a verified private GitHub digest. Product ecb9cbe0 (full hash in campaign15)
 is unchanged. All later gates, 24 actual random-session hours and the owner's
 copy-vault week remain required; no release-clock credit is claimed.
+
+## 2026-11-08 — all 36 permanent native regressions passed
+
+Both pinned versions completed all eighteen permanent cases each, with zero
+failed cases. All 36 have passed checkpoints sealed after validation and
+native shutdown. The candidate and test source remain unchanged. This covers
+fresh drawing/conversion, dirty reload, first-save, queued-save, explorer/root
+commands/editor focus, outside-merge, folder watchers, first-session, plugin
+cycles, outside-edit contract, rapid quit/relaunch, and worker recovery/quit
+variants. Valid completed phases remain retained; no broad suite reset ran.
+
+The parent has advanced automatically to open-peer folder/large-note
+operations on 1.14.5, followed by 1.15.0 and mixed validation. These additional
+checks are still required before the native phase and its full backup count
+as complete. The release clock has not started.
