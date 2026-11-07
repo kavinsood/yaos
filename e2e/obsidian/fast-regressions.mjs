@@ -1,6 +1,6 @@
 // Permanent native regression gate for reproduced drawing, lifecycle and native outside-reload failures.
 // npm run test:obsidian-regressions -- --build DIR --relay URL --out DIR
-//   --negative-drawing DIR --negative-conversion DIR --negative-reload DIR --negative-first-save DIR --negative-save-read DIR --negative-explorer-panel DIR --negative-root-command DIR --negative-editor-focus DIR --negative-external-merge DIR --negative-external-large DIR --negative-quit DIR --negative-worker DIR --negative-uncommitted DIR --negative-worker-quit DIR --negative-external DIR --negative-plugin DIR --negative-key DIR [--versions 1.14.5,1.15.0]
+//   --negative-drawing DIR --negative-conversion DIR --negative-reload DIR --negative-first-save DIR --negative-save-read DIR --negative-explorer-panel DIR --negative-root-command DIR --negative-editor-focus DIR --negative-external-merge DIR --negative-external-large DIR --negative-folder-watchers DIR --negative-quit DIR --negative-worker DIR --negative-uncommitted DIR --negative-worker-quit DIR --negative-external DIR --negative-plugin DIR --negative-key DIR [--versions 1.14.5,1.15.0]
 // Negative directories must be real failing captures accepted by each validator. Re-prove controls when the bench changes.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -26,6 +26,7 @@ const cases = [
  { name: "root-command", replay: "sidebar-root-command.json", negative: arg("--negative-root-command"), validator: "check-root-command.mjs", candidateFirst: true, stopBeforeValidation: true },
  { name: "editor-focus", replay: "editor-link-focus.json", negative: arg("--negative-editor-focus"), validator: "check-editor-focus.mjs", candidateFirst: true, stopBeforeValidation: true },
  { name: "external-merge", replay: "external-clean-prefix.json", negative: arg("--negative-external-merge"), negativeLarge: arg("--negative-external-large"), validator: "check-external-merge.mjs", candidateFirst: true, stopBeforeValidation: true },
+ { name: "folder-watchers", replay: "folder-move-outside-overwrite.json", negative: arg("--negative-folder-watchers"), validator: "check-folder-watchers.mjs", candidateFirst: true, stopBeforeValidation: true },
  { name: "first-session", replay: "first-session-crash.json", negative: arg("--negative-key"), validator: "check-first-session.mjs", candidateFirst: true },
  { name: "plugin", replay: "plugin-dirty.json", negative: arg("--negative-plugin"), validator: "check-plugin-cycle.mjs", candidateFirst: true },
  { name: "external", replay: "external-contract.json", negative: arg("--negative-external"), validator: "check-external.mjs", candidateFirst: true },

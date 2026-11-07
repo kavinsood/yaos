@@ -1,0 +1,562 @@
+{
+  "schema": 1,
+  "name": "20261107-folder-watchers-15",
+  "iteration": "15",
+  "date": "20261107",
+  "buildSha256": "ecb9cbe07b83e9219c1941da7f62aa284a27e1e4d29401b660672a9f163aa7da",
+  "drawingProof": "folder-watchers-drawing-proof-20261107-v1",
+  "reloadProof": "folder-watchers-reload-proof-20261107-v1",
+  "phases": {
+    "native-gate": {
+      "dir": "folder-watchers-native-gate-20261107-v1",
+      "labels": {
+        "open": "fwno15"
+      }
+    },
+    "tab-close": {
+      "dir": "folder-watchers-tab-close-20261107-v1",
+      "labels": {
+        "prefix": "fwt15"
+      }
+    },
+    "safety": {
+      "dir": "folder-watchers-safety-20261107-v1",
+      "labels": {
+        "prefix": "fws15"
+      }
+    },
+    "offline": {
+      "dir": "folder-watchers-offline-20261107-v1",
+      "labels": {
+        "prefix": "fwo15"
+      }
+    },
+    "key-survival": {
+      "dir": "folder-watchers-key-survival-20261107-v1",
+      "labels": {
+        "prefix": "fwk15"
+      }
+    },
+    "plugin-and-triple": {
+      "dir": "folder-watchers-plugin-and-triple-20261107-v1",
+      "labels": {
+        "triple": "fwtr15",
+        "matrix": "fwpm15"
+      }
+    },
+    "full-prefilters": {
+      "dir": "folder-watchers-full-prefilters-20261107-v1",
+      "labels": {}
+    },
+    "switch-matrix": {
+      "dir": "folder-watchers-switch-matrix-20261107-v1",
+      "labels": {
+        "prefix": "fwsm15"
+      }
+    },
+    "edit-matrix": {
+      "dir": "folder-watchers-edit-matrix-20261107-v1",
+      "labels": {
+        "prefix": "fwem15"
+      }
+    },
+    "fileops-matrix": {
+      "dir": "folder-watchers-fileops-matrix-20261107-v1",
+      "labels": {
+        "prefix": "fwfm15"
+      }
+    }
+  },
+  "nativeLoadingProof": "folder-watchers-native-loadgap-proof-20261107-v1",
+  "awakeClockProof": "folder-watchers-awake-clock-validation-20261107-v1",
+  "nativeLoadingPrefix": "lgguard-fw15",
+  "initialSaveProof": "folder-watchers-initial-proof-20261107-v1",
+  "saveReadProof": "folder-watchers-concurrent-proof-20261107-v1",
+  "fileOperationCases": [
+    {
+      "version": "1.14.5",
+      "profile": "mixed",
+      "seed": 1,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1145-mixed-1",
+      "retained": false
+    },
+    {
+      "version": "1.14.5",
+      "profile": "mixed",
+      "seed": 2,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1145-mixed-2",
+      "retained": false
+    },
+    {
+      "version": "1.14.5",
+      "profile": "mixed",
+      "seed": 3,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1145-mixed-3",
+      "retained": false
+    },
+    {
+      "version": "1.14.5",
+      "profile": "rename",
+      "seed": 1,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1145-rename-1",
+      "retained": false
+    },
+    {
+      "version": "1.14.5",
+      "profile": "rename",
+      "seed": 2,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1145-rename-2",
+      "retained": false
+    },
+    {
+      "version": "1.14.5",
+      "profile": "rename",
+      "seed": 3,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1145-rename-3",
+      "retained": false
+    },
+    {
+      "version": "1.14.5",
+      "profile": "move",
+      "seed": 1,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1145-move-1",
+      "retained": false
+    },
+    {
+      "version": "1.14.5",
+      "profile": "move",
+      "seed": 2,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1145-move-2",
+      "retained": false
+    },
+    {
+      "version": "1.14.5",
+      "profile": "move",
+      "seed": 3,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1145-move-3",
+      "retained": false
+    },
+    {
+      "version": "1.14.5",
+      "profile": "tabs",
+      "seed": 1,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1145-tabs-1",
+      "retained": false
+    },
+    {
+      "version": "1.14.5",
+      "profile": "tabs",
+      "seed": 2,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1145-tabs-2",
+      "retained": false
+    },
+    {
+      "version": "1.14.5",
+      "profile": "tabs",
+      "seed": 3,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1145-tabs-3",
+      "retained": false
+    },
+    {
+      "version": "1.14.5",
+      "profile": "edit",
+      "seed": 1,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1145-edit-1",
+      "retained": false
+    },
+    {
+      "version": "1.14.5",
+      "profile": "edit",
+      "seed": 2,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1145-edit-2",
+      "retained": false
+    },
+    {
+      "version": "1.14.5",
+      "profile": "edit",
+      "seed": 3,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1145-edit-3",
+      "retained": false
+    },
+    {
+      "version": "1.14.5",
+      "profile": "dirty",
+      "seed": 1,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1145-dirty-1",
+      "retained": false
+    },
+    {
+      "version": "1.14.5",
+      "profile": "dirty",
+      "seed": 2,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1145-dirty-2",
+      "retained": false
+    },
+    {
+      "version": "1.14.5",
+      "profile": "dirty",
+      "seed": 3,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1145-dirty-3",
+      "retained": false
+    },
+    {
+      "version": "1.14.5",
+      "profile": "disrupt",
+      "seed": 1,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1145-disrupt-1",
+      "retained": false
+    },
+    {
+      "version": "1.14.5",
+      "profile": "disrupt",
+      "seed": 2,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1145-disrupt-2",
+      "retained": false
+    },
+    {
+      "version": "1.14.5",
+      "profile": "disrupt",
+      "seed": 3,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1145-disrupt-3",
+      "retained": false
+    },
+    {
+      "version": "1.14.5",
+      "profile": "net",
+      "seed": 1,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1145-net-1",
+      "retained": false
+    },
+    {
+      "version": "1.14.5",
+      "profile": "net",
+      "seed": 2,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1145-net-2",
+      "retained": false
+    },
+    {
+      "version": "1.14.5",
+      "profile": "net",
+      "seed": 3,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1145-net-3",
+      "retained": false
+    },
+    {
+      "version": "1.14.5",
+      "profile": "external",
+      "seed": 1,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1145-external-1",
+      "retained": false
+    },
+    {
+      "version": "1.14.5",
+      "profile": "external",
+      "seed": 2,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1145-external-2",
+      "retained": false
+    },
+    {
+      "version": "1.14.5",
+      "profile": "external",
+      "seed": 3,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1145-external-3",
+      "retained": false
+    },
+    {
+      "version": "1.14.5",
+      "profile": "extoverlap",
+      "seed": 1,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1145-extoverlap-1",
+      "retained": false
+    },
+    {
+      "version": "1.14.5",
+      "profile": "extoverlap",
+      "seed": 2,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1145-extoverlap-2",
+      "retained": false
+    },
+    {
+      "version": "1.14.5",
+      "profile": "extoverlap",
+      "seed": 3,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1145-extoverlap-3",
+      "retained": false
+    },
+    {
+      "version": "1.15.0",
+      "profile": "mixed",
+      "seed": 1,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1150-mixed-1",
+      "retained": false
+    },
+    {
+      "version": "1.15.0",
+      "profile": "mixed",
+      "seed": 2,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1150-mixed-2",
+      "retained": false
+    },
+    {
+      "version": "1.15.0",
+      "profile": "mixed",
+      "seed": 3,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1150-mixed-3",
+      "retained": false
+    },
+    {
+      "version": "1.15.0",
+      "profile": "rename",
+      "seed": 1,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1150-rename-1",
+      "retained": false
+    },
+    {
+      "version": "1.15.0",
+      "profile": "rename",
+      "seed": 2,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1150-rename-2",
+      "retained": false
+    },
+    {
+      "version": "1.15.0",
+      "profile": "rename",
+      "seed": 3,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1150-rename-3",
+      "retained": false
+    },
+    {
+      "version": "1.15.0",
+      "profile": "move",
+      "seed": 1,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1150-move-1",
+      "retained": false
+    },
+    {
+      "version": "1.15.0",
+      "profile": "move",
+      "seed": 2,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1150-move-2",
+      "retained": false
+    },
+    {
+      "version": "1.15.0",
+      "profile": "move",
+      "seed": 3,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1150-move-3",
+      "retained": false
+    },
+    {
+      "version": "1.15.0",
+      "profile": "tabs",
+      "seed": 1,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1150-tabs-1",
+      "retained": false
+    },
+    {
+      "version": "1.15.0",
+      "profile": "tabs",
+      "seed": 2,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1150-tabs-2",
+      "retained": false
+    },
+    {
+      "version": "1.15.0",
+      "profile": "tabs",
+      "seed": 3,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1150-tabs-3",
+      "retained": false
+    },
+    {
+      "version": "1.15.0",
+      "profile": "edit",
+      "seed": 1,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1150-edit-1",
+      "retained": false
+    },
+    {
+      "version": "1.15.0",
+      "profile": "edit",
+      "seed": 2,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1150-edit-2",
+      "retained": false
+    },
+    {
+      "version": "1.15.0",
+      "profile": "edit",
+      "seed": 3,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1150-edit-3",
+      "retained": false
+    },
+    {
+      "version": "1.15.0",
+      "profile": "dirty",
+      "seed": 1,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1150-dirty-1",
+      "retained": false
+    },
+    {
+      "version": "1.15.0",
+      "profile": "dirty",
+      "seed": 2,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1150-dirty-2",
+      "retained": false
+    },
+    {
+      "version": "1.15.0",
+      "profile": "dirty",
+      "seed": 3,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1150-dirty-3",
+      "retained": false
+    },
+    {
+      "version": "1.15.0",
+      "profile": "disrupt",
+      "seed": 1,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1150-disrupt-1",
+      "retained": false
+    },
+    {
+      "version": "1.15.0",
+      "profile": "disrupt",
+      "seed": 2,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1150-disrupt-2",
+      "retained": false
+    },
+    {
+      "version": "1.15.0",
+      "profile": "disrupt",
+      "seed": 3,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1150-disrupt-3",
+      "retained": false
+    },
+    {
+      "version": "1.15.0",
+      "profile": "net",
+      "seed": 1,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1150-net-1",
+      "retained": false
+    },
+    {
+      "version": "1.15.0",
+      "profile": "net",
+      "seed": 2,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1150-net-2",
+      "retained": false
+    },
+    {
+      "version": "1.15.0",
+      "profile": "net",
+      "seed": 3,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1150-net-3",
+      "retained": false
+    },
+    {
+      "version": "1.15.0",
+      "profile": "external",
+      "seed": 1,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1150-external-1",
+      "retained": false
+    },
+    {
+      "version": "1.15.0",
+      "profile": "external",
+      "seed": 2,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1150-external-2",
+      "retained": false
+    },
+    {
+      "version": "1.15.0",
+      "profile": "external",
+      "seed": 3,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1150-external-3",
+      "retained": false
+    },
+    {
+      "version": "1.15.0",
+      "profile": "extoverlap",
+      "seed": 1,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1150-extoverlap-1",
+      "retained": false
+    },
+    {
+      "version": "1.15.0",
+      "profile": "extoverlap",
+      "seed": 2,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1150-extoverlap-2",
+      "retained": false
+    },
+    {
+      "version": "1.15.0",
+      "profile": "extoverlap",
+      "seed": 3,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1150-extoverlap-3",
+      "retained": false
+    }
+  ],
+  "fileOperationCaseCounts": {
+    "retained": 0,
+    "fresh": 60
+  },
+  "folderWatchersProof": "folder-watchers-proof-20261107-v2"
+}

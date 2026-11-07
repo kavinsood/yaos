@@ -4503,3 +4503,52 @@ labels fwfix2-1145/fwfix2-1150. The six-group replay must preserve two exact
 outside branches, the full continued editor text and both stopped models,
 while recording valid descendant watcher maps after moves on both devices.
 The 24-hour clock remains reset and no owner trial has started.
+
+
+## 2026-11-07 22:12 IST — watcher fix proven on both versions; fresh campaign prepared
+
+Both corrected six-group real-app proofs passed: twelve groups/twenty native
+actions, four parent moves, four observed descendant-watcher windows, four
+exact outside-text copies and complete continued typing. All four stopped
+vaults match fifty-two-file models. Full private backup `linux-folder-watchers-proof-20261107-v2.tar`,
+47,595,520 bytes, SHA-256 `acf320f957cd2dd7edd402ff6983af4ce3279038c446ebbb8453c897bdb799c3`, has a verified
+GitHub digest and contains four full profiles and two recovery keys.
+
+The same native rename defect is present in the inspected 1.15.0 source: one
+root-watch restart and descendant metadata reparenting without child-watch
+restarts. The live positive proofs, rather than code inspection alone, show
+the repair works on both pinned versions.
+
+The expanded permanent gate now requires eighteen cases per version (36
+total), including the folder-watcher regression and its preserved real
+negative. Independent qualification re-executes that validator and all four
+stopped-device checks. Six guard mutations are rejected: missing child
+watch, stale prefix, missing outside copy, wrong final model, duplicated
+device evidence, and a missing real negative control before app launch.
+Lint and syntax checks pass; incomplete handover is still rejected.
+
+The complete original 142-group/250-action history now passes on 1.14.5 with
+zero violations, all nine expected exact outside copies and two stopped
+sixty-one-file models. Its full private backup `linux-folder-watchers-full-history-1145-20261107-v1.tar`,
+62,750,720 bytes, SHA-256 `131c9542a4017a56c0b8df9dc87ec0cf375c5f9f64dab597d2b9b7d61038dd8a`, is verified.
+The same full history is running on 1.15.0 and is not yet counted as passed.
+
+Fresh campaign `20261107-folder-watchers-15` uses only candidate ecb9cbe0.
+All sixty file-operation cases are fresh (zero retained old-product cases).
+The serial queue will run first-save/concurrent proofs, all eight prefilters,
+reload/drawing/native-36/tab/safety/offline/key/plugin/loading/awake proofs,
+264 switch cases, 96 edit cases and sixty thirty-group file-operation sessions,
+then independent qualification and its verified evidence archive before
+starting a new actual 24-hour gate. Phase, family, version and per-case
+backup watchers and the guarded private handover are prepared.
+
+The complete operational bootstrap `linux-folder-watchers-campaign15-bootstrap-20261107-v2.tar.gz`, 636,387 bytes,
+SHA-256 `b25c5583118b41b3fd9cd85e98436c2a4a24d476100cc54bf3fc3433905e670d`, is privately verified. Phase archives
+use lossless gzip and retain complete profiles. The queue waits for both
+full histories and their verified backups.
+
+Other work on the machine raised load above the bench limit. Its processes
+were left untouched. The running history is capped at one CPU core with
+CPU/IO weight ten; the fresh queue is limited to two CPU cores with lower
+priority and will admit new heavy phases/versions only below load 7.5.
+No release-clock time or owner-week credit is claimed.
