@@ -4,7 +4,7 @@
   "iteration": "15",
   "date": "20261107",
   "buildSha256": "ecb9cbe07b83e9219c1941da7f62aa284a27e1e4d29401b660672a9f163aa7da",
-  "drawingProof": "folder-watchers-drawing-proof-20261107-v1",
+  "drawingProof": "folder-watchers-drawing-proof-20261108-v2",
   "reloadProof": "folder-watchers-reload-proof-20261107-v1",
   "phases": {
     "native-gate": {

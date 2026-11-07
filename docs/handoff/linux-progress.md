@@ -4650,3 +4650,34 @@ passed: client typechecking, lint, dependencies, the no-real-time guard and
 the complete oracle tests. The full client suite is running, followed by the
 two serial simulation suites and all remaining real-app gates. Current
 release-clock and owner-week credit remain zero.
+
+
+## 2026-11-08 — drawing bootstrap failure preserved; native creation control
+
+All eight current-product prefilters passed, followed by all twelve reload
+cases (30 stopped-device checks, zero violations). Drawing passed four cases
+then stopped during the ordinary 1.15.0 initial download, before any drawing
+input: the independent reader observed an empty note. Both captured vaults
+subsequently matched all 51 original files exactly; no empty file remained.
+
+The complete pristine frozen pair (12 processes, profiles, vaults, IndexedDB,
+keys, build and evidence) was archived privately before retirement without
+resume: `linux-folder-watchers-drawing-bootstrap-failure-20261108-v1.tar`,
+64,849,920 bytes, SHA-256
+`4763250280ce8f11481a9a3d6b513d2a44af7792ef92db652d89eff92eeb2354`.
+GitHub size and digest are verified. The failed phase is not rewritten.
+
+A focused native 1.15.0 control with zero community plugins created forty
+84,600-byte notes through the same native vault.create used during download.
+Independent fs observations captured 34 empty samples during creation; all
+forty notes were exact when native creation completed. This demonstrates a
+real non-atomic initial-create window independent of YAOS, rather than proof
+of persisted empty-note corruption in this failed case.
+
+The drawing bootstrap oracle now permits only an exact prefix of the known
+fixture for a never-completed new download. Seeded notes, previously completed
+notes, unexplained files, wrong text, and all post-bootstrap scenario checks
+remain strict. Three adversarial tests cover those distinctions. A fresh
+drawing phase uses a new directory/labels; real-app confirmation is pending.
+Production source/build is unchanged (ecb9cbe0). Completed unrelated checks
+remain evidence; no release-clock or owner-week credit is claimed.

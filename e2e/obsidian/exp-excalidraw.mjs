@@ -1,6 +1,7 @@
 import {checkDrawingText} from "./excalidraw-oracle.mjs";
 import {concurrentDrawing,ensureDrawingProxy} from "./drawing-concurrency.mjs";
 import {snapshotHarness} from "./source-snapshot.mjs";
+import {InitialDownloadOracle} from './initial-download-oracle.mjs';
 // Real drawing input with an independent semantic oracle for generated scene metadata.
 import assert from 'node:assert/strict';
 import {cpSync,mkdirSync,readFileSync,writeFileSync} from 'node:fs';
@@ -31,14 +32,13 @@ const parse=(text,final=false)=>{
 };
 
 async function bootstrap(){
+ const oracles=Object.fromEntries(Object.keys(devs).map(k=>[k,new InitialDownloadOracle(expected,k==='a'?expected.keys():[],(p,text)=>{if(p===path)parse(text);else assert.equal(text,expected.get(p),'downloaded file is exact: '+p)})]));
  await waitFor(()=>{
   let complete=true;
-  for(const d of Object.values(devs)){
-   const disk=d.disk();if(disk.size!==expected.size)complete=false;
-   for(const[p,text]of disk){assert.ok(expected.has(p),'bootstrap introduces no unexplained file');if(p===path)parse(text);else assert.equal(text,expected.get(p),'downloaded file is exact: '+p)}
-  }
+  for(const[k,d]of Object.entries(devs))if(!oracles[k].observe(d.disk()))complete=false;
   return complete;
  },{timeoutMs:120000,pollMs:150,what:'all expected initial files download before the scenario'});
+ writeFileSync(join(out,'initial-download-confirmation.json'),JSON.stringify({devices:Object.fromEntries(Object.entries(oracles).map(([k,o])=>[k,{completeFiles:o.complete.size,seededFiles:k==='a'?expected.size:0}])),expectedFiles:expected.size,violations:0},null,2));
 }
 
 async function check(final=false){
