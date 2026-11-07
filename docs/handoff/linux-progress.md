@@ -4628,3 +4628,25 @@ SHA-256 `9baeebdd73e028f02bbf577b3ac8c090e121fd47d240dfeb8a3ce23f8a258c3d`, has 
 This is an orchestration correction, not a product/oracle change. The
 candidate remains ecb9cbe0, all later gates remain required, and no actual
 24-hour release time or owner-week credit is claimed.
+
+
+## 2026-11-07 22:53 IST — detailed queued-save gate passed; full prefilters running
+
+The detailed current-product save-read certificate passed all four native
+cases and four stopped-device checks with zero violations. 1.14.5 typed
+1,047 characters across 879 native writes (zero dirty-write observations,
+reported honestly); 1.15.0 typed 824 characters across 518 native writes,
+including 153 actual dirty native writes. The historical three-dirty-write
+negative control remains caught. All three trace tests passed.
+
+Full private archive `linux-folder-watchers-concurrent-proof-20261107-v1.tar.gz`, 13,786,536 bytes,
+SHA-256 `e7c633ce7d9701d6592c11f0a4cfd423a59517fc48a97aa9df86e1db56f905c5`, has a verified GitHub digest and
+contains all four complete profiles. The certificate and automatic metadata-
+orchestrator resume services both exited successfully. The temporary hold
+is cleared; no native app was paused.
+
+The detached queue survived an API/server interruption. Five prefilters have
+passed: client typechecking, lint, dependencies, the no-real-time guard and
+the complete oracle tests. The full client suite is running, followed by the
+two serial simulation suites and all remaining real-app gates. Current
+release-clock and owner-week credit remain zero.
