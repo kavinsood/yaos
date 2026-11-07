@@ -10,11 +10,17 @@ import { join } from "node:path";
 import { down } from "./bench.mjs";
 import { sleep } from "./ui.mjs";
 import {freezeDevices} from './freeze.mjs';
+import {inputStamp,moduleInputs,reuseCheckpoint,sealCheckpoint} from './checkpoint.mjs';
+import {existsSync,readdirSync} from 'node:fs';
+import {resolve} from 'node:path';
 const arg = (key, fallback) => { const i = process.argv.indexOf(key); return i < 0 ? fallback : process.argv[i + 1]; };
 const build = arg("--build"), relay = arg("--relay"), out = arg("--out");
 const versions = arg("--versions", "1.14.5,1.15.0").split(",");
 const label = arg("--label", `regress-${Date.now().toString(36)}`);
 const port = arg("--port", "9451"), rows = [];
+const resumeFrom=arg('--resume-from');
+const root=join(homedir(),'yaos-bench');
+if(resumeFrom){assert.ok(resolve(resumeFrom).startsWith(root+'/results/'));assert.notEqual(resolve(resumeFrom),resolve(out));assert.ok(!existsSync(out)||readdirSync(out).length===0,'retry output must be fresh');}
 assert.ok(build && relay && out, "--build, --relay, --out are required");
 const cases = [
  { name: "drawing", drawing: "qa drawing.excalidraw.md", negative: arg("--negative-drawing"), validator: "check-drawing.mjs" },
@@ -50,8 +56,18 @@ for (const version of versions) for (const test of cases) {
  while (loadavg()[0] >= 7.5) { console.log("waiting for load <7.5"); await sleep(30_000); }
  const name = `${label}-${version.replaceAll(".", "")}-${test.name}`;
  const dir = join(out, `${version}-${test.name}`);
- mkdirSync(dir, { recursive: true });
  const env = { ...process.env, OBSIDIAN_APP: join(homedir(), "yaos-bench/apps", version, "obsidian") };
+ const entry=test.editing?'edit-matrix.mjs':test.drawing?'exp-excalidraw.mjs':'exp-fileops.mjs';
+ const context={config:{test,version,relay,port,node:process.version,platform:process.platform,arch:process.arch},files:[
+  ...moduleInputs([entry,test.validator,...(test.replay?['replays/'+test.replay]:[])].map(f=>new URL(f,import.meta.url).pathname)),
+  new URL('./fast-regressions.mjs',import.meta.url).pathname,new URL('./checkpoint.mjs',import.meta.url).pathname,
+  join(build,'main.js'),join(build,'manifest.json'),env.OBSIDIAN_APP,
+  join(root,'apps',version,'resources/app.asar'),join(root,'apps',version,'resources/obsidian.asar'),
+  test.negative,...(test.negativeLarge?[test.negativeLarge]:[]),
+ ]};
+ context.before=inputStamp(context);
+ if(resumeFrom){const previous=reuseCheckpoint(join(resumeFrom,`${version}-${test.name}`),dir,context);if(previous.reused){rows.push(previous.row);writeFileSync(join(out,'summary.json'),JSON.stringify(rows,null,2));console.log(`${version} ${test.name}: retained verified passed case`);continue;}console.log(`${version} ${test.name}: fresh run (${previous.reason})`);}
+ mkdirSync(dir, { recursive: true });
  try {
   if(test.editing){
    run("edit-matrix.mjs", ["--label", name, "--build", build, "--relay", relay, "--out", dir,
@@ -68,9 +84,15 @@ for (const version of versions) for (const test of cases) {
   if(test.negativeLarge)validationArgs.push(test.negativeLarge);
   if(test.stopBeforeValidation)for(const key of ['a','b'])await down(`${name}-${key}`);
   const proof = JSON.parse(run(test.validator, validationArgs, join(dir, "validation.log"), env));
-  rows.push({ version, case: test.name, proof, status: "passed" });
+  const row={ version, case: test.name, proof, status: "passed" };
   if(!test.stopBeforeValidation)for(const key of ["a","b","c"].slice(0,test.devices??2))await down(`${name}-${key}`);
   if(test.name==="dirty-reload")run(test.validator,validationArgs,join(dir,"post-stop-validation.log"),env);
+  const roots=[];
+  for(const key of ['a','b','c'].slice(0,test.devices??2))for(const p of [join(root,'devices',name+'-'+key+'.json'),join(root,'vaults',name+'-'+key),join(root,'profiles',name+'-'+key),join(root,'xdg',name+'-'+key)])if(existsSync(p))roots.push(p);
+  for(const key of readdirSync(join(root,'keys')))if(key.startsWith('recovery-'+new URL(relay).host+'-'+name+'-'))roots.push(join(root,'keys',key));
+  assert.ok(roots.length>=8,'passed native case must retain its physical profiles and vaults');
+  sealCheckpoint(dir,context,roots,row);
+  rows.push(row);
  } catch (e) {
   rows.push({ version, case: test.name, status: "failed", error: String(e?.message ?? e) });
   writeFileSync(join(out, "summary.json"), JSON.stringify(rows, null, 2));

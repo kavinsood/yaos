@@ -4697,3 +4697,34 @@ snapshot `linux-folder-watchers-campaign15-bootstrap-20261108-v4.tar.gz`,
 644,691 bytes, SHA-256
 `35927ec985e2662c33cf0cfce8f74e33aa83e5392db1723e729b517aade5c360`,
 is verified privately. The old failed statuses and original evidence remain.
+
+## 2026-11-08 — owner-approved selective retry installed
+
+The owner explicitly requested preserve/classify/selectively-continue instead
+of restarting broad suites after harness corrections. `docs/REAL-APP-RETRY.md`
+now records that policy, linked from CLAUDE and the charter. Unknown native
+failures still stop experiments; the agent classifies them, preserves verified
+backups, and reruns only affected cases with fresh labels/directories.
+
+The permanent native runner now seals per-case passed checkpoints after strict
+validation and native shutdown. Explicit `--resume-from` verifies the same
+product, pinned app, case inputs/code, negative controls, raw evidence and
+physical stopped profiles/vaults before retaining a pass with provenance.
+Failed, missing, changed or live evidence cannot be retained. All 36 cases and
+existing qualification checks remain mandatory. Source changes during a run
+prevent sealing. No blind retries or automatic harmless classifications.
+
+The independent prefilter runner collects failures serially while keeping
+passed checks; it supports verified per-check resume and marks scoped runs as
+not the full gate. Eight checkpoint tests cover invalidation, immutable
+provenance, repeated retention, dependency blocking, and native failure stops;
+all 37 oracle tests pass. A real stopped conversion case was copied/retained
+with all six physical roots verified; an actual scoped prefilter rerun reported
+`retained: true` without rerunning its test. These controls claim no additional
+native coverage or release time.
+
+All six fresh drawing cases passed: twelve actual drawing writers, six offline
+windows, two native conversions and twelve stopped-device checks, zero
+violations. The queue metadata parent was briefly held while installing retry
+support; no native app was paused. Completed simulations/reloads stay retained,
+and the queue resumes at the permanent native gate with the new checkpoints.

@@ -9,6 +9,10 @@ Read [docs/REAL-APP-TESTING.md](docs/REAL-APP-TESTING.md) next. It is the charte
   and unit tests are pre-filters only.
 - Data loss stops everything: root cause, fix, a real-app regression. Never park it, and never list it as a
   remaining gap.
+- Use [docs/REAL-APP-RETRY.md](docs/REAL-APP-RETRY.md), the owner's 2026-11-08 testing-strategy amendment:
+  preserve and classify failures, stop dependent testing for possible data loss, retain unaffected verified passes,
+  and collect independent failures where later results remain meaningful. Do not blindly retry a failed run or
+  repeat the complete suite after a harness-only correction.
 - No feature or optimization work until the release gate in the charter is passed.
 - Never weaken a check. No backcompat shims; delete dead code.
 - Never touch the owner's Obsidian profile or vaults. Bench devices live under `~/yaos-bench`.

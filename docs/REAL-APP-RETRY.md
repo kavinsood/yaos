@@ -1,0 +1,77 @@
+# Preserve, classify, selectively continue
+
+Owner-approved strategy, 2026-11-08. This amends the scheduling rule in the
+real-app charter; integrity requirements, the independent oracle and the
+release gate remain unchanged. The agent owns classification and execution.
+Do not ask the owner to debug, classify, or approve routine retries.
+
+1. Preserve the failed attempt, replay, trace, screenshots, IndexedDB and
+   physical profiles. Verify its private backup before resuming or retiring
+   frozen apps. Never overwrite failed evidence or turn its status green.
+2. Classify from evidence, never from an error-message pattern. An unknown
+   native failure remains a possible integrity failure. Investigate it
+   immediately; stop dependent tests and preserve the shared bench resources.
+3. For a demonstrated harness fault, fix the narrow cause and rerun affected
+   cases in fresh directories with fresh labels. Retain unaffected valid
+   passes. A failed attempt is not eligible for retention.
+4. Collect independent failures where subsequent checks remain meaningful.
+   Independent prefilters run serially and collect all failures automatically.
+   Their failure does not make another prefilter's result invalid. Dependants
+   remain blocked. A native failure stops automatic experiments until the
+   agent classifies it and safely releases its preserved resources; then run
+   independent cases rather than waiting for an unrelated correction.
+5. A production change invalidates passes for the previous product. A harness
+   change invalidates cases using that changed code/input, not unrelated
+   engine simulations. A real integrity failure resets release-soak credit;
+   retained regression results never substitute for 24 actual qualifying hours.
+
+Keep `failure-classification.json` beside the failed attempt with the category
+(`unknown`, `integrity`, `harness`, or `independent`), reason, supporting evidence
+and verified backup reference, affected/dependent check IDs, candidate SHA,
+and correction commit when applicable. This is an agent decision record, not
+an owner approval request. Reclassifications get a new dated record. Never
+auto-label a failure harmless because a retry passed.
+
+## Permanent native regression checkpoints
+
+`e2e/obsidian/fast-regressions.mjs` writes a `passed-checkpoint.json` only after
+the case, its strict validator, and native shutdown succeed. The checkpoint
+hashes the build and manifest, pinned app binary/resources, case configuration,
+negative controls, relevant modules/resources, raw evidence, and physical
+stopped profiles/vaults. Code or inputs changing during a case prevent sealing.
+Computed runtime inputs must be listed explicitly when adding a case.
+
+After classifying and fixing a failure, run the normal permanent-gate command
+with all its existing build/relay/control options, plus:
+
+```sh
+--out "$NEW_ATTEMPT" --label "$NEW_LABEL" --resume-from "$PREVIOUS_ATTEMPT"
+```
+
+`PREVIOUS_ATTEMPT` is the prior `fast-regressions` directory. Use a fresh output
+directory and label. Unchanged passed cases are copied with provenance after
+their inputs, evidence and physical roots are rehashed. Missing checkpoints,
+failures, changed inputs, altered evidence or profiles, and live profiles
+force a fresh run. The original attempt stays intact. Old captures without
+checkpoints are not automatically certified retroactively. All 36 required
+cases and the existing qualification checks still have to pass.
+
+## Independent prefilter checkpoints
+
+```sh
+node e2e/obsidian/prefilters.mjs --out "$NEW_ATTEMPT" \
+  --resume-from "$PREVIOUS_ATTEMPT"
+```
+
+This runs the eight required prefilters serially, using full seed counts and
+one test/simulation worker. It retains matching passed checks and collects
+independent failures instead of exiting at the first one. Its summary remains
+red if anything failed or was blocked. Scoped runs support `--tasks` with a
+comma-separated list; their summaries explicitly say `fullGate: false` and
+cannot supply the eight required statuses for qualification. Before repeating
+expensive tests, inspect whether their actual source/dependency inputs changed.
+
+Full existing campaign phases also remain referenced by the campaign manifest.
+A new attempt replaces only the affected phase reference, with its own backup
+and provenance. Keep completed phases, per-case archives and proof hashes;
+never reset the entire campaign merely to obtain a clean-looking run.

@@ -72,8 +72,10 @@ This bug class is catastrophic, so YAOS must not be able to corrupt a file even 
 2. The oracle uses no mocks. Scenarios use real input only. Plugin internals may be called for setup only, never
    to make the scenario happen.
 3. Never weaken a check, and never special-case the harness.
-4. Data loss stops everything: root cause, fix, a real-app regression, then the random sessions again. A report
-   never lists a data-loss "remaining gap".
+4. Data loss stops dependent testing: root cause, fix, a real-app regression, then the random sessions again.
+   Follow the owner's [2026-11-08 selective-retry amendment](REAL-APP-RETRY.md): preserve/classify failures,
+   retain unaffected verified passes, and collect independent failures where meaningful. Unknown native failures
+   stop automatic experiments until classified. A report never lists a data-loss "remaining gap".
 5. Never touch the owner's Obsidian profile or vaults. Bench devices live under `~/yaos-bench`.
 6. On the laptop: at most two bench Obsidian instances and one bench run at a time. Check `uptime` first. Endless
    runs belong on the dedicated box.
