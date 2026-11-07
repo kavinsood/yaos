@@ -4594,3 +4594,37 @@ load fell below the admission threshold, and the detached full campaign
 started its fresh first-save proofs on 1.14.5. All later fresh gates remain
 required. Current actual 24-hour release credit is still zero; the owner
 week has not started.
+
+
+## 2026-11-07 22:49 IST — first-save gate passed; queued-save certificate enforced
+
+The fresh first-save gate passed twelve cases with twelve actual risky
+windows across twenty-seven attempts, four complete stopped-device checks
+and zero violations. Full private archive
+`linux-folder-watchers-initial-proof-20261107-v1.tar.gz`, 14,344,245 bytes,
+SHA-256 `c326cf8a0215001105941b41289289a8869ee4100c9727ba6a3feabfc36af93f`,
+is verified on GitHub.
+
+The concurrent phase runs 1.15.0 first, then 1.14.5. The detailed 1.15.0
+check already passes two cases: 824 typed characters, 518 native writes,
+153 actual dirty native writes, zero violations, and the historical three-
+dirty-write negative control caught. The 1.14.5 run is now starting after
+waiting for machine load; it is not yet counted as passed.
+
+Review caught that the inherited serial queue did not itself generate the
+required detailed `save-read-confirmation.json` after its raw concurrent
+proofs. The existing strict certificate generation was copied to a new
+current-product helper; its real negative control and all trace/unit/model
+checks remain required. A separate certificate service runs it after both
+raw versions pass. Only the parent orchestration shell (PID 4013847) was
+held to prevent advancing before this certificate; no native app was paused.
+`yaos-folder-watchers-certificate-resume-v1` verifies the complete current-
+product certificate and resumes only that metadata shell automatically.
+The on-disk master also calls the certificate helper explicitly, and the
+phase backup waits for it before archiving.
+
+Updated operational snapshot `linux-folder-watchers-campaign15-bootstrap-20261107-v3.tar.gz`, 636,994 bytes,
+SHA-256 `9baeebdd73e028f02bbf577b3ac8c090e121fd47d240dfeb8a3ce23f8a258c3d`, has a verified private digest.
+This is an orchestration correction, not a product/oracle change. The
+candidate remains ecb9cbe0, all later gates remain required, and no actual
+24-hour release time or owner-week credit is claimed.
