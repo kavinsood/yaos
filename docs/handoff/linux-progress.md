@@ -4781,3 +4781,21 @@ The parent has advanced automatically to open-peer folder/large-note
 operations on 1.14.5, followed by 1.15.0 and mixed validation. These additional
 checks are still required before the native phase and its full backup count
 as complete. The release clock has not started.
+
+## 2026-11-08 — complete native phase passed and privately backed up
+
+The native phase exited successfully: all 36 permanent cases/checkpoints,
+18 open-peer folder/large-note groups (30 actions across both versions), and
+80 mixed validation groups (154 actions across two- and three-device 1.14.5
+sessions), with zero violations. Mixed validation recorded 562,306 actual
+milliseconds but `validation: true`, `qualifies24h: false`; this is not release
+clock credit. Its two full-case backups were verified before profile pruning.
+
+Full phase archive `linux-folder-watchers-native-gate-20261107-v1.tar.gz`,
+324,712,016 bytes, SHA-256
+`56dccbac51cfed7b635b73fe0c58f8b55e5ab5e216bc6fd5071bd7f0ae7c2179`,
+has a verified private GitHub digest. It retains 78 full profiles and references
+five pruned profiles in the two independently verified complete case archives.
+The queue advanced automatically to tab-close, completed its 1.14.5 portion,
+and is running 1.15.0. All completed earlier phases stay retained. No new
+integrity failure occurred; no dependent test needed to be stopped.
