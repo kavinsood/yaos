@@ -4552,3 +4552,24 @@ were left untouched. The running history is capped at one CPU core with
 CPU/IO weight ten; the fresh queue is limited to two CPU cores with lower
 priority and will admit new heavy phases/versions only below load 7.5.
 No release-clock time or owner-week credit is claimed.
+
+
+## 2026-11-07 22:19 IST — fresh qualification campaign activated under systemd
+
+Source/campaign commit `6a6eaa11` is pushed. Services
+`yaos-folder-watchers-full-native-pipeline-v1`,
+`yaos-folder-watchers-backup-watch-v1`,
+`yaos-folder-watchers-fileops-case-backups-v1`,
+`yaos-folder-watchers-switch-family-backups-v1`,
+`yaos-folder-watchers-edit-version-backups-v1` and
+`yaos-folder-watchers-final-handover-v1` are active. The existing
+`yaos-folder-watchers-full-history-v1` and
+`yaos-folder-watchers-history-backups-v1` feed their prerequisites.
+The full serial queue waits for both history replays and verified full
+backups, then admits heavy stages below load 7.5. No concurrent native
+experiment or simulation fan-out is authorized by the queue.
+
+The ordinary health/awake timer and isolated displays/proxies remain active.
+Use `/home/kavin/yaos-bench/run/folder-watchers-monitor.py` for the current
+combined status. The old failed b30fac88 clock remains failed and reset;
+none of this setup or diagnostic time counts toward the new 24-hour gate.
