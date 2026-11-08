@@ -122,7 +122,7 @@ function phase(name){
  }
  return dir;
 }
-function label(name,key,fallback){const value=campaign?.phases[name]?.labels?.[key]??fallback;assert.match(value,/^[a-z][a-z0-9]*$/);return value}
+function label(name,key,fallback){const value=campaign?.phases[name]?.labels?.[key]??fallback;assert.match(value,/^[a-z][a-z0-9-]*$/);return value}
 function fileops(file,steps,devices=2){
  const r=json(file);assert.equal(r.harnessError,null);assert.deepEqual(r.violations,[]);assert.equal(r.steps,steps);
  assert.equal(Object.keys(r.trace).length,devices);
