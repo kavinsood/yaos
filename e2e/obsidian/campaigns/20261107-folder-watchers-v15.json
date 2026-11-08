@@ -20,9 +20,9 @@
       }
     },
     "safety": {
-      "dir": "folder-watchers-safety-20261107-v1",
+      "dir": "folder-watchers-safety-20261108-v2",
       "labels": {
-        "prefix": "fws15"
+        "prefix": "fws15-v2"
       }
     },
     "offline": {

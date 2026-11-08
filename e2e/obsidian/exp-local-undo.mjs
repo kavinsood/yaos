@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { chmodSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { join } from "node:path";
-import { Dev, waitFor } from "./fileops.mjs";
+import { Dev, World, waitFor } from "./fileops.mjs";
 import { OPS } from "./fileops-actions.mjs";
 import { kill9, relaunch } from "./bench.mjs";
 import { readNotes } from "./restore.mjs";
@@ -82,9 +82,13 @@ try {
  result.recoveredCopies++;
  await devs.a.o.press("Escape");
  // Deny backup writes from outside the app. The next actual editor save must fail before overwriting its file.
+ const inputWorld = new World({ devs, orig: expected, rng: () => 0, out, label });
  chmodSync(journal(devs.a.vault), 0o500);
  try {
-  await OPS.type({ typed() {} }, devs.a, { path, text: blockedToken, delay: 0 });
+  await OPS.type(inputWorld, devs.a, { path, text: blockedToken, delay: 0 });
+  assert.ok(inputWorld.cov["editor.nativeFocus"] >= 1, "real input focused the intended editor");
+  assert.equal(inputWorld.model.get(path).text, full + blockedToken);
+  writeFileSync(join(out, "input-coverage.json"), JSON.stringify(inputWorld.cov, null, 2));
   await devs.a.o.press("s", devs.a.o.MOD);
   await waitFor(() => devs.a.ev('document.body.innerText.includes("YAOS blocked a save because its recovery copy failed")'), { timeoutMs: 15_000, what: "real backup failure notice" });
   assert.equal(readFileSync(join(devs.a.vault, path), "utf8"), full);
