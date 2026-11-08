@@ -85,6 +85,14 @@ if(campaign?.nativeLoadingProof){
  assert.equal(readFileSync(join(dir,'status'),'utf8').trim(),'exit 0');
  assert.equal(q.schema,1);assert.equal(q.nativeLoadingGreen,true);assert.equal(q.buildSha256,buildHash);assert.equal(q.candidateSource,source);
  assert.equal(q.oracleModuleSha256,hash('e2e/obsidian/switch-sample.mjs'));assert.equal(q.experimentSha256,hash('e2e/obsidian/exp-switch.mjs'));assert.equal(q.oracleTestsSha256,hash('e2e/obsidian/oracle.test.mjs'));
+ const amendment=json(join(dir,'final-sample-amendment.json'));
+ assert.equal(amendment.violations,0);assert.equal(amendment.originalNativeCompletionDelayMs,6);assert.ok(amendment.freshLateNativePendingSamples>0);assert.equal(amendment.postStopDeviceChecks,4);
+ assert.equal(amendment.classifierSha256,hash('e2e/obsidian/switch-observation.mjs'));
+ const amendmentUnit=join(dir,'final-sample-oracle.log');assert.equal(hash(amendmentUnit),amendment.unitLogSha256);assert.match(readFileSync(amendmentUnit,'utf8'),/ℹ pass 40\b/);assert.match(readFileSync(amendmentUnit,'utf8'),/ℹ fail 0\b/);proofs.push({path:amendmentUnit,sha256:hash(amendmentUnit)});
+ const failureCase=resolve(ROOT,'results',amendment.failureCase);assert.ok(failureCase.startsWith(ROOT+'/results/'));const failed=json(join(failureCase,'result.json')),failedTrace=json(join(failureCase,'trace.json'));assert.equal(failed.problems.length,1);assert.equal(failed.problems[0].kind,'editor-shows-wrong-text');assert.deepEqual(json(join(failureCase,'disk-diff.json')),[]);
+ const sample=failedTrace.find(e=>e.kind==='sample'&&e.i===failed.problems[0].i&&e.at===150);assert.equal(sample.nativePending.previousPath,failed.problems[0].editorIsOrigOf);const loaded=failedTrace.find(e=>e.kind==='setViewData'&&e.leaf===sample.leaf&&e.t>sample.t);assert.equal(loaded.t-sample.t,amendment.originalNativeCompletionDelayMs);
+ const historical=join(failureCase,'harness/exp-switch.mjs');assert.equal(hash(historical),q.retainedControlExperimentSha256);
+ const diskBlock=s=>s.slice(s.indexOf('const checkDisk ='),s.indexOf('const N ='));assert.equal(diskBlock(readFileSync(historical,'utf8')),diskBlock(readFileSync('e2e/obsidian/exp-switch.mjs','utf8')),'physical corruption oracle must remain unchanged');proofs.push({path:historical,sha256:hash(historical)});
  git('merge-base','--is-ancestor',q.oracleSource,'HEAD');
  const unit=join(resultDir(q.oracleDir),'oracle.log');assert.equal(hash(unit),q.oracleLogSha256);assert.equal(q.oracleTestsPassed,13);
  assert.match(readFileSync(unit,'utf8'),/ℹ pass 13\b/);assert.match(readFileSync(unit,'utf8'),/ℹ fail 0\b/);proofs.push({path:unit,sha256:hash(unit)});
@@ -99,6 +107,7 @@ if(campaign?.nativeLoadingProof){
   assert.match(campaign.nativeLoadingPrefix,/^[a-z][a-z0-9-]+$/);const expectedLabel=campaign.nativeLoadingPrefix+'-'+c.version.replaceAll('.','')+'-v1';assert.equal(c.label,expectedLabel);assert.equal(c.path,c.version+'/'+c.label+'-v1-h2000000');const at=join(dir,c.path),rows=json(join(at,'summary.json'));
   assert.equal(rows.length,1);assert.equal(rows[0].problems,0);assert.equal(rows[0].openDocsInTheGap,0);assert.ok(rows[0].loadsWithAnEventInTheGap>0);
   const cold=json(join(at,'cold-confirmation.json'));assert.equal(cold.buildSha256,buildHash);assert.equal(Object.keys(cold.devices).length,2);assert.ok(Object.values(cold.devices).every(d=>d.matchesModel===true&&d.installedBundleSha256===buildHash));
+  const sampled=json(join(rows[0].dir,'result.json')),captured=json(join(rows[0].dir,'harness-snapshot.json'));assert.equal(sampled.settledEditor,true);assert.equal(captured.files['exp-switch.mjs'],q.experimentSha256);assert.equal(captured.files['switch-observation.mjs'],amendment.classifierSha256);
   const stop=join(at,'qualification-post-stop.json');nativeLoadingDeviceChecks+=Object.keys(checkStoppedDevices([c.label+'-a',c.label+'-b'],join(rows[0].dir,'expected-files.json'),stop)).length;json(stop);
  }
  assert.equal(nativeLoadingDeviceChecks,4);assert.equal(q.postStopDeviceChecks,4);assert.equal(q.violations,0);
@@ -209,12 +218,22 @@ for(const name of ['typecheck-client','lint','check-deps','guard-no-real-time','
 }
 const switches=phase('switch-matrix');
 for(const version of versions)for(const [family,count]of [['small',40],['h2m',40],['stress',20],['hub3',20],['dirty',6],['dirty-h2m',6]]){
- const prefix=label('switch-matrix','prefix','pdsm'+iteration)+'-'+version.replaceAll('.','')+'-'+family+'-v';
- const dirs=readdirSync(switches,{withFileTypes:true}).filter(e=>e.isDirectory()&&e.name.startsWith(prefix));assert.equal(dirs.length,1);
- const r=json(join(switches,dirs[0].name,'summary.json'));assert.equal(r.length,count);
+ const retained=campaign?.switchRetainedFamilies?.find(c=>c.version===version&&c.family===family);
+ const prefix=(retained?.label??label('switch-matrix','prefix','pdsm'+iteration)+'-'+version.replaceAll('.','')+'-'+family)+'-v';
+ const dirs=retained?[]:readdirSync(switches,{withFileTypes:true}).filter(e=>e.isDirectory()&&e.name.startsWith(prefix));if(!retained)assert.equal(dirs.length,1);
+ const dir=retained?resolve(ROOT,'results',retained.dir):join(switches,dirs[0].name);assert.ok(dir.startsWith(ROOT+'/results/'));
+ if(retained){
+  assert.equal(hash(join(dir,'summary.json')),retained.summarySha256);
+  for(const [file,sha]of Object.entries(retained.rawFileHashes)){const at=resolve(dir,file);assert.ok(at.startsWith(dir+'/'));assert.equal(hash(at),sha);}
+  assert.ok(retained.backup.githubDigestVerified);assert.equal(hash(join(ROOT,'archives',retained.backup.archive)),retained.backup.sha256);
+  const proof=json(join(dir,'family-proof.json'));assert.equal(proof.buildSha256,buildHash);assert.equal(proof.cases,count);assert.equal(proof.violations,0);
+ }
+ const r=json(join(dir,'summary.json'));assert.equal(r.length,count);
+ const expectedCells=Array.from({length:['small','h2m','stress','hub3'].includes(family)?20:6},(_,i)=>i+1).flatMap(seed=>(['small','h2m'].includes(family)?[150,400]:[family.startsWith('dirty')?0:150]).map(gap=>seed+'/'+gap));
+ assert.deepEqual(r.map(row=>row.seed+'/'+row.gap).sort(),expectedCells.sort(),'every required switch seed/gap exactly once');
  assert.ok(r.every(row=>row.problems===0&&(row.openDocsInTheGap??0)===0));
  assert.ok(r.reduce((sum,row)=>sum+(row.loadsWithAnEventInTheGap??0),0)>0,'native load-gap coverage required');
- const runLabel=prefix.slice(0,-2),last=resolve(r.at(-1).dir),proof=join(last,'post-stop-qualification.json');
+ const runLabel=prefix.slice(0,-2),last=resolve(r.at(-1).dir),proof=retained?join(switches,'retained-'+version+'-'+family+'-post-stop.json'):join(last,'post-stop-qualification.json');
  stoppedDeviceChecks+=Object.keys(checkStoppedDevices([runLabel+'-a',runLabel+'-b'],join(last,'expected-files.json'),proof)).length;json(proof);
 }
 const edits=phase('edit-matrix');
