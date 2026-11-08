@@ -4808,3 +4808,38 @@ SHA-256 `e3fba33e22deb116ca1d16e23738d1f10bb3f27814ca977fe7b5aa11c454c24a`,
 contains six complete profiles and has a verified private GitHub digest.
 The parent advanced automatically to current-product local safety-copy and
 recovery checks; all valid completed phases remain retained.
+
+## 2026-11-08 — safety harness failure classified, preserved and narrowly retried
+
+The safety phase stopped at 04:53 IST with `w.cover is not a function` in the
+local-recovery scenario. Its typed-only placeholder input context no longer
+met the shared focus action's coverage API. This happened before blocked-save
+typing; four exact native preimages, one recovered copy and a process crash had
+already succeeded. It is a harness exception, not evidence of failed product
+recovery. The failed status and raw evidence remain unchanged.
+
+The pristine frozen pair was fully archived and its private digest verified
+before twelve captured processes were retired without resume:
+`linux-folder-watchers-safety-harness-failure-20261108-v1.tar`, 35,358,720 bytes,
+SHA-256 `06e335209afab72343258b314d217d230233721f57b9f54ae1293e763a8ee970`.
+The existing binary negative control's nineteen source dependencies are
+unchanged; its two full stopped profiles and key were separately archived:
+`linux-folder-watchers-safety-negative-control-20261108-v2.tar`, 26,511,360 bytes,
+SHA-256 `5d8a4137c57ae848affba873196b97837c166184dff0453771656acdee9809f6`,
+with verified GitHub digest. That proven control is retained without rerunning.
+
+Commit 9ee4a0be replaces the incomplete local input placeholder with the real
+World model, records actual native focus, and checks the exact modeled typing.
+Production source/build is unchanged. All 37 oracle tests pass. Fresh safety
+phase `folder-watchers-safety-20261108-v2` uses new labels; both 1.14.5 text and
+binary cases have now passed with zero violations, including the previously
+unreached real save-blocking check. 1.15.0 is running; not yet claimed green.
+
+A detached v3 parent/backup watcher/guarded finalizer resumes from safety and
+then continues all remaining phases. Completed first-save, concurrent, full
+prefilters, reload, drawing, native and tab-close gates remain retained. There
+was no full suite restart. The failure classification is saved alongside the
+original attempt. Restore snapshot
+`linux-folder-watchers-campaign15-bootstrap-20261108-v7.tar.gz`, 2,412,272 bytes,
+SHA-256 `da3abfd3867eb71cc1da52d6b7c78a3ee853a1f780dbe5faf20b194e5c4581f6`,
+is verified privately. The 24-hour release clock and owner week remain unstarted.
