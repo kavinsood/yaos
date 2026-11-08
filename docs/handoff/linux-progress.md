@@ -4854,3 +4854,65 @@ contains twelve full profiles (including preserved earlier attempts/negative)
 and has a verified private GitHub digest. The parent advanced automatically to
 long-offline history testing on 1.14.5. No previous passing phase was rerun;
 24-hour release credit remains zero.
+
+## 2026-11-08 — native-load final-sample false positive fixed; switch passes retained
+
+Since safety, the current build passed long-offline history, twelve first-
+session key-survival cases, plugin/triple-device compatibility/workflows,
+native loading, and awake-clock validation. Switching then passed both complete
+1.14.5 small/h2m families (80 cases) and eight stress cases. Stress seed nine
+stopped at 14:58 IST on one `editor-shows-wrong-text` observation.
+
+The actual 150ms sample still recorded nativePending and held the exact previous
+note. Native setViewData began six milliseconds later, with the target editor
+state installed seventeen milliseconds after the sample. No YAOS document was
+opened during the load gap, no disk difference existed, and independent frozen
+checks matched both complete fifty-file vault models. This exposed a sampler
+inconsistency: early samples already allowed that proven native-loading state,
+but the final timed sample rejected it regardless of native loading status.
+
+The pristine twelve-process pair was privately archived/digest-verified before
+retirement without resume: `linux-folder-watchers-switch-identity-failure-20261108-v1.tar`,
+136,161,280 bytes, SHA-256
+`594016ec9d52c48ab5526a79efa15465ef59fa4bfcda43296497cb7036fc8513`.
+The old failed case/status is preserved and its classification recorded.
+
+Commit f954f321 applies the same exact-previous-note/native-load predicate to
+all samples, preserves rapid-click spacing, and additionally requires an exact,
+non-pending final editor. Unrelated/empty/truncated text, old text after native
+loading, premature binding and physical disk corruption remain violations.
+All forty oracle tests pass, including the captured six-millisecond boundary.
+Fresh seed nine passed 45 actual load-gap windows, zero premature opens and two
+exact stopped models; it did not itself hit a late pending sample. Complete
+private proof `linux-native-final-sample-proof-20261108-v1.tar`, 20,981,760 bytes,
+SHA-256 `c8ff2dc03e711426288e435148b92b7b268fdd0dc06ae0c844f26a5ed42af794`,
+has a verified digest. Fresh 2M/stress loading proofs on BOTH pinned versions
+then exercised two actual late pending samples, with exact final editors and
+four exact stopped models. Original vanilla/mutation controls remain explicit
+retained controls; their native predicate and physical-corruption check are
+unchanged and revalidated. The new qualifier checks that provenance directly.
+
+The two full passing family archives were checked byte-for-byte against every
+retained result/trace. Eight passing stress traces were revalidated; the old
+failed seed nine was excluded and replaced by its fresh passing replay.
+The campaign retains 89 verified cases and runs only 175 remaining switch
+cases. It requires every seed/gap exactly once. Earlier full prefilters and
+unrelated native/plugin/safety/key/awake passes remain retained.
+
+Qualification rehearsal caught an overly narrow retry-prefix identifier rule,
+which now accepts safe hyphens without permitting path separators. A metadata-
+only precheck also caught my verification-report path under run/ rather than
+required results/; that guard was kept, the caller fixed, both families directly
+reverified, and its failed zero-app attempt preserved. The active v5 parent now
+uses fresh switch attempt v3. Fresh stress has completed; hub3 is running. At
+last check 105/264 valid cases were complete, with zero new oracle failures.
+
+Fresh loading archive `linux-folder-watchers-native-loadgap-proof-20261108-v2.tar.gz`,
+42,985,726 bytes, SHA-256
+`cb8f62b0f6941692eef6f4592f993366dbaf50f85e80acf9f194b48fd759afc6`,
+has a verified private digest. Restore snapshot
+`linux-folder-watchers-campaign15-bootstrap-20261108-v8.tar.gz`, 3,677,693 bytes,
+SHA-256 `65eb937059cf05739c2c814d11da0ec97761cecd9944d995b1ca22e4065774b2`,
+is verified and includes the current ops/helpers, retained-case plan and proofs.
+Production build/source remain unchanged. The 24-hour release run and owner
+week have not started; all remaining gates are still mandatory.
