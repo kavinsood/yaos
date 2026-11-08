@@ -18,7 +18,8 @@ import { device } from "./bench.mjs";
 import { diffNotes, readNotes } from "./restore.mjs";
 import { checkTrace } from "./trace-check.mjs";
 import { saveRun, target } from "./evidence.mjs";
-import { nativePendingLoad, isPreviousTextDuringNativeLoad } from "./switch-sample.mjs";
+import { nativePendingLoad } from "./switch-sample.mjs";
+import { classifySwitchSample } from './switch-observation.mjs';
 
 const arg = (n, d) => { const i = process.argv.indexOf(n); return i >= 0 ? process.argv[i + 1] : d; };
 const ORIG = arg("--orig");
@@ -110,21 +111,29 @@ for (let i = 0; i < N; i++) {
 		samples.push({ at, ...(await viewState(i, at)) });
 	}
 	const s = samples[samples.length - 1];
-	const want = s.path ? orig.get(s.path) : undefined;
 	const line = `${String(i).padStart(3)} click ${row.folder ? "folder" : "file  "} ${row.path} -> view ${s.path} (${s.viewType})`;
 	const before = problems.length;
 	if (!row.folder && s.path !== row.path) problems.push({ i, kind: "did-not-open", clicked: row.path, view: s.path });
-	if (s.path && s.editor !== null && s.editor !== want) problems.push({ i, kind: "editor-shows-wrong-text", clicked: row.path, view: s.path, editorIsOrigOf: whose(s.editor) });
 	for (const x of samples) {
-		if (x.path && x.editor !== null && x.editor !== orig.get(x.path) && x !== s) {
-			if(isPreviousTextDuringNativeLoad(x,orig))nativePendingSamples.push({i,at:x.at,...x.nativePending});
-			else problems.push({ i, kind: "transient-wrong-text", at: x.at, view: x.path, editorIsOrigOf: whose(x.editor) });
-		}
+		const state = classifySwitchSample(x, orig);
+		if (state === 'native-pending') nativePendingSamples.push({i,at:x.at,...x.nativePending});
+		else if (state === 'wrong') problems.push({ i, kind: x === s ? "editor-shows-wrong-text" : "transient-wrong-text", at: x.at, clicked: row.path, view: x.path, editorIsOrigOf: whose(x.editor) });
 	}
 	checkDisk(i);
 	console.log(problems.length > before ? `${line}  !! ${JSON.stringify(problems.slice(before))}` : line);
 }
 await sleep(3000);
+// Preserve rapid-click spacing above. Once actions end, require the last native
+// load to finish and its editor to be exact; pending is never an eventual pass.
+let finalSample = await viewState(N, 0);
+const settleDeadline = Date.now() + 20_000;
+while (finalSample.nativePending && classifySwitchSample(finalSample, orig) !== 'wrong' && Date.now() < settleDeadline) {
+	checkDisk('settling');
+	await sleep(50);
+	finalSample = await viewState(N, 0);
+}
+const settledEditor = !finalSample.nativePending && classifySwitchSample(finalSample, orig) === 'exact';
+if (!settledEditor) problems.push({ i: 'end', kind: finalSample.nativePending ? 'native-load-did-not-settle' : 'editor-shows-wrong-text', view: finalSample.path, editorIsOrigOf: whose(finalSample.editor) });
 checkDisk("end");
 if (PEER) {
 	// The paired device: once the network settles it holds the originals too.
@@ -136,7 +145,7 @@ if (PEER) {
 const events = JSON.parse(await o.ev(`JSON.stringify(window.__yt.events.filter((e) => e.t >= ${since}))`));
 const trace = checkTrace(events, (p) => orig.get(p));
 problems.push(...trace.bad);
-const result = { vanillaControl: VANILLA, seed: SEED, clicks: N, gap: GAP, hub: HUB, replay: !!REPLAY, hook, nativePendingSamples, trace: { loads: trace.loads, loadsWithAnEventInTheGap: trace.gaps, openDocsInTheGap: trace.gapOpens, attaches: trace.attaches, nativePendingSamples:nativePendingSamples.length }, problems };
+const result = { vanillaControl: VANILLA, seed: SEED, clicks: N, gap: GAP, hub: HUB, replay: !!REPLAY, hook, nativePendingSamples, settledEditor, trace: { loads: trace.loads, loadsWithAnEventInTheGap: trace.gaps, openDocsInTheGap: trace.gapOpens, attaches: trace.attaches, nativePendingSamples:nativePendingSamples.length }, problems };
 console.log(JSON.stringify(result, null, 1));
 await saveRun(OUT, { o, result, actions, events, expected: orig, orig, vault: VAULT, keepTrace: trace.gaps > 0 });
 o.close();
