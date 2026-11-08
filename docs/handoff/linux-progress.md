@@ -4843,3 +4843,14 @@ original attempt. Restore snapshot
 `linux-folder-watchers-campaign15-bootstrap-20261108-v7.tar.gz`, 2,412,272 bytes,
 SHA-256 `da3abfd3867eb71cc1da52d6b7c78a3ee853a1f780dbe5faf20b194e5c4581f6`,
 is verified privately. The 24-hour release clock and owner week remain unstarted.
+
+The fresh safety phase has now passed all four cases on both pinned versions,
+with zero violations. Both real text saves were blocked when the recovery
+store was unwritable, both process-crash recovery copies were exact, and the
+binary cases each preserved all three exact raw preimages and restored a copy.
+Full archive `linux-folder-watchers-safety-20261108-v2.tar.gz`, 47,603,481 bytes,
+SHA-256 `c394734f0587479a7bb083aeab2d4192732c0e8810aa2cdd9fac004a3c123953`,
+contains twelve full profiles (including preserved earlier attempts/negative)
+and has a verified private GitHub digest. The parent advanced automatically to
+long-offline history testing on 1.14.5. No previous passing phase was rerun;
+24-hour release credit remains zero.
