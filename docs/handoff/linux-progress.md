@@ -4916,3 +4916,23 @@ SHA-256 `65eb937059cf05739c2c814d11da0ec97761cecd9944d995b1ca22e4065774b2`,
 is verified and includes the current ops/helpers, retained-case plan and proofs.
 Production build/source remain unchanged. The 24-hour release run and owner
 week have not started; all remaining gates are still mandatory.
+
+## 2026-11-08 23:43 IST — switch and editing matrices passed; file operations nearly complete
+
+The detached queue continued without another failure. All 264 required switch
+seed/gap cases passed (89 explicitly retained, 175 fresh), followed by all 96
+editing cases. Both phase backups have verified private GitHub digests:
+
+- `linux-folder-watchers-switch-matrix-20261108-v3.tar.gz`, 165,488,481 bytes,
+  SHA-256 `a41c12a7540909369664f42f06ae618b59e679ada9ccbf78927f07fa632fae7e`.
+- `linux-folder-watchers-edit-matrix-20261107-v1.tar.gz`, 50,557,535 bytes,
+  SHA-256 `bc993e9600067505fb9159ecba09c45ca297496933820acbb6900916f2751d9e`.
+
+File operations have completed 52/60 fresh sessions and 1,560 groups, with no
+harness errors or oracle violations. All 52 completed sessions have independent
+verified full-case backups. 1.15.0 net seed two is running, followed by the
+remaining network and outside-edit/overlap cases. Matrix aggregate validation,
+complete qualification and verified qualification backup still precede the
+automatic 24-actual-hour release run. No release-hour credit is claimed yet.
+All main and backup services are active, completed switch/edit backup watchers
+exited successfully, machine load is low, and suspendCount remains one.
