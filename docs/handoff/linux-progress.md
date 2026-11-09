@@ -1,5 +1,17 @@
 # Linux real-app testing progress
 
+**Current execution, 2026-11-09:** campaign 16 (`sibling-pin-v1`, bundle
+`fc1a3239…`) is running fresh qualification under
+`yaos-sibling-pin-full-native-pipeline-v1`. The campaign-15 release soak failed
+on a sibling-pane attachment race during native quit. The fix passed twelve
+native crash/quit cycles across both versions; original failed-session files
+all match the independent model. The new 24-hour clock starts automatically
+after fresh qualification passes. Read the last two entries below for evidence.
+Live status: `python3 ~/yaos-bench/run/sibling-pin-monitor.py`. The minute
+heartbeat now includes this campaign. Earlier waiting pipeline/backup/finalizer
+services are retired; the new serial parent owns phases, verified backups and
+the guarded private handover. No owner action is pending.
+
 2026-11-05, on the owner's Arch machine. This is the continuation of
 [HANDOFF.md](HANDOFF.md), not release evidence. The release gate has not passed.
 
@@ -5014,3 +5026,13 @@ qualifies the full suite, then starts a fresh 24-actual-hour release run.
 An unknown native failure freezes the affected apps and stops dependent work.
 The finalizer still requires every gate and verified backup, and prepares only
 a private owner-copy trial build. Owner week and public release remain unstarted.
+
+Restore snapshot `linux-sibling-pin-campaign16-bootstrap-20261109-v2.tar.gz`,
+1,388,084 bytes, SHA-256
+`08ed3b7313c8362b31b13cac882ba1235caafc4839fee51b8e764e1cab10f755`,
+has a verified private GitHub digest. It contains the exact build, queue,
+backup/certification/finalizer helpers, monitoring configuration, focused proof
+and classification records. Use it over the earlier campaign-15 v8 restore
+base; v2 corrects the new file-operation archive namespace before those cases
+run. At the latest live check, the new first-save gate had completed four
+1.14.5 seeds without problems. Source and harness work are pushed privately.
