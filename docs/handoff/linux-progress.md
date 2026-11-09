@@ -4974,3 +4974,43 @@ change requires fresh qualification on its own immutable build. The old
 failed raw results remain unchanged; the obsolete waiting queue/backup/final
 handover services have been retired. Owner week and public release remain
 unstarted. No owner action is needed.
+
+## 2026-11-09 — sibling-pane quit regression proven; fresh campaign 16
+
+The old immutable build reproduced the same native Saving hang at the first
+quit of the minimized sibling-pane replay. Its complete frozen pair is
+privately verified as `linux-quit-siblings-negative-20261109-v2.tar`,
+26,429,440 bytes, SHA-256
+`6aec7871ff9b21b6a17cfa9649f9fb2a7d94a6e9975e4c29251faf257b7597e6`.
+The first launcher attempt omitted OBSIDIAN_APP and failed before starting an
+app; that zero-app harness failure remains recorded separately as v1.
+
+Fix d9483ab7 makes every openDoc wait for the shared replica pin. New immutable
+`builds/sibling-pin-v1` has main SHA-256
+`fc1a3239d85258b4f92ba6ada632ec95d2600a0ce7d91a3fce2879542a226cdd`.
+The same replay passed on 1.14.5 and 1.15.0: twelve real worker faults and native
+quit/relaunches, all twelve saved < replica < editor uncommitted windows,
+no engine-restart command, zero oracle violations, and four complete stopped
+vaults matching the independent model. Both sibling panes remained present
+with matching text, beside the third edited note. Full four-profile evidence
+is privately verified in `linux-sibling-pin-proof-20261109-v1.tar.gz`,
+15,201,338 bytes, SHA-256
+`6cefa445e4db66bb9df764e39a1e9aba906c71ce26fcc64c94fb384c3bb9f908`.
+The original three retired soak devices also passed complete independent
+post-stop checks: all 60 files on each device match, including the faulted
+note and its typed suffix. No data loss was observed.
+
+The replay and strict cold-vault validator now join the permanent native gate,
+which requires 38 cases across both versions. Campaign
+`20261109-sibling-pin-v16.json` uses fresh paths, namespaces and positive cases
+on the changed product. Historical failing/vanilla controls remain retained;
+old product passes stay preserved as historical evidence. No failed clock
+credit carries forward. The serial systemd queue is
+`yaos-sibling-pin-full-native-pipeline-v1`, with durable status/results under
+`results/sibling-pin-full-native-pipeline-20261109-v1`. It runs fresh integrity
+proofs, independent prefilters, the complete native/plugin/safety/switch/edit/
+file-operation matrices, verifies private phase/case backups, independently
+qualifies the full suite, then starts a fresh 24-actual-hour release run.
+An unknown native failure freezes the affected apps and stops dependent work.
+The finalizer still requires every gate and verified backup, and prepares only
+a private owner-copy trial build. Owner week and public release remain unstarted.

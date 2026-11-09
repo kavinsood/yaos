@@ -41,6 +41,7 @@ const cases = [
  { name: "uncommitted", replay: "worker-uncommitted.json", negative: arg("--negative-uncommitted"), validator: "check-worker-recovery.mjs", mode: "uncommitted" },
  { name: "worker-quit-durable", replay: "worker-quit-durable.json", negative: arg("--negative-worker-quit"), validator: "check-worker-quit.mjs", mode: "durable", quitAfterFault: true },
  { name: "worker-quit-uncommitted", replay: "worker-quit-uncommitted.json", negative: arg("--negative-worker-quit"), validator: "check-worker-quit.mjs", mode: "uncommitted", quitAfterFault: true },
+ { name: "worker-quit-siblings", replay: "worker-quit-siblings.json", negative: arg("--negative-sibling-quit"), validator: "check-sibling-quit.mjs", candidateFirst: true, stopBeforeValidation: true },
 ];
 for (const test of cases) { assert.ok(test.negative, `a failing control is required for ${test.name}`); if (test.name === "external-merge") assert.ok(test.negativeLarge, "the measured large-note bounded control is required"); }
 mkdirSync(out, { recursive: true });
