@@ -40,9 +40,13 @@ export async function openDoc(rt: VaultRuntime, path: VaultPath, viewId: number)
 	const was = rt.engine.bound.get(docId);
 	if (was && rt.rec.ctx.pk(was.path) !== cls.pathKey) rt.retargetStray(docId);
 	const first = rt.engine.bound.add(docId, path, viewId);
+	const bound = rt.engine.bound.get(docId)!;
 	try {
 		// One replica pin per bound doc (released when its last view closes); the views attach next (bodyAttach).
-		if (first) await rt.log.bind(docId);
+		// A sibling can open while the first pin is still loading. Its bind reply must
+		// wait too: bodyAttach reads the replica, which does not exist until pinning ends.
+		if (first) bound.pin = rt.log.bind(docId);
+		await bound.pin;
 	} catch (err) {
 		rt.engine.bound.remove(docId, viewId);
 		throw err;

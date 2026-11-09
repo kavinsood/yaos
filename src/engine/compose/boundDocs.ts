@@ -38,6 +38,8 @@ export interface BoundDoc {
 	readonly attached: Set<number>;
 	/** Main has applied bound and received confirmation of its initial buffered edits. */
 	readonly ready: Set<number>;
+	/** Shared replica pin: every open waits before allowing its view to upload/attach. */
+	pin: Promise<void>;
 	version: number;
 	/** The bodyPush being applied (tags its entry). */
 	author: { readonly viewId: number; readonly seq: number } | null;
@@ -115,7 +117,7 @@ export class BoundDocs {
 		const first = !b;
 		if (!b) {
 			b = {
-				docId, path, views: new Set(), attached: new Set(), ready: new Set(), version: this.lastVersion.get(docId) ?? 0,
+				docId, path, views: new Set(), attached: new Set(), ready: new Set(), pin: Promise.resolve(), version: this.lastVersion.get(docId) ?? 0,
 				author: null, lastAuthor: null, durable: null, frameFailed: false, diskText: null, lastReported: null,
 				candidates: [], recent: [], check: { timer: null, queued: false, chain: Promise.resolve() }, ops: Promise.resolve(),
 			};

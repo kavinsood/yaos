@@ -4936,3 +4936,41 @@ complete qualification and verified qualification backup still precede the
 automatic 24-actual-hour release run. No release-hour credit is claimed yet.
 All main and backup services are active, completed switch/edit backup watchers
 exited successfully, machine load is low, and suspendCount remains one.
+
+## 2026-11-09 — release soak stopped on native quit; shared replica pin correction
+
+The remaining file-operation matrix passed all 60 sessions / 1,800 groups and
+complete-suite qualification succeeded. The release soak started at
+2026-11-08T18:43:20Z. Session one passed 200 groups / 1,387,691 ms of actual
+random work. Session two stopped after 162 groups: after a deliberate worker
+fault and further native typing, native window close remained on Saving.
+The failed clock is reset-required; none of its time qualifies for a retry.
+
+Pristine full three-device evidence was frozen and privately archived before
+any resume: `linux-folder-watchers-soak-quit-timeout-20261109-v1.tar`,
+108,513,280 bytes, SHA-256
+`1d51ad7204e73efd902adc95814905eba97488369a68cbc3fb03e4660f3b3635`.
+Only B was then resumed for read-only CDP diagnostics. Its recovered engine
+was ready, with no pending RPC or queued body events, but one of two panes of
+`rd125 zephyr.md` remained attaching. Worker state had both views registered,
+only one attached/ready. Native quit waited in bindings.settle. The other two
+apps stayed frozen throughout. All three were refrozen and the complete
+post-probe profiles, vaults, key, build and diagnostics backed up before
+retirement: `linux-folder-watchers-soak-quit-probe-20261109-v1.tar`,
+109,885,440 bytes, SHA-256
+`9097ecb7d01c02c5bc33881c96355f0c01b94a48aa754b857578801c1ed155bc`.
+Both private GitHub asset sizes/digests were verified.
+
+Code investigation found openDoc only awaited the asynchronous replica pin
+for the first view. A sibling could receive bind and upload before the pin
+finished, causing body attachment to fail. A timer-free engine regression
+reproduced the early view-two reply on the old source. The correction makes
+all sibling replies await the same pin, without adding another pin per view.
+The regression and related body/bind-target tests pass; client typechecking
+passes. A fresh native sibling-pane worker-fault/quit replay is being measured
+against the old immutable build before accepting the correction as proven.
+No native fix proof or new release-hour credit is claimed yet. A production
+change requires fresh qualification on its own immutable build. The old
+failed raw results remain unchanged; the obsolete waiting queue/backup/final
+handover services have been retired. Owner week and public release remain
+unstarted. No owner action is needed.
