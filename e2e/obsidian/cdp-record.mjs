@@ -39,9 +39,10 @@ export function createCdpRecorder({directory,port,connectionId=randomUUID(),maxB
  const path=join(resolve(directory),`cdp-${port}-${process.pid}-${connectionId}.ndjson`);
  let journal;try{journal=createJournal(path,{kind:'cdp',schema:1,port,connectionId,pid:process.pid,encryptedPayloads:true},{maxBytes:256*1024*1024});}catch(error){onFailure?.(error,{port,connectionId,recordingPath:path});throw error;}
  const append=(type,data={})=>{try{return journal.append(type,{connectionId,port,context:currentCdpContext(),...data});}catch(error){onFailure?.(error,{port,connectionId,recordingPath:path});throw error;}};
- const frame=(type,message)=>{
+ const frame=(type,message,timing={})=>{
+  const frameObservedMonoNs=process.hrtime.bigint().toString();
   const {id,method,sessionId,...payload}=message;
-  try{return append(type,{...(type==='cdp.response'?{responseError:!!message.error}:{}),...(id!==undefined?{id}:{}),...(method?{method}:{}),...(sessionId?{sessionId}:{}),payload:store.encode(payload)});}catch(error){onFailure?.(error,{port,connectionId,recordingPath:path});throw error;}
+  try{return append(type,{frameObservedMonoNs,...timing,...(type==='cdp.response'?{responseError:!!message.error}:{}),...(id!==undefined?{id}:{}),...(method?{method}:{}),...(sessionId?{sessionId}:{}),payload:store.encode(payload)});}catch(error){onFailure?.(error,{port,connectionId,recordingPath:path});throw error;}
  };
  return{path,connectionId,append,frame,close:journal.close};
 }

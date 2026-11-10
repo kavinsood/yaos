@@ -8,10 +8,11 @@
 //   node e2e/obsidian/bench.mjs pair <from> <to>                                      (setup link from `from`, opened on `to`)
 //
 // macOS (the laptop) and Linux (the bench boxes: Xvfb on :99 unless DISPLAY is set). OBSIDIAN_APP overrides the app.
-import { cpSync, existsSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync, chmodSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync, chmodSync, closeSync, fsyncSync, lstatSync } from "node:fs";
 import { execFileSync, spawn } from "node:child_process";
 import { homedir } from "node:os";
-import { dirname, join } from "node:path";
+import { randomUUID } from "node:crypto";
+import { dirname, join, resolve } from "node:path";
 import { connect } from "./cdp.mjs";
 import { obsidian, sleep } from "./ui.mjs";
 
@@ -104,6 +105,92 @@ async function waitPage(port, timeoutMs = 30_000) {
 	}
 }
 
+/** Main-process requestUrl uses Electron net.request, outside page CDP Network.
+ * The CLI bootstrap log is auxiliary: pinned Obsidian did not reliably include
+ * requests in it. The awaited session.netLog API below establishes the primary
+ * boundary before setup actions. Both use default credential-redacted metadata
+ * (never includeSensitive/everything). Logs remain private bench evidence.
+ * https://www.electronjs.org/docs/latest/api/net-log
+ */
+function prepareNativeNetLog(name) {
+ if (!process.env.YAOS_RECORD_DIR) return null;
+ const recording = resolve(process.env.YAOS_RECORD_DIR);
+ if (!recording.startsWith(join(ROOT, "results") + "/")) throw new Error("native network recording must be under bench results");
+ const directory = join(recording, "native-network");
+ mkdirSync(directory, { recursive: true, mode: 0o700 });
+ if (!lstatSync(directory).isDirectory() || lstatSync(directory).isSymbolicLink() || (lstatSync(directory).mode & 0o077)) throw new Error("native network recording directory must be private");
+ const stem = join(directory, name + "-" + randomUUID());
+ const logPath = stem + ".api.netlog.json", bootstrapLogPath = stem + ".boot.netlog.json";
+ for (const path of [logPath, bootstrapLogPath]) {
+  const fd = openSync(path, "wx", 0o600);
+  try { fsyncSync(fd); } finally { closeSync(fd); }
+ }
+ const dirFd = openSync(directory, "r");
+ try { fsyncSync(dirFd); } finally { closeSync(dirFd); }
+ return { schema: 2, logPath, bootstrapLogPath, captureMode: "default", captureBoundary: "native-bridge-ready-before-setup-actions", capture: "awaited defaultSession.netLog; CLI bootstrap auxiliary only", mayBePartialAfterCrash: true };
+}
+
+/** Setup only: verify the native requestUrl and renderer sessions use the bench
+ * proxy. Repair a wrong route only on fresh up, before trust/pairing. Relaunch
+ * verifies without adding a network reset to the scenario.
+ */
+export async function configureNativeNetwork(name, c, { fresh = false } = {}) {
+ const d = device(name);
+ if (!d.proxy && !d.nativeNetLog) return null;
+ const deadline=performance.now()+30_000;
+ while(!(await c.evaluate(`!!window.require?.('electron')?.remote?.session?.defaultSession`).catch(()=>false))){
+  if(performance.now()>deadline)throw new Error('native network bridge did not initialize');
+  await sleep(50);
+ }
+ const expected = d.proxy ? "PROXY 127.0.0.1:" + d.proxy : null;
+ const configuration = { name, profile: d.profile, expected, proxy: d.proxy, fresh, nativeNetLog: d.nativeNetLog ?? null };
+ const state = await c.evaluate(`(async () => {
+  const config = ${JSON.stringify(configuration)}, remote = window.require('electron').remote;
+  const actualProfile = remote.process.argv.find(a => a.startsWith('--user-data-dir='));
+  if (actualProfile !== '--user-data-dir=' + config.profile) throw new Error('native network setup profile mismatch');
+  const defaults = remote.session.defaultSession, renderer = remote.getCurrentWebContents().session;
+  const netLogSwitch = remote.app.commandLine.getSwitchValue('log-net-log');
+  let primaryCaptureActive = false, primaryCaptureReused = false, primaryCaptureStartedAtMs = null;
+  if (config.nativeNetLog) {
+   if (netLogSwitch !== config.nativeNetLog.bootstrapLogPath) throw new Error('native bootstrap network recording was not configured at launch');
+   const logger = defaults.netLog;
+   const known = window.__yaosBenchPrimaryNetLog;
+   if (known?.path === config.nativeNetLog.logPath && logger.currentlyLogging) {
+    primaryCaptureReused = true;
+    primaryCaptureStartedAtMs = known.startedAtMs;
+   } else {
+    if (known) throw new Error('native primary network capture stopped or its identity changed');
+    if (logger.currentlyLogging) await logger.stopLogging();
+    await logger.startLogging(config.nativeNetLog.logPath, { captureMode: 'default' });
+    primaryCaptureStartedAtMs = performance.now();
+    window.__yaosBenchPrimaryNetLog = { path: config.nativeNetLog.logPath, startedAtMs: primaryCaptureStartedAtMs };
+   }
+   primaryCaptureActive = logger.currentlyLogging;
+   if (!primaryCaptureActive) throw new Error('native primary network recording did not start');
+  }
+  const testUrl = 'https://yaos-relay2-obsidian-bench.kavinsood.workers.dev/api/capabilities';
+  const before = { main: await defaults.resolveProxy(testUrl), renderer: await renderer.resolveProxy(testUrl) };
+  let repaired = false;
+  if (config.expected && (before.main !== config.expected || before.renderer !== config.expected)) {
+   if (!config.fresh) throw new Error('native proxy route changed after relaunch');
+   for (const session of new Set([defaults, renderer])) {
+    if (await session.resolveProxy(testUrl) === config.expected) continue;
+    await session.setProxy({ mode: 'fixed_servers', proxyRules: 'http://127.0.0.1:' + config.proxy });
+    await session.closeAllConnections();
+    repaired = true;
+   }
+  }
+  const after = { main: await defaults.resolveProxy(testUrl), renderer: await renderer.resolveProxy(testUrl) };
+  if (config.expected && (after.main !== config.expected || after.renderer !== config.expected)) throw new Error('native proxy setup did not select the isolated bench proxy');
+  return { schema: 1, pid: remote.process.pid, electron: remote.process.versions.electron, userData: remote.app.getPath('userData'), defaultSessionStoragePath: defaults.storagePath ?? null, rendererSessionStoragePath: renderer.storagePath ?? null, before, after, repaired, netLogSwitch, primaryCaptureActive, primaryCaptureReused, primaryCaptureStartedAtMs, captureBoundary: config.nativeNetLog?.captureBoundary ?? null, captureMode: 'default', nativeRequestUrl: 'main-process Electron net.request' };
+ })()`);
+ if (d.nativeNetLog) {
+  if ([d.nativeNetLog.logPath, d.nativeNetLog.bootstrapLogPath].some(path => (lstatSync(path).mode & 0o077) !== 0)) throw new Error("native netLog lost private permissions");
+  writeFileSync(d.nativeNetLog.logPath + ".configuration.json", JSON.stringify({ ...configuration, observed: state }, null, 2), { mode: 0o600 });
+ }
+ return state;
+}
+
 /** Connects the ui driver to a bench device (by its port). */
 export async function drive(name) {
 	const o = await obsidian("", { port: device(name).port });
@@ -184,6 +271,7 @@ export async function up(name, { port, from, empty, build, asar = "1.14.5", prox
 	info.dismissedOnboarding = await dismissBenchOnboarding(c);
 	info.modals = await c.evaluate('[...document.querySelectorAll(".modal-container")].map(m => m.innerText.slice(0, 80))');
 	info.pluginVersions = await c.evaluate("Object.fromEntries(Object.entries(app.plugins.plugins).map(([id, plugin]) => [id, plugin.manifest.version]))");
+	await configureNativeNetwork(name, c, { fresh: true });
 	if (process.platform === "linux") {
 		info.passwordStore = await c.evaluate("window.require('electron').remote.safeStorage.getSelectedStorageBackend()");
 		info.encryptionAvailable = await c.evaluate("window.require('electron').remote.safeStorage.isEncryptionAvailable()");
@@ -208,6 +296,7 @@ export async function up(name, { port, from, empty, build, asar = "1.14.5", prox
 /** Starts the device's app on its existing profile and vault (up's first launch, and relaunch after a quit or kill). */
 export function launch(name) {
 	const d = device(name);
+	const nativeNetLog = prepareNativeNetLog(name);
 	const args = [...PLATFORM.args, `--user-data-dir=${d.profile}`, `--remote-debugging-port=${d.port}`];
 	if (process.platform === "linux") {
 		if (!["basic", "kwallet6"].includes(d.passwordStore)) throw new Error("legacy bench profile lacks an explicit password store; create a fresh isolated profile");
@@ -216,9 +305,11 @@ export function launch(name) {
 	}
 	// proxy: every connection of the app goes through this local proxy (netproxy.mjs), which is how the harness cuts a device's network.
 	if (d.proxy) args.push(`--proxy-server=http://127.0.0.1:${d.proxy}`);
+	if (nativeNetLog) args.push(`--log-net-log=${nativeNetLog.bootstrapLogPath}`);
+	if (nativeNetLog) writeFileSync(nativeNetLog.logPath + ".launch.json", JSON.stringify({ ...nativeNetLog, device: name, app: OB_APP, args }, null, 2), { mode: 0o600 });
 	const child = spawn(OB_APP, args, { detached: true, stdio: ["ignore", openSync(d.log, "a"), openSync(d.log, "a")], env: deviceEnv(name) });
 	child.unref();
-	writeFileSync(devFile(name), JSON.stringify({ ...d, pid: child.pid }, null, 1));
+	writeFileSync(devFile(name), JSON.stringify({ ...d, pid: child.pid, nativeNetLog }, null, 1));
 }
 
 /** The pids of every process of the device's profile. */
@@ -247,6 +338,7 @@ export async function relaunch(name) {
 	await waitPage(port);
 	const c = await connect({ port });
 	try {
+		await configureNativeNetwork(name, c);
 		let ready = false;
 		for (let i = 0; i < 100; i++) {
 			if (await c.evaluate(`!!window.app?.workspace?.layoutReady`).catch(() => false)) { ready = true; break; }

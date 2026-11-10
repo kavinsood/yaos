@@ -36,8 +36,8 @@ export function buildCdpReplayPlan(paths){
  for(const path of paths){
   const recording=readCdpRecording(path,{allowTruncatedTail:true,frameTypes:['cdp.command']});
   const meta=recording.records[0].data;
-  const outcomes=new Map(),sent=new Set();
-  for(const r of recording.records){if(r.type==='cdp.response')outcomes.set(r.data.id,r.data.responseError?'error':'answered');if(r.type==='cdp.sent')sent.add(r.data.id);}
+  const outcomes=new Map(),sent=new Set(),dispatches=new Map();
+  for(const r of recording.records){if(r.type==='cdp.response')outcomes.set(r.data.id,r.data.responseError?'error':'answered');if(r.type==='cdp.sent'){sent.add(r.data.id);dispatches.set(r.data.id,r.data.beforeSendMonoNs);}}
   for(const r of recording.records)if(r.type==='cdp.timeout'||r.type==='cdp.send.failed')outcomes.set(r.data.id,r.type==='cdp.timeout'?'timeout':'dispatch-error');
   connections.push({path:resolve(path),port:meta.port,connectionId:meta.connectionId,journalId:recording.journalId,truncatedTail:recording.truncatedTail,closed:recording.records.some(r=>r.type==='cdp.closed'),unacknowledgedAllCommands:recording.frames.filter(f=>!outcomes.has(f.message.id)||['timeout','dispatch-error'].includes(outcomes.get(f.message.id))).map(f=>({id:f.message.id,method:f.message.method,outcome:outcomes.get(f.message.id)??'unacknowledged'})),targetId:recording.records.find(r=>r.type==='cdp.connect.open')?.data.targetId??null});
   for(const f of recording.frames){
@@ -47,7 +47,7 @@ export function buildCdpReplayPlan(paths){
    if(!nativeInputMethod(m.method)){skipped.nonInput++;continue;}
    if(m.sessionId){skipped.workerInput++;continue;}
    const outcome=outcomes.get(m.id)??'unacknowledged';
-   commands.push({connectionId:meta.connectionId,port:meta.port,journalId:recording.journalId,seq:f.record.seq,monoNs:f.record.monoNs,originalId:m.id,method:m.method,params:m.params??{},context:d.context,outcome,enqueueConfirmed:sent.has(m.id)});
+   commands.push({connectionId:meta.connectionId,port:meta.port,journalId:recording.journalId,seq:f.record.seq,monoNs:dispatches.get(m.id)??d.intentMonoNs??f.record.monoNs,journalMonoNs:f.record.monoNs,originalId:m.id,method:m.method,params:m.params??{},context:d.context,outcome,enqueueConfirmed:sent.has(m.id)});
   }
  }
  assert.equal(new Set(connections.map(c=>c.connectionId)).size,connections.length,'duplicate CDP connection recording');

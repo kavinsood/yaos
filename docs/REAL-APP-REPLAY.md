@@ -20,7 +20,8 @@ Every `exp-fileops.mjs` session, including the random release sessions, creates:
   concurrent step membership, errors, session identity, input hashes and seeds.
 - `recordings/`: encrypted complete CDP command/response/event journals,
   their private encryption key, per-device proxy journals, network control
-  transitions and session configuration.
+  transitions and session configuration. Native Electron NetLogs cover the
+  main-process `requestUrl` path, outside page CDP network events.
 - The existing harness snapshot, replay, traces, screenshots, IndexedDB and
   independent model evidence. Journals survive even when normal teardown
   never writes the aggregate replay or result files.
@@ -66,6 +67,17 @@ This reruns the independent oracle. It does not resume side effects in the old
 failed app. Preserve and verify the old physical profiles before retiring it,
 as required by [the retry policy](REAL-APP-RETRY.md).
 
+For checked input provenance, use `--replay-journal ORIGINAL/action-journal.ndjson`
+instead of `--replay`. Supply the original `--seed`, `--vault-seed`, `--asar`,
+`--devices`, `--profile`, `--extra-plugins ''` (or its original list), relay,
+network plan and build explicitly. The runner rejects mismatched app/resources,
+ASAR, product, plugin/theme code, enabled order, harness, generated notes and
+pre-start settings before executing inputs. Runtime settings are hashed again;
+new pairing grants and namespace state are deliberately fresh. A corrected-build
+proof requires `--replay-variant`, permitting only the changed YAOS bundle and
+manifest and labelling the run a new-product variant. It cannot be combined with
+`--reuse`. Plain JSON replay remains explicitly action-input-only.
+
 ## Controlled network timing
 
 Pass `--network-plan FILE` with a JSON policy, for example:
@@ -84,7 +96,8 @@ Pass `--network-plan FILE` with a JSON policy, for example:
 Without a plan the proxy still records, with zero added delay. Each seeded
 schedule is keyed by connection, direction and stream byte offset. Timing
 units do not depend on how TCP splits a stream into chunks. The proxy records
-its receive/forward times, byte offsets, content hashes, planned/actual delays,
+receive times, durable forwarding intents, socket-enqueue timing brackets,
+byte offsets, content hashes, planned/actual delays,
 connections, cuts, restores and errors. Bounded forwarding waits for downstream
 backpressure. A session's control configuration must be acknowledged before
 Obsidian starts. New sessions cannot silently append to an old capture.
@@ -111,6 +124,21 @@ network tail. Compilation labels that fact and never converts it into a
 completed session. An unexpected proxy restart preserves a separate part
 journal and is a recording discontinuity requiring inspection.
 
+An accepted enqueue is not proof of peer receipt: `socket.write()` can accept
+buffered bytes while applying backpressure. Intent and acceptance are separate,
+linked records. A crash or recording failure between them leaves an explicitly
+uncertain enqueue. The recorder stops further writes on a recording failure.
+
+Main-process HTTP metadata uses Electron's explicitly awaited default-mode
+NetLog API before vault provisioning or reconnection returns. An auxiliary CLI
+bootstrap log is retained, but does not prove complete startup coverage on this
+Electron build. The proxy records startup traffic while the native bridge is
+initializing. App kills can leave partial native NetLog JSON; the quality report
+states that separately from the durable proxy/CDP evidence. Native NetLog time
+ticks and their clock constants are preserved without assuming they equal Node
+timestamps. Default capture redacts sensitive headers, but all native logs still
+belong in private evidence archives.
+
 ## CDP input playback
 
 The CDP recorder retains the full private protocol sequence, including
@@ -127,10 +155,22 @@ It must target isolated synthetic bench devices. Captured target/session IDs
 are not blindly reused in a new app. Missing dispatch acknowledgments remain
 uncertain, and incomplete command records are reported before playback.
 
+CDP records separate command intent, actual `ws.send()` timing brackets, and
+receive-handler entry from later serialization/journal timestamps. Playback
+orders devices by recorded dispatch time, while retaining original outcomes.
+
+`node e2e/obsidian/check-recording.mjs --dir RESULT --require-finished --out REPORT`
+authenticates the evidence, source/input provenance, private paths, encrypted
+payloads, proxy configuration and enqueue links. It reports incomplete streams,
+uncertain inputs, native log coverage and product failures separately. After
+native shutdown, supervisors finalize proxy logs and run this check before
+sealing checkpoints or backing up passing random sessions. A recorder failure
+cannot be converted into a passed case. There is no blind setup retry.
+
 ## Verification
 
 Run the journal, CDP, proxy transport, schedule and integration tests with
-Node 24. These are prefilters. Native validation then records a known failing
+Node 24 (`npm run test:obsidian-recording`). These are prefilters. Native validation then records a known failing
 scenario, recovers its action script, proves that the old build still fails,
 and replays on the corrected build with the independent file oracle and
 post-shutdown model comparisons. Proof must include risky-window counts,

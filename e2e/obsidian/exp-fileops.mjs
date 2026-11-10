@@ -1,5 +1,6 @@
 import {createHash} from "node:crypto";
 import {createJournal} from "./journal.mjs";
+import {captureAppInputs,captureDeviceInputs,captureInitialFixture,loadJournalReplay,normalizeExtraPlugins,verifyReplayDeviceInputs,verifyReplayFixtureInputs,verifyReplayHarnessInputs} from "./replay-inputs.mjs";
 import {withCdpContext} from "./cdp.mjs";
 import {prepareNetworkRecording} from "./recording-session.mjs";
 import {validateRecording} from "./check-recording.mjs";
@@ -43,7 +44,9 @@ const DEVICE_KEYS = ["a", "b", "c"].slice(0, DEVICE_COUNT);
 const ASAR = arg("--asar", "1.14.5");
 const OUT = arg("--out", join(homedir(), "yaos-bench", "results", `${LABEL}-${PROFILE}-s${SEED}`));
 const TRACE = !flag("--no-trace");
-const REPLAY = arg("--replay", null) ? JSON.parse(readFileSync(arg("--replay"), "utf8")) : null;
+let REPLAY = arg("--replay", null) ? JSON.parse(readFileSync(arg("--replay"), "utf8")) : null;
+const REPLAY_JOURNAL = arg("--replay-journal", null);
+let replayCapture = null;
 const ROOT = join(homedir(), "yaos-bench");
 let sessionVaultName = null;
 let journal = null, networkRecording = null, journalFinished = false;
@@ -90,12 +93,19 @@ async function ensureProxy(port) {
 async function setupFresh(buildDir, relay) {
 	const origDir = join(homedir(), "yaos-bench", "originals", `fo-g${VSEED}`);
 	const obDir = `${origDir}-ob`;
-	await writeVault(origDir, VSEED, { extraPlugins: arg("--extra-plugins", "").split(",").filter(Boolean) });
+	await writeVault(origDir, VSEED, { extraPlugins: normalizeExtraPlugins(arg("--extra-plugins", "")) });
 	const appj = join(origDir, ".obsidian", "app.json");
 	writeFileSync(appj, JSON.stringify({ ...JSON.parse(readFileSync(appj, "utf8")), trashOption: "local" }, null, 2));
 	rmSync(obDir, { recursive: true, force: true });
 	mkdirSync(obDir, { recursive: true });
 	cpSync(join(origDir, ".obsidian"), join(obDir, ".obsidian"), { recursive: true });
+ const fixtureInputs=Object.fromEntries(DEVICE_KEYS.map(key=>[key,captureInitialFixture(key==="a"?origDir:obDir)]));
+ journal.append("setup.fixture.inputs",{schema:1,source:"generated-before-first-up",devices:fixtureInputs});
+ if(replayCapture){
+  journal.append("replay.fixture-preflight",verifyReplayFixtureInputs(replayCapture,fixtureInputs));
+  const expected=captureDeviceInputs(origDir,{productBuild:buildDir});
+  for(const key of DEVICE_KEYS)journal.append("replay.device-preflight",verifyReplayDeviceInputs(replayCapture,key,expected,{variant:flag("--replay-variant")}));
+ }
 	const passwordStore = arg("--password-store", "basic");
 	for (const key of DEVICE_KEYS.slice(1)) await down(`${LABEL}-${key}`).catch(() => {});
 	for (let i = 0; i < DEVICE_COUNT; i++) await ensureProxy(PORT + 9 + i * 10);
@@ -245,22 +255,35 @@ async function runAction(w, a) {
 }
 
 async function main() {
+ const app=process.env.OBSIDIAN_APP??(process.platform==="darwin"?"/Applications/Obsidian.app/Contents/MacOS/Obsidian":"/opt/obsidian/obsidian");
+ const appInputs=captureAppInputs({app,version:ASAR});
+ const current={seed:SEED,vaultSeed:VSEED,version:ASAR,devices:DEVICE_KEYS,profile:PROFILE,
+  extraPlugins:normalizeExtraPlugins(arg("--extra-plugins","")),passwordStore:arg("--password-store","basic"),
+  node:process.version,platform:process.platform,arch:process.arch,appInputs,relay:arg("--relay")??null,networkPlanSha256:fileHash(arg("--network-plan")),networkReplayMode:!!arg("--network-replay"),networkReplaySource:arg("--network-replay")??null,
+  buildSha256:fileHash(arg("--build")?join(arg("--build"),"main.js"):null),manifestSha256:fileHash(arg("--build")?join(arg("--build"),"manifest.json"):null)};
+ if(REPLAY_JOURNAL){
+  if(REPLAY||flag("--reuse"))throw new Error("--replay-journal requires a fresh namespace and cannot combine with --replay or --reuse");
+  for(const name of ["--seed","--vault-seed","--asar","--devices","--profile","--extra-plugins","--build"])if(!flag(name))throw new Error("strict journal replay requires an explicit "+name);
+  replayCapture=loadJournalReplay(REPLAY_JOURNAL,{current,variant:flag("--replay-variant")});REPLAY=replayCapture.replay;
+ }else if(flag("--replay-variant"))throw new Error("--replay-variant requires --replay-journal and denotes a new-product proof, not an exact replay");
  process.env.YAOS_RECORD_DIR = join(OUT, "recordings");
  journal = createJournal(join(OUT, "action-journal.ndjson"), {
-  label: LABEL, seed: SEED, vaultSeed: VSEED, profile: PROFILE, steps: STEPS,
+  label: LABEL, seed: SEED, vaultSeed: VSEED, profile: PROFILE, steps: STEPS, replayInputsSchema:1,mainNetworkCaptureRequired:true,
   version: ASAR, devices: DEVICE_KEYS, port: PORT, node: process.version,
   platform: process.platform, arch: process.arch, reuse: flag("--reuse"),
-  networkPlan: arg("--network-plan") ?? null, networkPlanSha256: fileHash(arg("--network-plan")), networkReplay: arg("--network-replay") ?? null,
+  networkPlan: arg("--network-plan") ?? null, networkPlanSha256: fileHash(arg("--network-plan")), networkReplay: arg("--network-replay") ?? null,networkReplayMode:!!arg("--network-replay"),
   build: arg("--build") ?? null, buildSha256: fileHash(arg("--build") ? join(arg("--build"), "main.js") : null),
   manifestSha256: fileHash(arg("--build") ? join(arg("--build"), "manifest.json") : null),
-  app: process.env.OBSIDIAN_APP ?? null, appSha256: fileHash(process.env.OBSIDIAN_APP),
+  app: appInputs.app.path, appSha256: appInputs.app.sha256, appInputs,
   relay: arg("--relay") ?? null, replay: arg("--replay") ?? null, replaySha256: fileHash(arg("--replay")),
-  extraPlugins: arg("--extra-plugins", ""), passwordStore: arg("--password-store", "basic"),
+  extraPlugins: normalizeExtraPlugins(arg("--extra-plugins", "")).join(","), replayMode:replayCapture?.proof.mode??(REPLAY?"action-input-only":"seeded-planner"), replaySource:replayCapture?.proof??null, passwordStore: arg("--password-store", "basic"),
  });
  process.env.YAOS_JOURNAL_ID = journal.journalId;
- networkRecording = await prepareNetworkRecording({out:OUT,label:LABEL,port:PORT,devices:DEVICE_COUNT,seed:SEED,planFile:arg("--network-plan"),replayDir:arg("--network-replay")});
  snapshotHarness(OUT);
- journal.append("session.inputs", { snapshotSha256: fileHash(join(OUT,"harness-snapshot.json")), snapshot: JSON.parse(readFileSync(join(OUT,"harness-snapshot.json"),"utf8")) });
+ const capturedSnapshot=JSON.parse(readFileSync(join(OUT,"harness-snapshot.json"),"utf8"));
+ journal.append("session.inputs", { snapshotSha256: fileHash(join(OUT,"harness-snapshot.json")), snapshot: capturedSnapshot });
+ if(replayCapture)journal.append("replay.harness-preflight",verifyReplayHarnessInputs(replayCapture,capturedSnapshot));
+ networkRecording = await prepareNetworkRecording({out:OUT,label:LABEL,port:PORT,devices:DEVICE_COUNT,seed:SEED,planFile:arg("--network-plan"),replayDir:arg("--network-replay")});
 	const build = arg("--build");
 	const relay = arg("--relay");
 	let origDir;
@@ -283,7 +306,9 @@ async function main() {
 	const traceSrc = TRACE ? readFileSync(new URL("./tracer.js", import.meta.url), "utf8") : null;
 	const w = new World({ devs, orig, rng: rngOf(SEED), out: OUT, traceSrc, label: LABEL });
 	w.journal = journal; w.networkRecording = networkRecording;
-	journal.append("session.ready", {vaultName:sessionVaultName,devices:Object.fromEntries(Object.entries(devs).map(([key,d])=>[key,{name:d.name,port:d.port,vault:d.vault,proxy:d.proxy,installedBuildSha256:fileHash(join(d.vault,".obsidian/plugins/yaos/main.js"))}]))});
+ const deviceInputs=Object.fromEntries(Object.entries(devs).map(([key,d])=>[key,{name:d.name,port:d.port,vault:d.vault,proxy:d.proxy,installedBuildSha256:fileHash(join(d.vault,".obsidian/plugins/yaos/main.js")),inputAssets:captureDeviceInputs(d.vault)}]));
+ journal.append("session.ready", {vaultName:sessionVaultName,devices:deviceInputs});
+ if(replayCapture)for(const key of DEVICE_KEYS)journal.append("replay.device-ready",verifyReplayDeviceInputs(replayCapture,key,deviceInputs[key].inputAssets,{variant:flag("--replay-variant")}));
 	// Fresh sessions stay fresh. A preparatory graceful quit would hide the native SecretStorage commit gap.
 	writeFileSync(join(OUT, "setup-lifecycle.json"), JSON.stringify({ warmSetupQuit: false, firstSession: !flag("--reuse"), vaultName: sessionVaultName }, null, 2));
 	// The start state: every device holds the originals and reads synced.

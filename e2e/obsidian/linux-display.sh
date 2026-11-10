@@ -10,7 +10,18 @@ if [[ "${1:-}" != --inside ]]; then
   for tool in Xvfb openbox xdpyinfo xauth dbus-run-session; do
     command -v "$tool" >/dev/null || { printf 'Missing dependency: %s\n' "$tool" >&2; exit 1; }
   done
+  # D-Bus snapshots its activation environment when it starts. Setting DISPLAY
+  # only in --inside left portal/secret services on the owner's desktop and XDG
+  # directories. Give the daemon its isolated environment before launching it.
+  services="$root/run/desktop-services"
+  mkdir -p "$services/config" "$services/data" "$services/cache" "$services/runtime"
+  chmod 700 "$services" "$services/config" "$services/data" "$services/cache" "$services/runtime"
   exec systemd-run --user --collect --unit=yaos-display \
+    /usr/bin/env -u WAYLAND_DISPLAY -u SESSION_MANAGER \
+    DISPLAY=:99 XAUTHORITY="$root/run/Xauthority" \
+    XDG_CONFIG_HOME="$services/config" XDG_DATA_HOME="$services/data" \
+    XDG_CACHE_HOME="$services/cache" XDG_RUNTIME_DIR="$services/runtime" \
+    XDG_CURRENT_DESKTOP=Openbox QT_QPA_PLATFORM=xcb \
     /usr/bin/dbus-run-session -- /bin/bash "$(realpath "$0")" --inside
 fi
 

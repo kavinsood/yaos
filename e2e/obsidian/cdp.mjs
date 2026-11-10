@@ -39,13 +39,21 @@ export async function connect({ title = "", port = envPort(), recordDir = proces
  const rejectAll=error=>{for(const call of pending.values())call.reject(error);pending.clear();};
  const recordingFailed=error=>{if(!failed)noteRecordingFailure(error,{port,connectionId:recorder?.connectionId??null,recordingPath:recorder?.path??null});failed=true;rejectAll(new Error('CDP recording failed; connection stopped'));try{ws.close();}finally{closeRecorder();}};
  ws.onmessage=ev=>{
+  const receivedMonoNs=process.hrtime.bigint().toString();
   let msg;
-  try{msg=JSON.parse(ev.data);recorder?.frame(msg.id!==undefined?'cdp.response':'cdp.event',msg);}
+  try{msg=JSON.parse(ev.data);recorder?.frame(msg.id!==undefined?'cdp.response':'cdp.event',msg,{receivedMonoNs});}
   catch(error){recordingFailed(error);return;}
   if(msg.id!==undefined&&pending.has(msg.id)){
    const {resolve,reject}=pending.get(msg.id);pending.delete(msg.id);
    if(msg.error)reject(new Error(`${msg.error.message}${msg.error.data?`: ${msg.error.data}`:''}`));else resolve(msg.result);
    return;
+  }
+  if(recorder&&msg.method==='Target.attachedToTarget'&&msg.params.targetInfo.type==='worker'){
+   const sessionId=msg.params.sessionId;
+   void send('Network.enable',{},sessionId).then(
+    ()=>{if(!recordClosed)recorder.append('cdp.workerNetwork.enabled',{sessionId});},
+    ()=>{if(!recordClosed)recorder.append('cdp.workerNetwork.unavailable',{sessionId,reason:'worker Network domain unavailable or worker detached'});},
+   ).catch(error=>recordingFailed(error));
   }
   for(const listener of listeners)listener(msg);
  };
@@ -56,10 +64,12 @@ export async function connect({ title = "", port = envPort(), recordDir = proces
  };});
  ws.onerror=()=>{try{recorder?.append('cdp.socket.error');}catch(error){recordingFailed(error);}};
  function send(method,params={},sessionId,{timeoutMs=180_000}={}){
+  const intentMonoNs=process.hrtime.bigint().toString();
   if(failed||ws.readyState!==WebSocket.OPEN)return Promise.reject(new Error('CDP connection is not open'));
   const id=nextId++,message=sessionId?{id,method,params,sessionId}:{id,method,params};
   // The durable command record exists before ws.send can produce a side effect.
-  try{recorder?.frame('cdp.command',message);}catch(error){recordingFailed(error);return Promise.reject(error);}
+  let wire;
+  try{wire=JSON.stringify(message);recorder?.frame('cdp.command',JSON.parse(wire),{intentMonoNs});}catch(error){recordingFailed(error);return Promise.reject(error);}
   return new Promise((resolve,reject)=>{
    const timer=setTimeout(()=>{
     try{recorder?.append('cdp.timeout',{id,method,sessionId:sessionId??null,timeoutMs});}
@@ -67,7 +77,7 @@ export async function connect({ title = "", port = envPort(), recordDir = proces
     pending.delete(id);reject(new Error(`CDP ${method}: no answer in ${timeoutMs} ms (renderer gone?)`));
    },timeoutMs);
    pending.set(id,{resolve:value=>{clearTimeout(timer);resolve(value);},reject:error=>{clearTimeout(timer);reject(error);}});
-   try{ws.send(JSON.stringify(message));recorder?.append('cdp.sent',{id,method,sessionId:sessionId??null});}
+   try{const beforeSendMonoNs=process.hrtime.bigint().toString();ws.send(wire);const afterSendMonoNs=process.hrtime.bigint().toString();recorder?.append('cdp.sent',{id,method,sessionId:sessionId??null,beforeSendMonoNs,afterSendMonoNs});}
    catch(error){pending.get(id)?.reject(error);pending.delete(id);try{recorder?.append('cdp.send.failed',{id,method,error:String(error.message??error)});}catch(writeError){recordingFailed(writeError);}}
   });
  }

@@ -28,7 +28,7 @@ test('CONNECT records durable byte gates and exact bytes; replay consumes the sc
   const block=join(dir,'block'),control=block+'.control.json',journal=join(dir,'record.ndjson'),policy=config('record',journal);
   writeFileSync(control,JSON.stringify(policy));proxy=createBenchProxy({port:0,blockFile:block});await proxy.listen();const payload=Buffer.from('private payload stays out of the journal '.repeat(20));
   await roundtrip(await tunnel(proxy.server.address().port,echo.port),payload);await proxy.close();proxy=null;
-  const rows=readJournal(journal).records,decisions=rows.filter(r=>r.type==='network.unit.schedule');assert.ok(decisions.length>2);assert.ok(rows.some(r=>r.type==='network.receive'));assert.ok(rows.some(r=>r.type==='network.forward'));
+  const rows=readJournal(journal).records,decisions=rows.filter(r=>r.type==='network.unit.schedule');assert.ok(decisions.length>2);assert.ok(rows.some(r=>r.type==='network.receive'));assert.ok(rows.some(r=>r.type==='network.forward.accepted'));
   for(const direction of ['up','down'])assert.deepEqual(decisions.filter(r=>r.data.direction===direction).map(r=>r.data.offset),Array.from({length:Math.ceil(payload.length/64)},(_,i)=>i*64));
   assert.ok(!readFileSync(journal,'utf8').includes('private payload'));
   const plan=join(dir,'replay.json');writeNetworkReplay(journal,plan);const replayJournal=join(dir,'replay.ndjson');writeFileSync(control,JSON.stringify(config('replay',replayJournal,{mode:'replay',replayFile:plan})));
@@ -61,9 +61,9 @@ test('nonzero injected latency records and replays through real TCP with a virtu
    for(const byte of ['a','b']){const received=once(client,'data');client.write(byte);assert.equal((await received)[0].toString(),byte);}
    const closed=once(client,'close');client.end();await closed;await proxy.close();proxy=null;
    assert.equal(mono,28_000_000n,'four separately observed one-way byte deliveries each wait seven milliseconds');
-   const rows=readJournal(policy.journalFile).records,units=rows.filter(r=>r.type==='network.unit.schedule'),forwards=rows.filter(r=>r.type==='network.forward');
+   const rows=readJournal(policy.journalFile).records,units=rows.filter(r=>r.type==='network.unit.schedule'),forwards=rows.filter(r=>r.type==='network.forward.accepted');
    assert.equal(units.filter(r=>r.data.direction==='up').length,1);assert.equal(units.filter(r=>r.data.direction==='down').length,1);
-   assert.equal(forwards.length,4);for(const r of forwards){assert.equal(r.data.delayMs,7);assert.ok(BigInt(r.data.forwardMonoNs)>=BigInt(r.data.receivedMonoNs)+7_000_000n);}
+   assert.equal(forwards.length,4);for(const r of forwards){assert.equal(r.data.delayMs,7);assert.ok(BigInt(r.data.beforeWriteMonoNs)>=BigInt(r.data.receivedMonoNs)+7_000_000n);}
    assert.ok(!rows.some(r=>r.type==='network.divergence'));assert.equal(rows.at(-1).data.replayComplete,true);
    return units.map(r=>({connection:r.data.connection,direction:r.data.direction,offset:r.data.offset,delayMs:r.data.delayMs}));
   };
@@ -82,9 +82,65 @@ test('recorder write failure closes all transport before forwarding and persists
  try{
   const block=join(dir,'block'),journal=join(dir,'fault.ndjson');writeFileSync(block+'.control.json',JSON.stringify(config('fault',journal)));
   const {createJournal}=await import('./journal.mjs');
-  const journalFactory=(path,metadata)=>{const j=createJournal(path,metadata);return{...j,append(type,data){if(type==='network.receive')throw new Error('injected ENOSPC');return j.append(type,data);}};};
+  const journalFactory=(path,metadata)=>{const j=createJournal(path,metadata);return{...j,append(type,data){if(type==='network.forward.intent')throw new Error('injected ENOSPC');return j.append(type,data);}};};
   proxy=createBenchProxy({port:0,blockFile:block,journalFactory});await proxy.listen();const client=await tunnel(proxy.server.address().port,echo.address().port),closed=once(client,'close');client.write('must never forward');await closed;
   assert.equal(bytes,0);const ack=JSON.parse(readFileSync(block+'.ack.json'));assert.match(ack.error,/ENOSPC/);assert.equal(ack.sessionId,'fault');
-  const rows=readJournal(journal).records;assert.ok(!rows.some(r=>r.type==='network.forward'));
+  const rows=readJournal(journal).records;assert.ok(!rows.some(r=>r.type.startsWith('network.forward.')));
  }finally{await proxy?.close();await new Promise(resolve=>echo.close(resolve));rmSync(dir,{recursive:true,force:true});}
+});
+
+test('accepted timestamps bracket enqueue after the durable intent barrier',async()=>{
+ const dir=mkdtempSync(join(tmpdir(),'yaos-proxy-enqueue-time-')),echo=await echoServer();let proxy;
+ try{
+  const block=join(dir,'block'),journal=join(dir,'enqueue.ndjson');let mono=0n;
+  const clock={nowNs:()=>mono,sleep:async ms=>{mono+=BigInt(ms)*1_000_000n;}};
+  const {createJournal}=await import('./journal.mjs');
+  const journalFactory=(path,metadata)=>{
+   const j=createJournal(path,metadata);
+   return{...j,append(type,data){const record=j.append(type,data);if(type==='network.forward.intent')mono+=5_000_000n;return record;}};
+  };
+  writeFileSync(block+'.control.json',JSON.stringify(config('enqueue',journal)));
+  proxy=createBenchProxy({port:0,blockFile:block,clock,journalFactory});await proxy.listen();await roundtrip(await tunnel(proxy.server.address().port,echo.port),Buffer.from('queued bytes'));
+  await proxy.close();proxy=null;
+  const rows=readJournal(journal).records,accepted=rows.filter(r=>r.type==='network.forward.accepted');assert.equal(accepted.length,2);
+  for(const r of accepted){
+   const intent=rows[r.data.intentSeq];assert.equal(intent.type,'network.forward.intent');assert.equal(intent.hash,r.data.intentHash);
+   assert.ok(BigInt(r.data.beforeWriteMonoNs)>=BigInt(intent.data.intentMonoNs)+5_000_000n,'enqueue samples must exclude durability-barrier overhead');
+   assert.ok(BigInt(r.data.afterWriteMonoNs)>=BigInt(r.data.beforeWriteMonoNs));assert.equal(typeof r.data.backpressured,'boolean');
+  }
+ }finally{await proxy?.close();await echo.close();rmSync(dir,{recursive:true,force:true});}
+});
+
+test('failure recording acceptance preserves a durable uncertain intent and stops later writes',async()=>{
+ const dir=mkdtempSync(join(tmpdir(),'yaos-proxy-postwrite-fault-'));let bytes=0;const sockets=new Set();
+ const echo=createServer(socket=>{sockets.add(socket);socket.on('error',()=>{});socket.on('data',data=>{bytes+=data.length;});socket.on('close',()=>sockets.delete(socket));});echo.listen(0,'127.0.0.1');await once(echo,'listening');let proxy;
+ try{
+  const block=join(dir,'block'),journal=join(dir,'uncertain.ndjson');writeFileSync(block+'.control.json',JSON.stringify(config('uncertain',journal)));
+  const {createJournal}=await import('./journal.mjs');
+  const journalFactory=(path,metadata)=>{const j=createJournal(path,metadata);return{...j,append(type,data){if(type==='network.forward.accepted')throw new Error('injected postwrite ENOSPC');return j.append(type,data);}};};
+  proxy=createBenchProxy({port:0,blockFile:block,journalFactory});await proxy.listen();const client=await tunnel(proxy.server.address().port,echo.address().port),closed=once(client,'close');client.write(Buffer.alloc(256,88));await closed;
+  const ack=JSON.parse(readFileSync(block+'.ack.json'));assert.match(ack.error,/postwrite ENOSPC/);
+  const rows=readJournal(journal).records,intents=rows.filter(r=>r.type==='network.forward.intent');assert.equal(intents.length,1);assert.equal(intents[0].data.bytes,64);
+  assert.ok(!rows.some(r=>r.type==='network.forward.accepted'||r.type==='network.forward.rejected'),'without a completion the durable intent remains uncertain');
+  // The first write may already be in the kernel. The test must not claim zero
+  // delivery; it proves that the later three ranges were never attempted.
+  assert.ok(bytes<=64);assert.ok(!rows.some(r=>r.type==='network.forward.intent'&&r.data.offset>=64));
+ }finally{await proxy?.close();for(const socket of sockets)socket.destroy();await new Promise(resolve=>echo.close(resolve));rmSync(dir,{recursive:true,force:true});}
+});
+
+test('a synchronous socket write rejection has a completion distinct from acceptance',async()=>{
+ const dir=mkdtempSync(join(tmpdir(),'yaos-proxy-write-rejected-')),echo=await echoServer();let proxy;
+ try{
+  const block=join(dir,'block'),journal=join(dir,'rejected.ndjson'),payload='trigger-write-throw';writeFileSync(block+'.control.json',JSON.stringify(config('rejected',journal)));
+  proxy=createBenchProxy({port:0,blockFile:block});
+  proxy.server.on('connect',(_req,client)=>{
+   const write=client.write;
+   client.write=function(bytes,...args){if(Buffer.isBuffer(bytes)&&bytes.toString()===payload)throw new Error('injected synchronous socket rejection');return write.call(this,bytes,...args);};
+  });
+  await proxy.listen();const client=await tunnel(proxy.server.address().port,echo.port),closed=once(client,'close');client.write(payload);await closed;
+  await proxy.close();proxy=null;
+  const rows=readJournal(journal).records,rejected=rows.filter(r=>r.type==='network.forward.rejected');assert.equal(rejected.length,1);const r=rejected[0];
+  assert.equal(r.data.direction,'down');assert.match(r.data.message,/synchronous socket rejection/);assert.equal(rows[r.data.intentSeq].hash,r.data.intentHash);
+  assert.ok(BigInt(r.data.afterWriteMonoNs)>=BigInt(r.data.beforeWriteMonoNs));assert.ok(!rows.some(e=>e.type==='network.forward.accepted'&&e.data.intentHash===r.data.intentHash));
+ }finally{await proxy?.close();await echo.close();rmSync(dir,{recursive:true,force:true});}
 });

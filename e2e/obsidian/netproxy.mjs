@@ -99,9 +99,22 @@ export function createBenchProxy({port,blockFile,controlFile=blockFile+'.control
     if(remaining>0n)await clock.sleep(Number((remaining+999_999n)/1_000_000n),c.abort.signal);
     if(c.abort.signal.aborted||blocked())throw new Error('network blocked/closed while delayed');
     const length=Math.min(chunk.length-index,quantum-offset%quantum),part=chunk.subarray(index,index+length);
-    emit(c,'network.forward',{direction,offset,bytes:length,sha256:bytesHash(part),receivedMonoNs,dueMonoNs:due.toString(),delayMs:cellDelayMs,forwardMonoNs:clock.nowNs().toString()});
-    if(c.abort.signal.aborted||terminalError)throw new Error('network recorder failed before socket write');
-    if(!target.write(part)){
+    const range={direction,offset,bytes:length,sha256:bytesHash(part),receivedMonoNs,dueMonoNs:due.toString(),delayMs:cellDelayMs,intentMonoNs:clock.nowNs().toString()};
+    // This durable intent precedes the socket operation. A crash after it and
+    // before an acceptance record is explicitly uncertain, never called sent.
+    const intent=emit(c,'network.forward.intent',range);
+    if(!intent||c.abort.signal.aborted||terminalError)throw new Error('network recorder failed before socket write');
+    const beforeWriteMonoNs=clock.nowNs().toString();let writeReturned;
+    try{writeReturned=target.write(part);}catch(error){
+     emit(c,'network.forward.rejected',{...range,intentSeq:intent.seq,intentHash:intent.hash,beforeWriteMonoNs,afterWriteMonoNs:clock.nowNs().toString(),message:String(error)});
+     throw error;
+    }
+    const afterWriteMonoNs=clock.nowNs().toString();
+    // Both true and false mean accepted into the local writable. False only
+    // requests backpressure. These samples bracket enqueue, not peer delivery.
+    const accepted=emit(c,'network.forward.accepted',{...range,intentSeq:intent.seq,intentHash:intent.hash,beforeWriteMonoNs,afterWriteMonoNs,backpressured:!writeReturned});
+    if(!accepted||c.abort.signal.aborted||terminalError)throw new Error('network recorder failed after socket enqueue; acceptance uncertain');
+    if(!writeReturned){
      emit(c,'network.backpressure',{direction,offset,bytes:length});
      await once(target,'drain',{signal:c.abort.signal});
      emit(c,'network.drain',{direction,offset});

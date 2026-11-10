@@ -38,7 +38,7 @@
 		"bench:e2ee": "node --import jiti/register scripts/bench-e2ee.mjs",
 		"check:client": "npm run typecheck:client && npm run lint && npm run check:deps && npm run guard:no-real-time && npm run test:client",
 		"test:obsidian-regressions": "node e2e/obsidian/fast-regressions.mjs",
-		"test:obsidian-recording": "node --test e2e/obsidian/journal.test.mjs e2e/obsidian/cdp-record.test.mjs e2e/obsidian/net-schedule.test.mjs e2e/obsidian/netproxy.test.mjs e2e/obsidian/recording-session.test.mjs e2e/obsidian/check-recording.test.mjs"
+		"test:obsidian-recording": "node --test e2e/obsidian/journal.test.mjs e2e/obsidian/cdp-record.test.mjs e2e/obsidian/net-schedule.test.mjs e2e/obsidian/netproxy.test.mjs e2e/obsidian/recording-session.test.mjs e2e/obsidian/check-recording.test.mjs e2e/obsidian/replay-inputs.test.mjs e2e/obsidian/linux-display.test.mjs"
 	},
 	"license": "0-BSD",
 	"engines": {
