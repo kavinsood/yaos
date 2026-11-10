@@ -5243,3 +5243,26 @@ the old failure harmless. Its historical cold vaults match all 50 expected files
 but the renderer state at the original unrecorded hang is unknown. New failures
 stop dependent inputs and preserve physical profiles; original failed evidence
 and coverage-short attempts remain failed.
+
+
+The focused switch diagnostic also passed on the current recorder: seed11,
+gap150, 60 resolved clicks, 48 loads/32 real load gaps, zero premature openDoc
+calls or oracle problems. Seven encrypted CDP connections authenticated; 1,763
+live tracer binding events survived on the host. All 60 click plans recover
+without uncertainty, and both stopped vaults match all 50 expected files. This
+validates the new switch-journal/live-binding success path, not the cause of the
+old hang. Its full two profiles and one recovery key are verified privately:
+`linux-recorded-focused-switch-proof-20261111-v1.tar.gz`, 57,156,202 bytes,
+SHA-256 `aa649b41df1cb2640157460b64eadade47087b408203f934921a45313e1f9041`.
+
+The warmed-pair 22-case diagnostic has started under the same detached service;
+seed1/gap150 has passed. It retains explicit stopping/freezing for any failure.
+The read-only minute monitor wrote automatic ticks at 22:41:04 and 22:42:04 UTC,
+confirming its timer actually fires. Restoration commands, archive/retirement
+helpers, diagnostic auditor, monitor unit files, negative final journals and
+classification/verification records are separately backed up in
+`linux-record-replay-ops-bootstrap-20261111-v1.tar.gz`, 8,463,070 bytes,
+SHA-256 `56ed34b783e10ee41baff747d618532ae4fa3e750d36134f77a6146a78b56204`.
+The private GitHub asset sizes/digests match for both assets. The restore
+manifest identifies the active diagnostic and the unknown original failure;
+it does not authorize skipping it or starting release credit.
