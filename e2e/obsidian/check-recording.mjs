@@ -46,6 +46,7 @@ export function auditNetworkEnqueues(records,quantumBytes){
    for(const key of rangeFields)assert.equal(d[key],intent.data[key],'enqueue completion changed '+key);
    const before=ns(d.beforeWriteMonoNs,'pre-enqueue time'),after=ns(d.afterWriteMonoNs,'post-enqueue time');
    assert.ok(before>=ns(intent.data.intentMonoNs,'intent time')&&after>=before,'network enqueue timing bracket is reversed');
+   assert.ok(before>=ns(intent.data.dueMonoNs,'due time'),'socket enqueue precedes the injected latency deadline');
    if(record.type==='network.forward.accepted'){
     assert.equal(typeof d.backpressured,'boolean','accepted enqueue lacks the writable backpressure result');
     completions.set(d.intentSeq,'accepted');acceptedEnqueues++;acceptedBytes+=d.bytes;acceptedBytesByDirection[d.direction]+=d.bytes;

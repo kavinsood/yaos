@@ -144,3 +144,18 @@ test('a synchronous socket write rejection has a completion distinct from accept
   assert.ok(BigInt(r.data.afterWriteMonoNs)>=BigInt(r.data.beforeWriteMonoNs));assert.ok(!rows.some(e=>e.type==='network.forward.accepted'&&e.data.intentHash===r.data.intentHash));
  }finally{await proxy?.close();await echo.close();rmSync(dir,{recursive:true,force:true});}
 });
+test('an early timer wake is rechecked against the monotonic deadline before intent or enqueue',async()=>{
+ const dir=mkdtempSync(join(tmpdir(),'yaos-proxy-early-timer-')),echo=await echoServer();let proxy;
+ try{
+  const block=join(dir,'block'),journal=join(dir,'early.ndjson');let mono=0n,sleeps=0;
+  const clock={nowNs:()=>mono,sleep:async ms=>{sleeps++;mono+=sleeps===1?BigInt(ms)*1_000_000n-500_000n:BigInt(ms)*1_000_000n;}};
+  writeFileSync(block+'.control.json',JSON.stringify(config('early',journal,{delayMs:7})));
+  proxy=createBenchProxy({port:0,blockFile:block,clock});await proxy.listen();await roundtrip(await tunnel(proxy.server.address().port,echo.port),Buffer.from('deadline proof'));
+  await proxy.close();proxy=null;
+  const rows=readJournal(journal).records;assert.ok(sleeps>=3,'the first early wake must cause another wait');
+  for(const r of rows.filter(x=>x.type==='network.forward.intent'||x.type==='network.forward.accepted')){
+   assert.ok(BigInt(r.data.intentMonoNs)>=BigInt(r.data.dueMonoNs));
+   if(r.type==='network.forward.accepted')assert.ok(BigInt(r.data.beforeWriteMonoNs)>=BigInt(r.data.dueMonoNs));
+  }
+ }finally{await proxy?.close();await echo.close();rmSync(dir,{recursive:true,force:true});}
+});

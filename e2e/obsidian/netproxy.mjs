@@ -95,8 +95,11 @@ export function createBenchProxy({port,blockFile,controlFile=blockFile+'.control
     // A large chunk crossing several ranges waits until each range's due time,
     // so latency does not accidentally compound once per range.
     const due=BigInt(receivedMonoNs)+BigInt(cellDelayMs)*1_000_000n;
-    const remaining=due-clock.nowNs();
-    if(remaining>0n)await clock.sleep(Number((remaining+999_999n)/1_000_000n),c.abort.signal);
+    // Timers can wake early relative to the monotonic deadline. Never treat
+    // a timer callback as proof that the selected latency has elapsed.
+    for(let remaining=due-clock.nowNs();remaining>0n;remaining=due-clock.nowNs()){
+     await clock.sleep(Number((remaining+999_999n)/1_000_000n),c.abort.signal);
+    }
     if(c.abort.signal.aborted||blocked())throw new Error('network blocked/closed while delayed');
     const length=Math.min(chunk.length-index,quantum-offset%quantum),part=chunk.subarray(index,index+length);
     const range={direction,offset,bytes:length,sha256:bytesHash(part),receivedMonoNs,dueMonoNs:due.toString(),delayMs:cellDelayMs,intentMonoNs:clock.nowNs().toString()};
