@@ -1,25 +1,24 @@
 # Linux real-app testing progress
 
-**Current execution, 2026-11-11:** durable recording and controlled replay are
-implemented and pushed privately through 219fbc11; final native proof and switch
-failure diagnostics are being completed. All 60 infrastructure tests pass.
-No production/plugin code changed. The known old-build sibling quit failure
-was recorded and reproduced by strict replay; its explicit corrected-product
-variant passed all seven actions and both stopped-vault models. Two six-cycle
-proofs completed without divergence but each hit only three of the required four
-uncommitted windows; both stay failed for coverage and are privately archived.
-The random planner passed 10 groups/14 actions, and current native CDP playback
-passed 47 commands plus two stopped-file checks on each version.
-The continued-input harness checks native focus/file/collapsed-end cursor in one
-read-only call. Its latest keyboard proof v9 still met only two of six required
-windows: four suffixes had already been acknowledged, while all six prefixes
-were uncommitted. The measured last-character-to-snapshot span was 7–22 ms.
-A separate atomic native text-input fixture enters the identical suffix bytes
-with one command, retains six faults/minimum-four coverage and the full oracle,
-and is wired into the sibling permanent gate. Fresh old-build negative v10 and
-strict corrected variant/full-version v11 are the next proof. The original
-keyboard fixture remains available. Source and all raw attempts stay preserved.
-The release clock has not restarted.
+**Current execution, 2026-11-11:** all four requested recording/replay stages
+are implemented, privately pushed through cd8e525d, and native fuzzer validation
+is complete. All 60 infrastructure tests and lint pass. The known old build
+fails under the recorder; strict corrected-product replay passes all seven
+recovered actions. Both pinned versions pass six full worker-fault/native-quit
+cycles, with 11/12 intended uncommitted windows, zero violations and exact
+stopped-vault models. The random planner and current CDP playback also pass.
+Private full-profile/key archives have verified GitHub sizes and SHA-256 digests.
+No production/plugin code changed.
+
+The original campaign16 qualification timeout remains classified unknown.
+The instrumented fresh-pair and warmed-pair reproductions are now running
+serially under `yaos-switch-timeout-investigation-v1.service`. Status:
+`~/yaos-bench/results/switch-timeout-investigation-20261111-v1/status`.
+CDP, native main-process network and live tracer binding events are captured;
+resolved switch inputs/context persist before dispatch. A failure stops clicks,
+records Node-fs evidence and freezes the pair. The minute status timer is enabled
+and its automatic ticks have been verified. Dependent release qualification and
+the 24-hour release clock have not restarted. No owner action is pending.
 
 Campaign 16's earlier qualification stopped on Nov 9 at a missing-result CDP
 timeout in 1.15.0 h2m seed 11, gap 150. Its surviving cold state was privately
@@ -5204,3 +5203,43 @@ then verified as `linux-recording-known-quit-failure-20261111-v8.tar`, 38,656,00
 bytes, SHA-256 `277f11b1892e853cfc387a08da3c77f9a19d3ee17b09b083bbca34838a833e34`,
 before all 12 frozen processes were killed without resumption. Source commit
 51d584d9 and 60 infrastructure tests were pushed before those captures.
+
+
+### Completed native recorder proof (cd8e525d)
+
+Atomic native insertion resolved the measured observer-timing problem without
+lowering a guard: 1.14.5 hit five intended uncommitted windows in six faults;
+1.15.0 hit six in six. All 12 native quits/relaunches completed, with no engine
+restart command, no violations, sibling panes retained and both complete
+50-file stopped models exact per version. The strict variant also passed all
+seven recovered actions and its two stopped models. The original keyboard
+fixture remains available; the permanent sibling gate now explicitly uses the
+atomic suffix fixture, preserving its byte inputs and six/minimum-four checks.
+
+Fresh old-build negative v10 reproduced Saving with a green recording audit,
+seven recovered inputs and no uncertain high-level actions. Its full frozen
+capture was privately uploaded and size/digest verified before retiring all
+12 processes without resumption. Asset:
+`linux-recording-known-quit-failure-20261111-v10.tar`, 38,072,320 bytes,
+SHA-256 `de744b6aad5dab2f673f52583384c5dedf0976d3cf4952631c8b4f03fb817dc6`.
+
+Passing full native proof v11 includes six stopped physical profiles, all
+three recovery keys, complete controlled proxy journals and private encrypted
+CDP payloads/key. Asset:
+`linux-record-replay-complete-native-proof-20261111-v11.tar.gz`, 32,156,590
+bytes, SHA-256 `fbba73c093bb2d6e6ef773bad9058320156dcac565bd09d08e6107251f1af2f2`.
+GitHub asset size and digest independently match. `native-validation-summary.json`
+under the phase records the proof counts and explicit limits. Native NetLogs
+from abrupt exits remain partial where reported; no exact OS, TLS or public
+internet execution replay is claimed. The proxy and CDP journals retain actual
+observed timings and uncertainties separately from planned replay inputs.
+
+The next experiment is the original 1.15.0 2M-hub switch stall: fresh seed11,
+gap150, then seeds1–11 at gaps150/400 on a warmed pair. This diagnostic uses the
+original direct network route, explicitly records its 8 GiB payload budget,
+and verifies recovered click plans, actual live tracer binding events, encrypted
+payloads and complete stopped file models. A passing retry alone cannot classify
+the old failure harmless. Its historical cold vaults match all 50 expected files,
+but the renderer state at the original unrecorded hang is unknown. New failures
+stop dependent inputs and preserve physical profiles; original failed evidence
+and coverage-short attempts remain failed.

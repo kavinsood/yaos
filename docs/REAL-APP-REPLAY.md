@@ -218,3 +218,14 @@ and replays on the corrected build with the independent file oracle and
 post-shutdown model comparisons. Proof must include risky-window counts,
 recording completeness, private archive verification and any schedule
 mismatch. The release clock is never credited from recorder smoke tests.
+
+
+Native validation on this bench passed on Obsidian 1.14.5 and 1.15.0:
+60 infrastructure tests; 47 replayed native keyboard commands per version;
+a 10-group seeded random session; strict replay of seven recovered actions;
+and 12 full worker-fault/quit cycles, hitting 11 intended uncommitted windows.
+Every passing native case retained the independent file oracle and stopped-vault
+checks. The old build still reproduces the known hang. Full private captures,
+keys, hashes and remaining release status are recorded in
+[the Linux progress log](handoff/linux-progress.md). These proofs validate the
+recorder and reproduction workflow; they do not add release-soak hours.
