@@ -493,10 +493,11 @@ async function restart(w, d, a) {
 
 async function net(w, d, a) {
 	mkdirSync(join(d.blockFile, ".."), { recursive: true });
+	if (w.networkRecording) w.networkRecording.cut(d, a.up !== false, { action: a });
 	if (a.up === false) {
-		writeFileSync(d.blockFile, "");
+		if (!w.networkRecording) writeFileSync(d.blockFile, "");
 		await waitFor(async () => !/YAOS: synced/.test(await d.status()), { timeoutMs: 60_000, what: `${d.name} notices the network is gone` }).catch(() => w.cover("net.status-never-changed"));
-	} else rmSync(d.blockFile, { force: true });
+	} else if (!w.networkRecording) rmSync(d.blockFile, { force: true });
 }
 
 async function pluginCycle(w, d, a) {

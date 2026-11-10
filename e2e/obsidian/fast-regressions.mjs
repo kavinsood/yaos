@@ -8,6 +8,8 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { homedir, loadavg } from "node:os";
 import { join } from "node:path";
 import { down } from "./bench.mjs";
+import {finalizeNetworkRecording} from './recording-session.mjs';
+import {validateRecording} from './check-recording.mjs';
 import { sleep } from "./ui.mjs";
 import {freezeDevices} from './freeze.mjs';
 import {inputStamp,moduleInputs,reuseCheckpoint,sealCheckpoint} from './checkpoint.mjs';
@@ -87,6 +89,13 @@ for (const version of versions) for (const test of cases) {
   const proof = JSON.parse(run(test.validator, validationArgs, join(dir, "validation.log"), env));
   const row={ version, case: test.name, proof, status: "passed" };
   if(!test.stopBeforeValidation)for(const key of ["a","b","c"].slice(0,test.devices??2))await down(`${name}-${key}`);
+  if(!test.editing&&!test.drawing){
+   await finalizeNetworkRecording(dir);
+   const quality=validateRecording(dir,{requireFinished:true});
+   assert.ok(quality.recordingQualityGreen&&quality.sessionPassed&&quality.network.every(n=>n.complete));
+   writeFileSync(join(dir,'recording-quality-final.json'),JSON.stringify(quality,null,2),{mode:0o600});
+   row.recordingQualityGreen=true;
+  }
   if(test.name==="dirty-reload")run(test.validator,validationArgs,join(dir,"post-stop-validation.log"),env);
   const roots=[];
   for(const key of ['a','b','c'].slice(0,test.devices??2))for(const p of [join(root,'devices',name+'-'+key+'.json'),join(root,'vaults',name+'-'+key),join(root,'profiles',name+'-'+key),join(root,'xdg',name+'-'+key)])if(existsSync(p))roots.push(p);

@@ -5,66 +5,82 @@
 //   node e2e/obsidian/cdp.mjs console [--title <substr>] --out <file>     record console + exceptions (page + workers)
 //   node e2e/obsidian/cdp.mjs targets                                     list targets
 // Read at each call: a process may drive several devices (bench.mjs sets the port per device).
+import {resolve as resolvePath,sep} from 'node:path';
+import {createCdpRecorder} from './cdp-record.mjs';
+export {withCdpContext} from './cdp-record.mjs';
+const recorderFailures=[];
+function noteRecordingFailure(error,fields){if(recorderFailures.some(f=>f.connectionId===fields.connectionId&&f.recordingPath===fields.recordingPath))return;recorderFailures.push({...fields,atUtc:new Date().toISOString(),code:error.code??error.name??'recording-error',reason:/quota/.test(error.message)?'quota':/frame exceeds/.test(error.message)?'frame-limit':'recording-or-protocol-error'});}
+export const getCdpRecordingFailures=directory=>recorderFailures.filter(f=>!directory||f.recordingPath?.startsWith(resolvePath(directory)+sep)).map(f=>({...f}));
 const envPort = () => Number(process.env.OBSIDIAN_CDP_PORT ?? 9222);
 
 export async function listTargets(port = envPort()) {
-	const res = await fetch(`http://127.0.0.1:${port}/json/list`);
+	const res = await fetch(`http://127.0.0.1:${port}/json/list`,{signal:AbortSignal.timeout(10000)});
 	return res.json();
 }
 
 /** Connects to the first page target whose title contains `title` (default: any Obsidian window). */
-export async function connect({ title = "", port = envPort() } = {}) {
-	const targets = await listTargets(port);
-	const page = targets.find((t) => t.type === "page" && t.title.includes(title) && t.url.startsWith("app://obsidian.md"));
-	if (!page) throw new Error(`no Obsidian page target matching ${JSON.stringify(title)}: ${targets.map((t) => t.title).join(" | ")}`);
-	const ws = new WebSocket(page.webSocketDebuggerUrl);
-	await new Promise((resolve, reject) => { ws.onopen = resolve; ws.onerror = reject; });
-	let nextId = 1;
-	const pending = new Map();
-	const listeners = new Set();
-	ws.onmessage = (ev) => {
-		const msg = JSON.parse(ev.data);
-		if (msg.id !== undefined && pending.has(msg.id)) {
-			const { resolve, reject } = pending.get(msg.id);
-			pending.delete(msg.id);
-			if (msg.error) reject(new Error(`${msg.error.message}${msg.error.data ? `: ${msg.error.data}` : ""}`));
-			else resolve(msg.result);
-			return;
-		}
-		for (const l of listeners) l(msg);
-	};
-	const closed = new Promise((resolve) => {
-		ws.onclose = () => {
-			resolve();
-			for (const call of pending.values()) call.reject(new Error("CDP connection closed"));
-			pending.clear();
-		};
-	});
-	// Every call answers or fails: a renderer that died (the page target stays listed) never answers, and an unattended
-	// run must not hang on it.
-	function send(method, params = {}, sessionId, { timeoutMs = 180_000 } = {}) {
-		const id = nextId++;
-		ws.send(JSON.stringify(sessionId ? { id, method, params, sessionId } : { id, method, params }));
-		return new Promise((resolve, reject) => {
-			const timer = setTimeout(() => { pending.delete(id); reject(new Error(`CDP ${method}: no answer in ${timeoutMs} ms (renderer gone?)`)); }, timeoutMs);
-			pending.set(id, { resolve: (v) => { clearTimeout(timer); resolve(v); }, reject: (e) => { clearTimeout(timer); reject(e); } });
-		});
-	}
-	async function evaluate(expression, { sessionId, timeoutMs = 60_000 } = {}) {
-		const r = await send("Runtime.evaluate", {
-			expression, awaitPromise: true, returnByValue: true, userGesture: true, timeout: timeoutMs,
-		}, sessionId, { timeoutMs: timeoutMs + 30_000 });
-		if (r.exceptionDetails) {
-			const d = r.exceptionDetails;
-			throw new Error(`page exception: ${d.exception?.description ?? d.text}`);
-		}
-		return r.result.value;
-	}
-	return {
-		page, send, evaluate, closed,
-		on(fn) { listeners.add(fn); return () => listeners.delete(fn); },
-		close() { ws.close(); },
-	};
+export async function connect({ title = "", port = envPort(), recordDir = process.env.YAOS_RECORD_DIR } = {}) {
+ const recorder=createCdpRecorder({directory:recordDir,port,onFailure:noteRecordingFailure});
+ let page,ws;
+ try {
+  recorder?.append('cdp.discovery.begin');
+  const targets=await listTargets(port);
+  recorder?.frame('cdp.discovery.result',{result:{targets}});
+  page=targets.find(t=>t.type==='page'&&t.title.includes(title)&&t.url.startsWith('app://obsidian.md'));
+  if(!page)throw new Error('no matching Obsidian page target');
+  recorder?.frame('cdp.connect.begin',{result:{page}});
+  ws=new WebSocket(page.webSocketDebuggerUrl);
+  await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(new Error('CDP WebSocket open timed out')),10000);ws.onopen=()=>{clearTimeout(timer);resolve();};ws.onerror=()=>{clearTimeout(timer);reject(new Error('CDP WebSocket open failed'));};ws.onclose=()=>{clearTimeout(timer);reject(new Error('CDP WebSocket closed before opening'));};});
+  recorder?.append('cdp.connect.open',{targetId:page.id});
+ }catch(error){try{recorder?.append('cdp.connect.failed',{error:String(error.message??error)});}finally{ws?.close();recorder?.close();}throw error;}
+ let nextId=1,failed=false,recordClosed=false;
+ const pending=new Map(),listeners=new Set();
+ const closeRecorder=()=>{if(!recordClosed){recordClosed=true;recorder?.close();}};
+ const rejectAll=error=>{for(const call of pending.values())call.reject(error);pending.clear();};
+ const recordingFailed=error=>{if(!failed)noteRecordingFailure(error,{port,connectionId:recorder?.connectionId??null,recordingPath:recorder?.path??null});failed=true;rejectAll(new Error('CDP recording failed; connection stopped'));try{ws.close();}finally{closeRecorder();}};
+ ws.onmessage=ev=>{
+  let msg;
+  try{msg=JSON.parse(ev.data);recorder?.frame(msg.id!==undefined?'cdp.response':'cdp.event',msg);}
+  catch(error){recordingFailed(error);return;}
+  if(msg.id!==undefined&&pending.has(msg.id)){
+   const {resolve,reject}=pending.get(msg.id);pending.delete(msg.id);
+   if(msg.error)reject(new Error(`${msg.error.message}${msg.error.data?`: ${msg.error.data}`:''}`));else resolve(msg.result);
+   return;
+  }
+  for(const listener of listeners)listener(msg);
+ };
+ const closed=new Promise(resolve=>{ws.onclose=event=>{
+  try{if(!recordClosed)recorder?.append('cdp.closed',{code:event.code,pendingIds:[...pending.keys()]});}
+  catch(error){recordingFailed(error);}
+  rejectAll(new Error('CDP connection closed'));closeRecorder();resolve();
+ };});
+ ws.onerror=()=>{try{recorder?.append('cdp.socket.error');}catch(error){recordingFailed(error);}};
+ function send(method,params={},sessionId,{timeoutMs=180_000}={}){
+  if(failed||ws.readyState!==WebSocket.OPEN)return Promise.reject(new Error('CDP connection is not open'));
+  const id=nextId++,message=sessionId?{id,method,params,sessionId}:{id,method,params};
+  // The durable command record exists before ws.send can produce a side effect.
+  try{recorder?.frame('cdp.command',message);}catch(error){recordingFailed(error);return Promise.reject(error);}
+  return new Promise((resolve,reject)=>{
+   const timer=setTimeout(()=>{
+    try{recorder?.append('cdp.timeout',{id,method,sessionId:sessionId??null,timeoutMs});}
+    catch(error){recordingFailed(error);return;}
+    pending.delete(id);reject(new Error(`CDP ${method}: no answer in ${timeoutMs} ms (renderer gone?)`));
+   },timeoutMs);
+   pending.set(id,{resolve:value=>{clearTimeout(timer);resolve(value);},reject:error=>{clearTimeout(timer);reject(error);}});
+   try{ws.send(JSON.stringify(message));recorder?.append('cdp.sent',{id,method,sessionId:sessionId??null});}
+   catch(error){pending.get(id)?.reject(error);pending.delete(id);try{recorder?.append('cdp.send.failed',{id,method,error:String(error.message??error)});}catch(writeError){recordingFailed(writeError);}}
+  });
+ }
+ async function evaluate(expression,{sessionId,timeoutMs=60_000}={}){
+  const r=await send('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true,userGesture:true,timeout:timeoutMs},sessionId,{timeoutMs:timeoutMs+30_000});
+  if(r.exceptionDetails){const d=r.exceptionDetails;throw new Error(`page exception: ${d.exception?.description??d.text}`);}
+  return r.result.value;
+ }
+ if(recorder){try{await send('Network.enable');}catch(error){recordingFailed(error);throw error;}}
+ return{page,send,evaluate,closed,recordingPath:recorder?.path??null,
+  on(fn){listeners.add(fn);return()=>listeners.delete(fn);},
+  close(){if(ws.readyState===WebSocket.CLOSED)return;try{if(!recordClosed)recorder?.append('cdp.close.request',{pendingIds:[...pending.keys()]});}catch(error){recordingFailed(error);return;}ws.close();},
+ };
 }
 
 function arg(name, fallback) {

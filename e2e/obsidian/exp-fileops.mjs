@@ -1,3 +1,8 @@
+import {createHash} from "node:crypto";
+import {createJournal} from "./journal.mjs";
+import {withCdpContext} from "./cdp.mjs";
+import {prepareNetworkRecording} from "./recording-session.mjs";
+import {validateRecording} from "./check-recording.mjs";
 import {snapshotHarness} from "./source-snapshot.mjs";
 import {activeElapsedMs} from './linux-awake.mjs';
 // Experiment: a seeded session of file operations and lifecycle events on two or three paired bench devices (real Obsidian, folder
@@ -41,6 +46,14 @@ const TRACE = !flag("--no-trace");
 const REPLAY = arg("--replay", null) ? JSON.parse(readFileSync(arg("--replay"), "utf8")) : null;
 const ROOT = join(homedir(), "yaos-bench");
 let sessionVaultName = null;
+let journal = null, networkRecording = null, journalFinished = false;
+// Synchronous terminal evidence only: this hook sends no app/network input.
+process.once("exit", (code) => {
+ if (!journal) return;
+ try { if (!journalFinished) journal.append("session.exit", { code, completed: false }); journal.close(); }
+ catch { process.exitCode = 1; console.error("action journal finalization failed"); }
+});
+const fileHash = path => path && existsSync(path) ? createHash("sha256").update(readFileSync(path)).digest("hex") : null;
 
 // Action mixes (weights). Every profile can plan every action; the disruptions need a profile that asks for them.
 const PROFILES = {
@@ -86,6 +99,7 @@ async function setupFresh(buildDir, relay) {
 	const passwordStore = arg("--password-store", "basic");
 	for (const key of DEVICE_KEYS.slice(1)) await down(`${LABEL}-${key}`).catch(() => {});
 	for (let i = 0; i < DEVICE_COUNT; i++) await ensureProxy(PORT + 9 + i * 10);
+	await networkRecording.ready();
 	const A = `${LABEL}-a`;
 	await up(A, { port: PORT, from: origDir, build: buildDir, proxy: PORT + 9, asar: ASAR, passwordStore });
 	sessionVaultName = `${LABEL}-${Date.now().toString(36)}`;
@@ -231,17 +245,34 @@ async function runAction(w, a) {
 }
 
 async function main() {
-	snapshotHarness(OUT);
+ process.env.YAOS_RECORD_DIR = join(OUT, "recordings");
+ journal = createJournal(join(OUT, "action-journal.ndjson"), {
+  label: LABEL, seed: SEED, vaultSeed: VSEED, profile: PROFILE, steps: STEPS,
+  version: ASAR, devices: DEVICE_KEYS, port: PORT, node: process.version,
+  platform: process.platform, arch: process.arch, reuse: flag("--reuse"),
+  networkPlan: arg("--network-plan") ?? null, networkPlanSha256: fileHash(arg("--network-plan")), networkReplay: arg("--network-replay") ?? null,
+  build: arg("--build") ?? null, buildSha256: fileHash(arg("--build") ? join(arg("--build"), "main.js") : null),
+  manifestSha256: fileHash(arg("--build") ? join(arg("--build"), "manifest.json") : null),
+  app: process.env.OBSIDIAN_APP ?? null, appSha256: fileHash(process.env.OBSIDIAN_APP),
+  relay: arg("--relay") ?? null, replay: arg("--replay") ?? null, replaySha256: fileHash(arg("--replay")),
+  extraPlugins: arg("--extra-plugins", ""), passwordStore: arg("--password-store", "basic"),
+ });
+ process.env.YAOS_JOURNAL_ID = journal.journalId;
+ networkRecording = await prepareNetworkRecording({out:OUT,label:LABEL,port:PORT,devices:DEVICE_COUNT,seed:SEED,planFile:arg("--network-plan"),replayDir:arg("--network-replay")});
+ snapshotHarness(OUT);
+ journal.append("session.inputs", { snapshotSha256: fileHash(join(OUT,"harness-snapshot.json")), snapshot: JSON.parse(readFileSync(join(OUT,"harness-snapshot.json"),"utf8")) });
 	const build = arg("--build");
 	const relay = arg("--relay");
 	let origDir;
 	if (!flag("--reuse")) {
 		if (!build || !relay) { console.error("usage: see header (--build and --relay for a fresh pair)"); process.exit(2); }
 		log(`setup ${LABEL}: vault seed ${VSEED}, build ${build}`);
-		for (let attempt = 1; ; attempt++) {
-			try { origDir = await setupFresh(build, relay); break; } catch (e) { log(`setup attempt ${attempt} failed: ${String(e.message).slice(0, 200)}`); if (attempt >= 3) throw e; }
-		}
-	} else origDir = join(homedir(), "yaos-bench", "originals", `fo-g${VSEED}`);
+  // A setup exception can already have changed a native app. Preserve that
+  // attempt rather than resetting its physical profile in a blind retry.
+  journal.append("setup.attempt.begin",{attempt:1});
+  try { origDir = await setupFresh(build, relay); journal.append("setup.attempt.end",{attempt:1,status:"passed",vaultName:sessionVaultName}); }
+  catch (e) { journal.append("setup.attempt.end",{attempt:1,status:"failed",error:String(e?.message??e)}); throw e; }
+	} else { origDir = join(homedir(), "yaos-bench", "originals", `fo-g${VSEED}`); await networkRecording.ready(); }
 	const devs = {};
 	for (const k of DEVICE_KEYS) devs[k] = await new Dev(`${LABEL}-${k}`).connect();
 	for (const [k, d] of Object.entries(devs)) {
@@ -251,6 +282,8 @@ async function main() {
 	const orig = readNotes(origDir);
 	const traceSrc = TRACE ? readFileSync(new URL("./tracer.js", import.meta.url), "utf8") : null;
 	const w = new World({ devs, orig, rng: rngOf(SEED), out: OUT, traceSrc, label: LABEL });
+	w.journal = journal; w.networkRecording = networkRecording;
+	journal.append("session.ready", {vaultName:sessionVaultName,devices:Object.fromEntries(Object.entries(devs).map(([key,d])=>[key,{name:d.name,port:d.port,vault:d.vault,proxy:d.proxy,installedBuildSha256:fileHash(join(d.vault,".obsidian/plugins/yaos/main.js"))}]))});
 	// Fresh sessions stay fresh. A preparatory graceful quit would hide the native SecretStorage commit gap.
 	writeFileSync(join(OUT, "setup-lifecycle.json"), JSON.stringify({ warmSetupQuit: false, firstSession: !flag("--reuse"), vaultName: sessionVaultName }, null, 2));
 	// The start state: every device holds the originals and reads synced.
@@ -270,13 +303,24 @@ async function main() {
 		const N = REPLAY ? REPLAY.length : STEPS;
 		for (let i = 0; i < N; i++) {
 			const g = REPLAY ? REPLAY[i] : await next(PROFILE);
+			journal.append("group.plan", {groupId:i,group:g});
 			groups.push(g);
 			log(`group ${i}: ${g.op}`);
 			const t0 = process.hrtime.bigint();
 			let slow = false;
-			for (const step of g.steps) {
+			for (const [stepId,step] of g.steps.entries()) {
+				journal.append("step.begin",{groupId:i,stepId,actions:step.length});
 				for (const d of Object.values(devs)) await d.ensureTracer(traceSrc);
-				await Promise.all(step.map((a) => runAction(w, a)));
+				const outcomes = await Promise.allSettled(step.map((a,actionIndex) => {
+     const actionId = `${i}:${stepId}:${actionIndex}`;
+     return withCdpContext({phase:"action",actionId,group:i,step:stepId,device:a.dev},async()=>{
+      journal.append("action.begin",{actionId,groupId:i,stepId,actionIndex,action:a});
+      try { await runAction(w,a); journal.append("action.end",{actionId,status:"passed"}); }
+      catch(error){ journal.append("action.end",{actionId,status:"failed",error:String(error?.message??error)}); throw error; }
+     });
+    }));
+    journal.append("step.end",{groupId:i,stepId,status:outcomes.every(x=>x.status==="fulfilled")?"passed":"failed"});
+    const failure=outcomes.find(x=>x.status==="rejected");if(failure)throw failure.reason;
 				if (step.some((a) => ["reload", "restart", "net"].includes(a.op))) slow = true;
 				const gap = Math.max(0, ...step.map((a) => a.gap ?? 0));
 				if (gap) await sleep(gap);
@@ -286,6 +330,7 @@ async function main() {
 			if (!w.violations.length) await settle(w, { timeoutMs: slow ? 300_000 : 120_000 });
 			result.steps = i + 1;
 			result.groups.push({ i, op: g.op, ms: activeElapsedMs(t0) });
+			journal.append("group.end",{groupId:i,violations:w.violations.length,durationMs:result.groups.at(-1).ms});
 			if (w.violations.length) break;
 		}
 	} catch (e) {
@@ -293,8 +338,9 @@ async function main() {
 		log(`HARNESS ERROR ${result.harnessError.message}`);
 		w.violate({ kind: "harness-error", message: result.harnessError.message });
 	}
-	// Bring every device's network back and settle before judging the end state.
-	for (const k of DEVICE_KEYS) rmSync(devs[k].blockFile, { force: true });
+	// Preserve the failure network state for evidence; successful cleanup is also recorded.
+	if (!w.violations.length) for (const k of DEVICE_KEYS) await networkRecording.cut(k,true,{reason:"successful-session-cleanup"});
+	await networkRecording.snapshot();
 	// The risky moments actually exercised: the tracer's file loads with a workspace event in the gap, per device.
 	const traceStats = {};
 	for (const [k, d] of Object.entries(devs)) { const ev = await d.traceEvents(); const t = checkTrace(ev, () => undefined); traceStats[k] = { events: ev.length, loads: t.loads, loadGaps: t.gaps, openDocInGap: t.gapOpens, attaches: t.attaches, wsLayoutChange: ev.filter((e) => e.kind === "ws.layout-change").length, wsFileOpen: ev.filter((e) => e.kind === "ws.file-open").length, adapterRename: ev.filter((e) => e.kind === "adapter.rename" || e.kind === "vault.rename").length }; }
@@ -308,10 +354,26 @@ async function main() {
 	writeFileSync(join(OUT, "replay.json"), JSON.stringify(groups, null, 1));
 	log(`done: ${result.steps} groups, ${w.actions.length} actions, ${w.violations.length} violations ${JSON.stringify(w.violations.map((v) => v.kind))}`);
 	for (const d of Object.values(devs)) d.o.close();
+	try {
+		await networkRecording.close({idle:false});
+		const quality=validateRecording(OUT);
+		writeFileSync(join(OUT,"recording-quality.json"),JSON.stringify(quality,null,2),{mode:0o600});
+	} catch(error) {
+		const message=String(error?.message??error);
+		w.violate({kind:"recording-error",message});
+		result.harnessError ??= {message:"recording quality failed: "+message};
+		result.violations=w.violations;
+		writeFileSync(join(OUT,"result.json"),JSON.stringify(result,null,2));
+	}
 	if (w.violations.length && process.platform === "linux") {
 		try { freezeDevices(Object.values(devs).map(d => d.name), join(OUT, "frozen-processes.json")); }
 		catch (error) { writeFileSync(join(OUT, "freeze-error.json"), JSON.stringify({error:String(error)})); }
 	}
+	journal.append("session.finish",{status:w.violations.length?"failed":"passed",completedGroups:result.steps,violations:w.violations.length,harnessError:result.harnessError});
+	journalFinished=true;
 	process.exit(w.violations.length ? 1 : 0);
 }
-await main();
+try { await main(); } catch(error) {
+ if(journal)journal.append("session.error",{error:String(error?.message??error),stack:String(error?.stack??"")});
+ throw error;
+}

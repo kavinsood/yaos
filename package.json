@@ -24,7 +24,7 @@
 		"guard:server-crdt-engine": "node scripts/guard-server-crdt-imports.mjs",
 		"clean:src-js-artifacts": "find src -name '*.js' -o -name '*.js.map' | xargs rm -f 2>/dev/null; echo 'cleaned'",
 		"test:client": "node scripts/client-test.mjs",
-		"test:obsidian-oracle": "node --test e2e/obsidian/switch-observation.test.mjs e2e/obsidian/checkpoint.test.mjs e2e/obsidian/initial-download-oracle.test.mjs e2e/obsidian/external-merge-model.test.mjs e2e/obsidian/oracle.test.mjs e2e/obsidian/excalidraw-oracle.test.mjs e2e/obsidian/first-save-trace.test.mjs e2e/obsidian/save-read-trace.test.mjs",
+		"test:obsidian-oracle": "node --test e2e/obsidian/switch-observation.test.mjs e2e/obsidian/checkpoint.test.mjs e2e/obsidian/initial-download-oracle.test.mjs e2e/obsidian/external-merge-model.test.mjs e2e/obsidian/oracle.test.mjs e2e/obsidian/excalidraw-oracle.test.mjs e2e/obsidian/first-save-trace.test.mjs e2e/obsidian/save-read-trace.test.mjs && npm run test:obsidian-recording",
 		"test:obsidian-worker-recovery": "node e2e/obsidian/exp-fileops.mjs --profile disrupt --seed 91 --vault-seed 1 --replay e2e/obsidian/replays/worker-recovery.json",
 		"test:obsidian-worker-uncommitted": "node e2e/obsidian/exp-fileops.mjs --profile disrupt --seed 91 --vault-seed 1 --replay e2e/obsidian/replays/worker-uncommitted.json",
 		"test:obsidian-relaunch": "node e2e/obsidian/exp-fileops.mjs --profile disrupt --seed 90 --vault-seed 1 --replay e2e/obsidian/replays/rapid-quit.json",
@@ -37,7 +37,8 @@
 		"check:deps": "node scripts/check-deps.mjs",
 		"bench:e2ee": "node --import jiti/register scripts/bench-e2ee.mjs",
 		"check:client": "npm run typecheck:client && npm run lint && npm run check:deps && npm run guard:no-real-time && npm run test:client",
-		"test:obsidian-regressions": "node e2e/obsidian/fast-regressions.mjs"
+		"test:obsidian-regressions": "node e2e/obsidian/fast-regressions.mjs",
+		"test:obsidian-recording": "node --test e2e/obsidian/journal.test.mjs e2e/obsidian/cdp-record.test.mjs e2e/obsidian/net-schedule.test.mjs e2e/obsidian/netproxy.test.mjs e2e/obsidian/recording-session.test.mjs e2e/obsidian/check-recording.test.mjs"
 	},
 	"license": "0-BSD",
 	"engines": {

@@ -8,6 +8,8 @@ import { chmodSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, st
 import { loadavg } from "node:os";
 import { join, resolve } from "node:path";
 import { ROOT, device, down } from "./bench.mjs";
+import {finalizeNetworkRecording} from './recording-session.mjs';
+import {validateRecording} from './check-recording.mjs';
 import { EXTRA_PLUGINS } from "./plugin-matrix.mjs";
 import { sleep } from "./ui.mjs";
 import { readNotes } from "./restore.mjs";
@@ -156,6 +158,10 @@ try {
   state.cases.push({ seed, version: config.version, plugins: config.name, devices: config.devices, durationMs, nativeFocus: result.nativeFocus, dir });
   state.status = `backing up ${name}`; save();
   for (const key of deviceKeys) await down(`${name}-${key}`);
+  await finalizeNetworkRecording(dir);
+  const recordingQuality=validateRecording(dir,{requireFinished:true});
+  assert.ok(recordingQuality.recordingQualityGreen&&recordingQuality.sessionPassed&&recordingQuality.network.every(n=>n.complete),'complete valid recorder evidence required');
+  writeFileSync(join(dir,'recording-quality-final.json'),JSON.stringify(recordingQuality,null,2),{mode:0o600});
   const model = JSON.parse(readFileSync(join(dir, "model.json"), "utf8"));
   const postStop = {};
   for (const key of deviceKeys) {
