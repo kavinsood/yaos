@@ -57,6 +57,11 @@ const preserve=error=>preserveSwitchFailure({out:OUT,actions,expected:orig,
 });
 async function main(){
 o = await scope('connect',{},()=>obsidian(T.title));
+if(process.env.YAOS_RECORD_DIR){
+ await scope('trace-runtime-enable',{},()=>o.c.send('Runtime.enable'));
+ await scope('trace-binding-register',{},()=>o.c.send('Runtime.addBinding',{name:'__yaosTrace'}));
+ recording.traceBindingReady();
+}
 // Setup (not the scenario): expand every folder so each file and folder has a row to click. A folder click collapses
 // its folder again, so this runs before every click.
 const expandAll = () => o.ev(`(() => { const v = app.workspace.getLeavesOfType("file-explorer")[0].view; for (const it of Object.values(v.fileItems)) if (it.setCollapsed && it.collapsed) it.setCollapsed(false); })()`);
@@ -142,6 +147,7 @@ for (let i = 0; i < N; i++) {
 	checkDisk(i);
 	console.log(problems.length > before ? `${line}  !! ${JSON.stringify(problems.slice(before))}` : line);
 	recording.end(i);
+	if(problems.length){preserve();freeze();recording.finish('failed');return 1;}
 }
 await sleep(3000);
 // Preserve rapid-click spacing above. Once actions end, require the last native
@@ -163,6 +169,7 @@ if (PEER) {
 	for (let k = 0; k < 120 && diff.length; k++) { await sleep(500); diff = diffNotes(ORIG, pv); }
 	if (diff.length) problems.push({ i: "end", kind: "peer-diverged", peer: PEER, diff });
 }
+if(problems.length){preserve();freeze();recording.finish('failed');return 1;}
 events = JSON.parse(await scope('trace-read',{},()=>o.ev(`JSON.stringify(window.__yt.events.filter((e) => e.t >= ${since}))`)));
 const trace = checkTrace(events, (p) => orig.get(p));
 problems.push(...trace.bad);

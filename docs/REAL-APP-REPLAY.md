@@ -196,6 +196,21 @@ cannot be converted into a passed case. There is no blind setup retry.
 
 ## Verification
 
+The permanent sibling-pane worker-quit case uses
+`replays/worker-quit-siblings-atomic.json`: each fault suffix explicitly records
+`input: "insertText"` and sends the same intended bytes through native CDP
+`Input.insertText` in one command. This covers atomic text insertion; keyboard
+sequence replay and IME composition events are separate coverage.
+The original `worker-quit-siblings.json` keyboard fixture remains available.
+Synchronous recording between six keydown/keyup commands can let the worker
+acknowledge the suffix before its fault snapshot. The atomic fixture removes
+those extra input round trips without changing the plugin, intended text,
+20 ms prefix gap, independent oracle, six fault/quit cycles, or minimum-four
+uncommitted-window requirement. Ordinary typing still uses keyboard events;
+`insertText` is the only supported explicit `input` mode. Native failing-build
+and corrected-build controls must verify this fixture before it supplies gate
+credit.
+
 Run the journal, CDP, proxy transport, schedule and integration tests with
 Node 24 (`npm run test:obsidian-recording`). These are prefilters. Native validation then records a known failing
 scenario, recovers its action script, proves that the old build still fails,

@@ -10,11 +10,15 @@ proofs completed without divergence but each hit only three of the required four
 uncommitted windows; both stay failed for coverage and are privately archived.
 The random planner passed 10 groups/14 actions, and current native CDP playback
 passed 47 commands plus two stopped-file checks on each version.
-The continued-input harness now replaces redundant round trips with one stricter
-native-focus/file/collapsed-end-cursor assertion. The unchanged fixture is being
-re-proved from a fresh old-build negative (`yaos-record-replay-native-validation-v8`),
-then fixed variant and both full versions (`yaos-record-replay-positive-v9`).
-Status lives under the corresponding `~/yaos-bench/results/record-replay-validation-20261111-v*/status`.
+The continued-input harness checks native focus/file/collapsed-end cursor in one
+read-only call. Its latest keyboard proof v9 still met only two of six required
+windows: four suffixes had already been acknowledged, while all six prefixes
+were uncommitted. The measured last-character-to-snapshot span was 7–22 ms.
+A separate atomic native text-input fixture enters the identical suffix bytes
+with one command, retains six faults/minimum-four coverage and the full oracle,
+and is wired into the sibling permanent gate. Fresh old-build negative v10 and
+strict corrected variant/full-version v11 are the next proof. The original
+keyboard fixture remains available. Source and all raw attempts stay preserved.
 The release clock has not restarted.
 
 Campaign 16's earlier qualification stopped on Nov 9 at a missing-result CDP
@@ -5189,3 +5193,14 @@ A suspected retained 2M bodyAttach payload was ruled out: the field is an intege
 upload ID, and all 1,060 prior trace entries confirm it. Instrumented focused
 reproduction follows the recorder native proof; dependent qualification remains
 blocked until the timeout is classified.
+
+
+The final calibration v9 has its own failed coverage record and verified private
+archive: `linux-recording-calibration-shortfall-20261111-v9.tar.gz`, 20,953,752
+bytes, SHA-256 `78c778ac6e5df643d255b17903eb381f4a2ae753fad6f0af85bfdd7295aff967`.
+Its strict seven-action variant passed, but the full keyboard case is not a
+qualified pass. The fresh v8 negative was captured with recording quality green,
+then verified as `linux-recording-known-quit-failure-20261111-v8.tar`, 38,656,000
+bytes, SHA-256 `277f11b1892e853cfc387a08da3c77f9a19d3ee17b09b083bbca34838a833e34`,
+before all 12 frozen processes were killed without resumption. Source commit
+51d584d9 and 60 infrastructure tests were pushed before those captures.

@@ -90,6 +90,7 @@ async function onPath(d, path) {
 }
 
 async function typeText(w, d, a) {
+	if (a.input !== undefined && a.input !== "insertText") throw new HarnessError(`unsupported text input mode: ${a.input}`);
 	if (a.continueFocused) {
 		// Continue the preceding native typing without focus/cursor repair. Those
 		// extra round trips let the replica become durable before the worker fault.
@@ -126,7 +127,8 @@ async function typeText(w, d, a) {
 		appendFileSync(join(w.out, "startup-typing.ndjson"), `${JSON.stringify({ device: d.name, path: a.path, msSinceReady: ms, chars: a.text.length })}\n`);
 	}
 	if (a.timingProbe) await d.ev(`window.__yt.rec('input.start', {probe:${JSON.stringify(a.timingProbe)},path:${JSON.stringify(a.path)},editorLength:app.workspace.getMostRecentLeaf().view.editor.getValue().length})`);
-	await d.o.type(a.text, { delayMs: a.delay ?? 40 });
+	if (a.input === "insertText") await d.o.insertText(a.text);
+	else await d.o.type(a.text, { delayMs: a.delay ?? 40 });
 	if (a.timingProbe) await d.ev(`window.__yt.rec('input.end', {probe:${JSON.stringify(a.timingProbe)},path:${JSON.stringify(a.path)},editorLength:app.workspace.getMostRecentLeaf().view.editor.getValue().length})`);
 	w.typed(a.path, a.text, a.how ?? "must");
 }

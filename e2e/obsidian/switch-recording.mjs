@@ -29,6 +29,7 @@ export function createSwitchRecording({out,metadata,journalFactory=createJournal
  return{around,
   plan:(i,action)=>journal?.append('switch.action.plan',{i,action}),
   end:i=>journal?.append('switch.action.end',{i}),
+  traceBindingReady:()=>journal?.append('switch.trace-binding.ready',{name:'__yaosTrace',acknowledged:true}),
   context:()=>({...current,latestFailure:failureContext}),
   finish:status=>journal?.append('session.finish',{status}),
   close:()=>journal?.close(),
