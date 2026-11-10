@@ -77,6 +77,35 @@ test('native replay merges device dispatch offsets and reports unacknowledged in
  const result=await runCdpInputReplay(plan,{...options,allowIncomplete:true});assert.equal(result.passed,true);assert.deepEqual(sent.map(x=>x.port),[9551,9552,9551]);assert.deepEqual(sent.map(x=>x.at.toString()),plan.commands.map(c=>c.offsetNs));assert.equal(closed.length,2);
 });
 
+test('native replay rechecks the monotonic deadline after an early timer wakeup',async()=>{
+ let now=0n;const sent=[],sleeps=[];
+ const plan={schema:1,connections:[{port:9441,targetId:'one'}],incomplete:[],skipped:{},commands:[
+  {connectionId:'one',port:9441,offsetNs:'0',originalId:1,method:'Input.insertText',params:{text:'a'}},
+  {connectionId:'one',port:9441,offsetNs:'5000000',originalId:2,method:'Input.insertText',params:{text:'b'}},
+ ]};
+ const result=await runCdpInputReplay(plan,{portMap:{9441:9551},verifyBench:false,
+  clock:{nowNs:()=>now,sleep:async ms=>{sleeps.push(ms);now+=sleeps.length===1?4_000_000n:BigInt(Math.round(ms*1e6));}},
+  connectImpl:async()=>({send:async()=>{sent.push(now.toString());},close(){}}),
+ });
+ assert.equal(result.passed,true);assert.deepEqual(sleeps,[5,1]);
+ assert.deepEqual(sent,['0','5000000']);assert.deepEqual(result.commands.map(c=>c.lagMs),[0,0]);
+});
+
+test('native replay bounds synchronous send work before the response promise returns',async()=>{
+ let now=0n;
+ const plan={schema:1,connections:[{port:9441,targetId:'one'}],incomplete:[],skipped:{},commands:[
+  {connectionId:'one',port:9441,offsetNs:'0',originalId:1,method:'Input.insertText',params:{text:'a'}},
+ ]};
+ await assert.rejects(runCdpInputReplay(plan,{portMap:{9441:9551},verifyBench:false,maxLagMs:1,
+  clock:{nowNs:()=>now,sleep:async()=>{throw new Error('unexpected sleep');}},
+  connectImpl:async()=>({send:()=>{now+=2_000_000n;return Promise.resolve();},close(){}}),
+ }),error=>{
+  assert.match(error.message,/synchronous dispatch bound exceeded/);
+  assert.equal(error.replayReport.passed,false);assert.equal(error.replayReport.commands[0].lagMs,0);
+  assert.equal(error.replayReport.commands[0].sendInvocationReturnLagMs,2);return true;
+ });
+});
+
 test('recording frame and storage quotas fail closed',t=>{
  const dir=scratch(t),r=createCdpRecorder({directory:dir,port:9441,maxBytes:50,maxFrameBytes:32});
  assert.throws(()=>r.frame('cdp.command',{id:1,method:'Input.insertText',params:{text:'x'.repeat(100)}}),/frame exceeds/);

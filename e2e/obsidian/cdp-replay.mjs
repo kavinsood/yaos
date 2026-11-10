@@ -77,10 +77,20 @@ export async function runCdpInputReplay(plan,{portMap,connectImpl=connect,clock=
     clients.set(command.connectionId,client);
    }
    origin??=clock.nowNs();
-   const due=origin+BigInt(command.offsetNs),remaining=due-clock.nowNs();if(remaining>0n)await clock.sleep(Number(remaining)/1e6);
+   const due=origin+BigInt(command.offsetNs);
+   // A timer callback can arrive before its monotonic deadline. Recheck before
+   // dispatch so playback never advances an input ahead of its recorded offset.
+   for(let remaining=due-clock.nowNs();remaining>0n;remaining=due-clock.nowNs()){
+    await clock.sleep(Number(remaining)/1e6);
+   }
    const lagMs=Number(clock.nowNs()-due)/1e6;assert.ok(lagMs<=maxLagMs,`CDP replay dispatch lag exceeded ${maxLagMs} ms`);
    const result={connectionId:command.connectionId,originalId:command.originalId,method:command.method,offsetNs:command.offsetNs,lagMs,status:'dispatched'};results.push(result);
    const promise=client.send(command.method,command.params,undefined,{timeoutMs}).then(()=>{result.status='answered';},()=>{result.status='failed';});inflight.push(promise);
+   // Real CDP send synchronously persists its intent and enqueues the frame
+   // before returning its response promise. Bound that whole interval too:
+   // checking only before the call misses slow synchronous recording writes.
+   result.sendInvocationReturnLagMs=Number(clock.nowNs()-due)/1e6;
+   assert.ok(result.sendInvocationReturnLagMs<=maxLagMs,`CDP replay synchronous dispatch bound exceeded ${maxLagMs} ms`);
   }
   await Promise.all(inflight);
   assert.ok(results.every(r=>r.status==='answered'),'a replayed native input failed; inspect the replay journal');

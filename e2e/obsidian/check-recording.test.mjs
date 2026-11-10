@@ -65,7 +65,7 @@ test('crash prefixes and torn terminal writes remain explicit, never a finished 
  const f=fixture({finished:false});try{appendFileSync(join(f.dir,'action-journal.ndjson'),'{"partial":');const q=validateRecording(f.dir);assert.ok(q.actions.truncatedTail.bytes>0);assert.equal(q.sessionPassed,false);assert.equal(q.completeClosedCapture,false);assert.throws(()=>validateRecording(f.dir,{requireFinished:true}),/truncated/);}finally{f.cleanup();}
 });
 test('unacknowledged CDP commands during native disruption retain their uncertainty',()=>{
- const f=fixture({unacknowledged:true});try{const q=validateRecording(f.dir,{requireFinished:true});assert.equal(q.recordingQualityGreen,true);assert.equal(q.cdp[0].unacknowledged[0].outcome,'target-disconnected');assert.deepEqual(q.cdp[0].closures[0].disruptionActionIds,['0:0:0']);assert.equal(q.cdp[0].closures[0].requestedByHarness,false);}finally{f.cleanup();}
+ const f=fixture({unacknowledged:true});try{const q=validateRecording(f.dir,{requireFinished:true});assert.equal(q.recordingQualityGreen,true);assert.equal(q.completeClosedCapture,false);assert.equal(q.cdp[0].unacknowledged[0].outcome,'target-disconnected');assert.deepEqual(q.cdp[0].closures[0].disruptionActionIds,['0:0:0']);assert.equal(q.cdp[0].closures[0].requestedByHarness,false);}finally{f.cleanup();}
 });
 test('missing evidence, changed harness, and authenticated payload corruption fail closed',()=>{
  for(const fault of ['missing-network','changed-source','bad-payload']){const f=fixture();try{
