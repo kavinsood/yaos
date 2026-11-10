@@ -1,16 +1,22 @@
 # Linux real-app testing progress
 
-**Current execution, 2026-11-09:** campaign 16 (`sibling-pin-v1`, bundle
-`fc1a3239…`) is running fresh qualification under
-`yaos-sibling-pin-full-native-pipeline-v1`. The campaign-15 release soak failed
-on a sibling-pane attachment race during native quit. The fix passed twelve
-native crash/quit cycles across both versions; original failed-session files
-all match the independent model. The new 24-hour clock starts automatically
-after fresh qualification passes. Read the last two entries below for evidence.
-Live status: `python3 ~/yaos-bench/run/sibling-pin-monitor.py`. The minute
-heartbeat now includes this campaign. Earlier waiting pipeline/backup/finalizer
-services are retired; the new serial parent owns phases, verified backups and
-the guarded private handover. No owner action is pending.
+**Current execution, 2026-11-11:** implementing the owner's durable recording
+and controlled replay request. The core is pushed privately (7bf53518,
+2b6037ea, a679576c); 52 infrastructure tests pass. No production/plugin code
+changed. Native input playback passed on both pinned versions (47 commands
+and two stopped-file checks each). The current native recorder proof is
+`yaos-record-replay-native-validation-v3`, with status under
+`~/yaos-bench/results/record-replay-validation-20261111-v3/status`.
+It records the known old-build sibling-pane quit failure before checking an
+explicit fixed-build replay. Preserve and verify failure archives before
+resuming/retiring frozen apps. The release clock has not restarted.
+
+Campaign 16's earlier qualification stopped on Nov 9 at a missing-result CDP
+timeout in 1.15.0 h2m seed 11, gap 150. Its surviving cold state was privately
+backed up before this work. The machine had rebooted; the original frozen
+processes were gone. Do not describe that old queue as running. Read
+[the replay guide](../REAL-APP-REPLAY.md) and the latest entries below. No owner
+action is pending.
 
 2026-11-05, on the owner's Arch machine. This is the continuation of
 [HANDOFF.md](HANDOFF.md), not release evidence. The release gate has not passed.
@@ -5036,3 +5042,77 @@ and classification records. Use it over the earlier campaign-15 v8 restore
 base; v2 corrects the new file-operation archive namespace before those cases
 run. At the latest live check, the new first-save gate had completed four
 1.14.5 seeds without problems. Source and harness work are pushed privately.
+
+## 2026-11-11 — durable recording and replay implementation
+
+The owner requested all four stages: durable action recovery, complete CDP
+journaling, replay verification, and controlled network delay/jitter replay.
+Three explicitly authorized subagents implemented the independent components;
+the root integrated and tested them. See [REAL-APP-REPLAY.md](../REAL-APP-REPLAY.md).
+Core work is pushed privately at 7bf53518, 2b6037ea and a679576c. The exact
+plugin build remains unchanged; this is harness work only.
+
+The runner now syncs resolved plans before dispatch and logs separate action,
+step and completion identities. Recovery preserves concurrency and reports
+uncertain inputs without resuming old side effects. Strict journal replay
+checks app/resources, build, plugins/themes, pre-up settings/notes, harness,
+relay and network policy. Fixed-product proofs require an explicit variant.
+CDP commands precede dispatch durably, include actual send brackets and receive
+entry timestamps, and retain complete encrypted payloads with private keys.
+Native input replay merges device timelines and refuses owner/unmanaged ports.
+The proxy records seeded byte-offset timing decisions, receive events, durable
+forwarding intents and separate socket-enqueue outcomes; replay fails closed
+on divergence or recording failure. Native main-process HTTP has an explicitly
+awaited NetLog API observer plus an auxiliary bootstrap capture. Partial crash
+logs and startup coverage limits are reported. Random/permanent supervisors
+require recording quality before checkpoints/backups; blind setup retry is gone.
+
+Native CDP input playback passed on 1.14.5 and 1.15.0: 47 commands each, correct
+live editor and saved file, and four complete post-stop file comparisons. Full
+physical evidence is in the verified setup-failure archive below. A first
+paired setup attempt revealed an independent bench environment problem:
+Electron's cookie store hung on the private bus. Plain and recorded native
+GETs both timed out, even on localhost and with the original proxy. A native
+fetch omitting credentials succeeded. Portal/secret-service process environments
+showed DISPLAY :0 and unset XDG paths on the private bus. The D-Bus daemon had
+been started before its child set the bench display environment.
+
+The display launcher now gives the daemon DISPLAY :99 and isolated XDG service
+directories before startup. Fresh plain/recorded public requestUrl controls then
+returned HTTP 200 (171/95 ms), without a timeout increase, credentials bypass,
+Chromium feature change or preparatory warm quit. A permanent launcher regression
+covers this boundary. A subsequent native-capture check showed CLI NetLog alone
+missed requestUrl traffic; the primary observer now explicitly awaits NetLog API
+startup before provisioning/reconnection. Its raw capture contains the relay
+capabilities requests; abrupt shutdown can leave partial JSON and is labelled.
+
+The expanded old-build sibling replay reproduced Saving after its first worker
+fault and quit. The audit also rejected early forwarding-intent timestamps.
+Inspection found all actual socket enqueues occurred after the selected due
+time; Node's timer callback could wake slightly early before the durable intent
+barrier. The proxy now rechecks the monotonic deadline after every wake and the
+audit checks actual enqueue timing too. No guard was relaxed. The failed v2
+capture stays failed, fully archived; fresh attempt v3 is the current proof.
+52 infrastructure tests, full lint and the earlier oracle checks pass. Native
+fixed-product recovery/complete proof is still being completed; no new release
+hour or owner-week credit is claimed from these recorder tests.
+
+Verified private archive assets (all sizes and GitHub SHA-256 digests checked):
+
+- `linux-pre-journal-switch-cold-failure-20261111-v1.tar.gz`, 55,983,284 bytes,
+  SHA-256 `21658cb3b319537749db65b312d4e7335198c5b5e01a5c0c4030a5cede4fecc8`.
+- `linux-record-replay-setup-failure-20261111-v1.tar.gz`, 6,346,793 bytes,
+  SHA-256 `50295b69a932f827b9dc18be2e69d232e5a07cdf526e8089154abb9e84e79143`.
+- `linux-record-replay-setup-probe-20261111-v1.tar.gz`, 6,392,733 bytes,
+  SHA-256 `f22cac9e32148ccdfd28572ac44f72f561f8b5e77e22a410afde2387978c1274`.
+- `linux-recording-bridge-startup-failure-20261111-v1.tar.gz`, 711,286 bytes,
+  SHA-256 `bec61357e4a78b0253aaa7964b774344cfdf9a2e419d2641b85bd0c661174dde`.
+- `linux-recording-timer-intent-failure-20261111-v2.tar`, 38,113,280 bytes,
+  SHA-256 `fb0c0ef6c2840ce64918b92281a39109083793c8d87cadc9ffc591f3e44a9c45`.
+
+The pristine setup profile was backed up before read-only native proxy/HTTP
+probes, then refrozen and a supplemental full archive verified before retirement.
+The bridge-startup fault was an observer invoked before the native bridge was
+ready; it now runs after ordinary trust/plugin setup, before provisioning. All
+native tests use synthetic bench data, pinned app binaries and private displays.
+No owner vault/profile was opened and no public repository was pushed.
