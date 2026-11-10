@@ -11,7 +11,10 @@ import {snapshotHarness} from "./source-snapshot.mjs";
 //   the empty tab before the clicks (default the hub; its first load then happens in a new view); --peer: a paired
 //   device whose vault must end up equal to the originals too; --out: result.json, and on a failure (or a run that hit
 //   a load gap) the evidence (evidence.mjs); --replay: the clicks of a saved actions.json instead of the seeded ones.
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { freezeDevices } from "./freeze.mjs";
+import {createSwitchRecording,preserveSwitchFailure} from "./switch-recording.mjs";
 import assert from "node:assert/strict";
 import { obsidian, sleep } from "./ui.mjs";
 import { device } from "./bench.mjs";
@@ -31,14 +34,29 @@ const HUB = arg("--hub", null);
 const PEER = arg("--peer", null);
 const VANILLA = process.argv.includes("--vanilla-control");
 const OUT = arg("--out", null);
-if (OUT) snapshotHarness(OUT);
+if (OUT) {
+ assert.ok(!existsSync(join(OUT,'harness-snapshot.json')),'switch capture requires a fresh output directory');
+ snapshotHarness(OUT);
+}
 const REPLAY = arg("--replay", null) ? JSON.parse(readFileSync(arg("--replay"), "utf8")) : null;
 const SEED = Number(arg("--seed", 1));
 let seed = SEED;
 const rnd = () => ((seed = (seed * 1103515245 + 12345) % 2 ** 31) / 2 ** 31);
 
 const orig = readNotes(ORIG);
-const o = await obsidian(T.title);
+const actions = [], problems = [], nativePendingSamples = [];
+const recording=createSwitchRecording({out:OUT,metadata:{seed:SEED,clicks:CLICKS,gap:GAP,hub:HUB,orig:ORIG,device:T.device??null,peer:PEER,replay:arg("--replay",null),recordings:process.env.YAOS_RECORD_DIR??null}});
+let o,hook=null,since=null,events=null,result=null;
+const scope=(substep,details,fn)=>recording.around(substep,details,fn);
+const freeze=()=>{
+ if(OUT&&T.device&&process.platform==='linux')freezeDevices([T.device,...(PEER?[PEER]:[])],join(OUT,'frozen-processes.json'));
+};
+const preserve=error=>preserveSwitchFailure({out:OUT,actions,expected:orig,
+ vaults:{a:VAULT,...(PEER?{b:device(PEER).vault}:{})},context:recording.context(),error,events,
+ result:result??{vanillaControl:VANILLA,seed:SEED,clicks:CLICKS,gap:GAP,hub:HUB,replay:!!REPLAY,hook,nativePendingSamples,partial:true,harnessError:error?{message:String(error?.message??error)}:null,problems},
+});
+async function main(){
+o = await scope('connect',{},()=>obsidian(T.title));
 // Setup (not the scenario): expand every folder so each file and folder has a row to click. A folder click collapses
 // its folder again, so this runs before every click.
 const expandAll = () => o.ev(`(() => { const v = app.workspace.getLeavesOfType("file-explorer")[0].view; for (const it of Object.values(v.fileItems)) if (it.setCollapsed && it.collapsed) it.setCollapsed(false); })()`);
@@ -57,7 +75,7 @@ const reveal = (path) => o.ev(`(async () => {
 	await new Promise((r) => requestAnimationFrame(() => r()));
 	return !!row();
 })()`);
-await expandAll();
+await scope('expand-all',{setup:true},expandAll);
 await sleep(300);
 // Every row of the explorer, rendered or not: each note's and each folder's. A folder note has none (folder-notes
 // hides it; a click on its folder opens it).
@@ -66,33 +84,34 @@ const folders = new Set();
 for (const p of orig.keys()) { const x = p.split("/"); for (let k = 1; k < x.length; k++) folders.add(x.slice(0, k).join("/")); }
 const files = [...[...orig.keys()].filter((p) => !isFolderNote(p)).map((path) => ({ path, folder: false })), ...[...folders].map((path) => ({ path, folder: true }))].sort((a, b) => (a.path < b.path ? -1 : 1));
 console.log(`${files.length} clickable rows (${folders.size} folders)`);
-const clickRow = async (path) => { await expandAll(); await reveal(path); await o.clickFile(path); };
+const clickRow = async (path,i='setup') => {
+ await scope('expand-all',{i,path},expandAll);
+ await scope('reveal',{i,path},()=>reveal(path));
+ await scope('native-click',{i,path},()=>o.clickFile(path));
+};
 
 // Setup: the tracer (records Obsidian's file loads and YAOS's uploads; checked at the end). It takes the prototypes
 // from an open note: with none open, the start note is clicked open first.
 const tracerSrc = readFileSync(new URL("./tracer.js", import.meta.url), "utf8");
-if (!(await o.ev(`app.workspace.getLeavesOfType("markdown").length > 0`))) {
+if (!(await scope('existing-markdown',{},()=>o.ev(`app.workspace.getLeavesOfType("markdown").length > 0`)))) {
 	await clickRow(arg("--start", null) ?? HUB ?? files.find((r) => !r.folder).path);
 	await sleep(1500);
 }
-await o.ev(tracerSrc);
-const hook = await o.ev(`window.__yt.hookYaos()`);
-if (VANILLA) assert.deepEqual(await o.ev("Object.keys(app.plugins.plugins)"), [], "vanilla controls require zero community plugins");
-const since = await o.ev("Math.round(performance.now() - window.__yt.t0)");
+await scope('tracer-install',{},()=>o.ev(tracerSrc));
+hook = await scope('tracer-hook',{},()=>o.ev(`window.__yt.hookYaos()`));
+if (VANILLA) assert.deepEqual(await scope('vanilla-plugins',{},()=>o.ev("Object.keys(app.plugins.plugins)")), [], "vanilla controls require zero community plugins");
+since = await scope('trace-start',{},()=>o.ev("Math.round(performance.now() - window.__yt.t0)"));
 /** The note a click in the explorer opens into: the most recent root leaf (the explorer itself takes focus). */
 // Each sample is also recorded in the trace, in the same task (where it fell relative to Obsidian's file loads).
-const viewState = (i, at) => o.ev(`(() => {
+const viewState = (i, at) => scope('view-state',{i,at},()=>o.ev(`(() => {
 	const v = app.workspace.getMostRecentLeaf()?.view;
 	const leaf=v?.leaf?.id, nativePending=(${nativePendingLoad.toString()})(window.__yt.events,leaf);
 	window.__yt.rec("sample", { i: ${i}, at: ${at}, leaf, path:v?.file?.path, nativePending });
 	return { path: v?.file?.path ?? null, viewType: v?.getViewType?.(), editor: v?.editor ? v.editor.getValue() : null, nativePending, status: document.querySelector(".status-bar")?.innerText ?? "" };
-})()`);
+})()`));
 
-const problems = [];
 // Without the YAOS hook the attach check sees no attaches and passes vacuously.
 if (!VANILLA && !/hooked/.test(hook)) problems.push({ i: "setup", kind: "tracer-not-hooked", hook });
-const actions = [];
-const nativePendingSamples = [];
 const short = (s) => (s == null ? String(s) : JSON.stringify(s.slice(0, 50)));
 const whose = (text) => { for (const [p, t] of orig) if (t === text) return p; return text === "" ? "<empty>" : "<no original>"; };
 const checkDisk = (i) => {
@@ -103,8 +122,9 @@ const checkDisk = (i) => {
 const N = REPLAY ? REPLAY.length : CLICKS;
 for (let i = 0; i < N; i++) {
 	const row = REPLAY ? REPLAY[i] : HUB && i % 2 === 0 ? { path: HUB, folder: false } : files[Math.floor(rnd() * files.length)];
+	recording.plan(i,{ path: row.path, folder: row.folder, gap: GAP });
 	actions.push({ path: row.path, folder: row.folder, gap: GAP });
-	await clickRow(row.path).catch((e) => problems.push({ i, kind: "click-failed", row, e: String(e) }));
+	await clickRow(row.path,i).catch((e) => problems.push({ i, kind: "click-failed", row, e: String(e) }));
 	const samples = [];
 	for (const at of [60, GAP]) {
 		await sleep(at === 60 ? 60 : GAP - 60);
@@ -121,6 +141,7 @@ for (let i = 0; i < N; i++) {
 	}
 	checkDisk(i);
 	console.log(problems.length > before ? `${line}  !! ${JSON.stringify(problems.slice(before))}` : line);
+	recording.end(i);
 }
 await sleep(3000);
 // Preserve rapid-click spacing above. Once actions end, require the last native
@@ -142,11 +163,26 @@ if (PEER) {
 	for (let k = 0; k < 120 && diff.length; k++) { await sleep(500); diff = diffNotes(ORIG, pv); }
 	if (diff.length) problems.push({ i: "end", kind: "peer-diverged", peer: PEER, diff });
 }
-const events = JSON.parse(await o.ev(`JSON.stringify(window.__yt.events.filter((e) => e.t >= ${since}))`));
+events = JSON.parse(await scope('trace-read',{},()=>o.ev(`JSON.stringify(window.__yt.events.filter((e) => e.t >= ${since}))`)));
 const trace = checkTrace(events, (p) => orig.get(p));
 problems.push(...trace.bad);
-const result = { vanillaControl: VANILLA, seed: SEED, clicks: N, gap: GAP, hub: HUB, replay: !!REPLAY, hook, nativePendingSamples, settledEditor, trace: { loads: trace.loads, loadsWithAnEventInTheGap: trace.gaps, openDocsInTheGap: trace.gapOpens, attaches: trace.attaches, nativePendingSamples:nativePendingSamples.length }, problems };
+result = { vanillaControl: VANILLA, seed: SEED, clicks: N, gap: GAP, hub: HUB, replay: !!REPLAY, hook, nativePendingSamples, settledEditor, trace: { loads: trace.loads, loadsWithAnEventInTheGap: trace.gaps, openDocsInTheGap: trace.gapOpens, attaches: trace.attaches, nativePendingSamples:nativePendingSamples.length }, problems };
 console.log(JSON.stringify(result, null, 1));
-await saveRun(OUT, { o, result, actions, events, expected: orig, orig, vault: VAULT, keepTrace: trace.gaps > 0 });
-o.close();
-process.exit(problems.length ? 1 : 0);
+if(problems.length){preserve();freeze();}
+else await saveRun(OUT, { o, result, actions, events, expected: orig, orig, vault: VAULT, keepTrace: trace.gaps > 0 });
+recording.finish(problems.length?'failed':'passed');
+return problems.length?1:0;
+}
+let exitCode=1;
+try{exitCode=await main();}
+catch(error){
+ problems.push({kind:'harness-error',message:String(error?.message??error)});
+ // The renderer may be hung. Persist replay/context and independent filesystem
+ // evidence without waiting for any further CDP response, then freeze the pair.
+ try{preserve(error);}catch(evidenceError){console.error('switch failure evidence:',String(evidenceError));}
+ try{freeze();}catch(freezeError){if(OUT)writeFileSync(join(OUT,'freeze-error.json'),JSON.stringify({error:String(freezeError)}),{mode:0o600});}
+ try{recording.finish('failed');}catch(recordingError){console.error('switch recorder failure:',String(recordingError));}
+ console.error(error);
+}
+finally{o?.close();recording.close();}
+process.exit(exitCode);

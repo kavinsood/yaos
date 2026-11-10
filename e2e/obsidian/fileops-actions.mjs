@@ -90,20 +90,26 @@ async function onPath(d, path) {
 }
 
 async function typeText(w, d, a) {
-	await d.front();
-	await onPath(d, a.path);
 	if (a.continueFocused) {
-		// A worker-fault suffix continues the preceding native typing. Opening the
-		// command palette here blurs the editor and saves the confirmed prefix,
-		// destroying the saved < replica < editor window before the fault.
-		const focused = await d.ev(`(() => {
-			const l = app.workspace.getMostRecentLeaf(), v = l?.view;
-			return app.workspace.activeLeaf === l && v?.file?.path === ${JSON.stringify(a.path)}
-				&& v?.getMode?.() === 'source' && v.contentEl.querySelector('.cm-content')?.contains(document.activeElement);
+		// Continue the preceding native typing without focus/cursor repair. Those
+		// extra round trips let the replica become durable before the worker fault.
+		// A single read-only check must prove the native focus, identity and cursor.
+		const focusedAtEnd = await d.ev(`(() => {
+			const l = app.workspace.getMostRecentLeaf(), v = l?.view, e = v?.editor;
+			return document.hasFocus() && window.electron.remote.getCurrentWindow().isFocused()
+				&& app.workspace.activeLeaf === l && v?.file?.path === ${JSON.stringify(a.path)}
+				&& v?.getMode?.() === 'source' && v.contentEl.querySelector('.cm-content')?.contains(document.activeElement)
+				&& e.posToOffset(e.getCursor('from')) === e.getValue().length
+				&& e.posToOffset(e.getCursor('to')) === e.getValue().length;
 		})()`);
-		if (!focused) throw new HarnessError("worker-fault typing must continue in the already-focused intended editor");
+		if (!focusedAtEnd) throw new HarnessError("worker-fault typing must continue in the natively focused intended editor with a collapsed cursor at the end");
+		d.nativeFocusChecks = (d.nativeFocusChecks ?? 0) + 1;
 		w.cover("editor.continuedNativeFocus");
-	} else await focusEditor(w, d);
+	} else {
+		await d.front();
+		await onPath(d, a.path);
+		await focusEditor(w, d);
+	}
 	if (a.awaitBound) await waitFor(() => d.ev(`(() => {
 		const r = app.plugins.plugins.yaos?.controller?.runtime;
 		if (!r?.engine.isReady) return false;
@@ -111,7 +117,7 @@ async function typeText(w, d, a) {
 		const s = [...r.bindings.slots.values()].find(s => s.view.view === v);
 		return s?.state === "bound" && !s.client.pending;
 	})()`), { timeoutMs: 30_000, what: "active editor bound before the next worker-fault window" });
-	await d.o.press("End", d.o.MOD);
+	if (!a.continueFocused) await d.o.press("End", d.o.MOD);
 	if (d.relaunchReadyAt !== undefined) {
 		const ms = performance.now() - d.relaunchReadyAt;
 		w.cover("type.afterRelaunch");

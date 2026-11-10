@@ -78,6 +78,33 @@ proof requires `--replay-variant`, permitting only the changed YAOS bundle and
 manifest and labelling the run a new-product variant. It cannot be combined with
 `--reuse`. Plain JSON replay remains explicitly action-input-only.
 
+## Recover an interrupted switch diagnostic
+
+`exp-switch.mjs` also writes `switch-journal.ndjson`. It persists each resolved
+iteration before input and records evaluation boundaries, including the click
+index and sample time. Set `YAOS_RECORD_DIR` explicitly to a fresh private
+recordings directory before preparing the bench to retain encrypted CDP frames
+and native network logs. On failure, partial actions, source context and both
+vaults' independent filesystem evidence are written before freezing the apps;
+no CDP artifact request is attempted after freezing.
+
+```sh
+node e2e/obsidian/replay-journal.mjs \
+  --journal FAILED/switch-journal.ndjson --out NEW-switch-recovery
+```
+
+This produces `actions.json` and `recovery.json`. Read the incomplete iteration
+indexes: the last planned click may not have been dispatched, or may already
+have affected the old app. Preserve the failed pair and start a fresh synthetic
+pair with the same fixture, app, plugins and build. Then use the existing
+`exp-switch.mjs --replay NEW-switch-recovery/actions.json` option, supplying the
+original `--orig`, `--hub`, `--start`, `--gap`, fresh `--device`/`--peer` and
+fresh `--out` arguments. Switch recovery is explicitly **action-input-only**;
+it does not perform the strict full-provenance checks of `--replay-journal` in
+the file-operation runner. Its CDP context uses phase `switch`, so the focused
+native-input playback tool does not silently substitute a partial input subset
+for this scenario.
+
 ## Controlled network timing
 
 Pass `--network-plan FILE` with a JSON policy, for example:

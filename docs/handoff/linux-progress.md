@@ -1,15 +1,21 @@
 # Linux real-app testing progress
 
-**Current execution, 2026-11-11:** implementing the owner's durable recording
-and controlled replay request. The core is pushed privately (7bf53518,
-2b6037ea, a679576c); 52 infrastructure tests pass. No production/plugin code
-changed. Native input playback passed on both pinned versions (47 commands
-and two stopped-file checks each). The current native recorder proof is
-`yaos-record-replay-native-validation-v3`, with status under
-`~/yaos-bench/results/record-replay-validation-20261111-v3/status`.
-It records the known old-build sibling-pane quit failure before checking an
-explicit fixed-build replay. Preserve and verify failure archives before
-resuming/retiring frozen apps. The release clock has not restarted.
+**Current execution, 2026-11-11:** durable recording and controlled replay are
+implemented and pushed privately through 219fbc11; final native proof and switch
+failure diagnostics are being completed. All 60 infrastructure tests pass.
+No production/plugin code changed. The known old-build sibling quit failure
+was recorded and reproduced by strict replay; its explicit corrected-product
+variant passed all seven actions and both stopped-vault models. Two six-cycle
+proofs completed without divergence but each hit only three of the required four
+uncommitted windows; both stay failed for coverage and are privately archived.
+The random planner passed 10 groups/14 actions, and current native CDP playback
+passed 47 commands plus two stopped-file checks on each version.
+The continued-input harness now replaces redundant round trips with one stricter
+native-focus/file/collapsed-end-cursor assertion. The unchanged fixture is being
+re-proved from a fresh old-build negative (`yaos-record-replay-native-validation-v8`),
+then fixed variant and both full versions (`yaos-record-replay-positive-v9`).
+Status lives under the corresponding `~/yaos-bench/results/record-replay-validation-20261111-v*/status`.
+The release clock has not restarted.
 
 Campaign 16's earlier qualification stopped on Nov 9 at a missing-result CDP
 timeout in 1.15.0 h2m seed 11, gap 150. Its surviving cold state was privately
@@ -5116,3 +5122,70 @@ The bridge-startup fault was an observer invoked before the native bridge was
 ready; it now runs after ordinary trust/plugin setup, before provisioning. All
 native tests use synthetic bench data, pinned app binaries and private displays.
 No owner vault/profile was opened and no public repository was pushed.
+
+
+### Replay proof and final review follow-up
+
+Final negative v3 captured the old native quit hang with a green recording audit;
+recovery exported all seven dispatched inputs without a torn or uncertain action.
+Strict replay v4 verified original app/resources, harness, settings, notes,
+plugins, relay and shaped-network policy and reproduced the same hang. Both were
+fully archived and GitHub digests verified before frozen processes were killed
+without resumption. The explicit corrected-build variant v5 then passed those
+seven inputs and both stopped-vault models (50 files each).
+
+The subsequent six-cycle 1.14.5 run had zero violations and correct stopped models,
+but only three snapshots met the existing minimum-four uncommitted-window check.
+Two inputs had already been acknowledged; another prefix was already durable.
+That is insufficient coverage, not a qualified pass. Its raw failure is retained;
+only affected native proof is rerun fresh. The fixture and threshold are unchanged.
+
+A separate final review added a monotonic deadline recheck for CDP playback and
+a conservative timing bound around synchronous intent/sent journal writes.
+Closed CDP streams with unacknowledged commands cannot report complete capture.
+The infrastructure suite now has 54 passing tests; lint and earlier independent
+oracle checks pass. Original input smoke results remain diagnostic evidence;
+current playback is rerun after the timing change. Native NetLogs from abrupt
+app exits may remain partial JSON; controlled proxy journals still finalize and
+are audited separately. No exact OS/TLS/public-internet determinism is claimed.
+
+Additional verified private assets:
+
+- `linux-recording-known-quit-failure-20261111-v3.tar`, 38,645,760 bytes,
+  SHA-256 `3613d2548793036bae3d96a5065bf44e0278a7496ea316f8aed915d7bea61ac0`.
+- `linux-recording-strict-quit-replay-20261111-v4.tar`, 38,481,920 bytes,
+  SHA-256 `46536b7927e575a2867b594da54e4a5d4f27846067ca920b0aaa3d3dba8ac904`.
+- `linux-recording-coverage-shortfall-20261111-v5.tar.gz`, 21,251,625 bytes,
+  SHA-256 `480c56d3fc43e61ddf7c3b911fea5c7e82d92437e2912daa79f5ae9ed2e1ab66`.
+
+
+The second full 1.14.5 proof (v6) also met only three uncommitted windows, despite
+pending input in all six snapshots. Actual CDP timings showed 90–128 ms between
+prefix and suffix, including redundant focus/path/cursor round trips. The
+continued-input path now verifies native window focus, correct active source
+editor and collapsed cursor at its end in a single read-only call; it fails
+closed instead of repairing focus/cursor. Normal typing, fixture gap, six cycles
+and minimum-four threshold stay unchanged. Fresh negative/current fixed proof
+is required after this change.
+
+Independent v7 validation passed: actual seeded planner (10 groups, 14 actions),
+zero violations, two stopped vaults matching 50 files each, and current CDP
+playback on both versions (47 acknowledged native commands plus two stopped-file
+checks each). Its full six profiles, one recovery key and recorder payload/key
+are privately archived as `linux-recording-independent-native-proof-20261111-v7.tar.gz`,
+14,227,856 bytes, SHA-256 `62ea3a51893f5e268afb6b0d7829e0b52ccb6b0b34e8353c660b2fab52d532f3`.
+The v6 coverage failure is `linux-recording-coverage-shortfall-20261111-v6.tar.gz`,
+10,978,012 bytes, SHA-256 `87f05ce1ef3ef8c94952ddcdaa4ee0145df7d0b8cb8d33527eef8a083dd92323`.
+Both GitHub asset sizes and digests were independently verified.
+
+The older campaign16 1.15.0 h2m timeout remains classified unknown. Both cold
+vaults match all 50 files of the preceding independent expected model; that does
+not prove renderer/engine integrity at the hang. No recorded command context or
+failure artifacts survived from the original child. A narrow switch-runner
+extension now persists planned clicks and evaluation substeps, writes partial
+replay/error/Node-fs evidence before frozen capture, and supports switch recovery
+through the same journal-export CLI. RNG, oracle and gap sleeps are unchanged.
+A suspected retained 2M bodyAttach payload was ruled out: the field is an integer
+upload ID, and all 1,060 prior trace entries confirm it. Instrumented focused
+reproduction follows the recorder native proof; dependent qualification remains
+blocked until the timeout is classified.
