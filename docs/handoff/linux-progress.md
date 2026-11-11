@@ -5373,3 +5373,47 @@ checks keep theirs. The supervisor owns replacement launch and sequencing.
 Normal checkpoint validation retains only matching valid passes from v1; v2
 has none. Product sources and exact build remain unchanged. Neither the
 historical unknown timeout nor this failed attempt gains release-clock credit.
+
+## 2026-11-11 — release uncommitted worker coverage recovery
+
+Native-gate v3 reached 1.14.5 uncommitted worker validation with zero oracle
+violations, but only two of six snapshots met the existing minimum-four risky
+window requirement. Authenticated CDP timing and the fault snapshots identify
+the harness cause: six suffix keyboard commands took 22–34 ms to reach the
+snapshot; three suffixes were already acknowledged, and another prefix was
+already durable. The full failed phase, all physical devices/keys, exact build
+and frozen captures were privately archived before retirement without resumption:
+`linux-native-uncommitted-coverage-failure-20261111-v1.tar.gz`, 178,410,087 bytes,
+SHA-256 `061e49688f1d476c340391ad2b6aa7fff07292f8d9e774ddd8255b65339e4961`.
+GitHub size/digest match. Both stopped failed vaults match all 50 model files.
+
+Atomic suffix input alone, then atomic original prefix/suffix input, each
+produced three qualifying snapshots; both diagnostic attempts remain failed
+and were privately archived and digest verified before retiring their frozen
+apps. Their raw snapshots show prefix durability overtaking the fault during
+intervening observer work. The corrected fixture keeps every original action,
+20 ms gap and oracle boundary, and adds an explicit native prefix inside each
+compound fault action, after tracer/oracle/worker discovery. Read-only observation
+requires that prefix to be acknowledged while main holds actual uncommitted
+recovery bytes. Native atomic suffix input follows without focus/cursor repair.
+No engine state or commit timing is changed. The original keyboard fixture is
+retained. Six actual faults/replacements and minimum four risky snapshots are
+unchanged; six explicit native prefixes and twelve continued-focus checks are
+now additionally required.
+
+Fresh old-build negative v3 reproduced the false conflict with two actual
+uncommitted snapshots and green recording quality. It was fully backed up and
+GitHub verified before retirement. Fresh current-build v3 passed on both
+1.14.5 and 1.15.0, with five and six qualifying windows respectively, twelve
+actual worker faults/replacements, zero violations, finished recording audits
+and four stopped vaults matching all 50 expected files each. All 101 independent
+oracle/recording tests passed serially with Node 24 and one test/simulation worker.
+Product sources and the exact sibling-pin build remain unchanged.
+
+Recovery evidence is under
+`results/release-supervisor-20261111-v17/recovery-fccfe7d0834a39235bfb0393-1`.
+The external plan has fresh immutable native-gate v4 and dependent audit,
+archive, clock-projection, qualification/release and finalizer commands.
+Normal checkpoint hashing determines which earlier passes remain reusable.
+The existing supervisor owns full-phase launch and sequencing. Failed evidence
+stays failed; no release-clock time is credited by these diagnostics.

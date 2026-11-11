@@ -582,6 +582,22 @@ async function workerCrash(w, d, a) {
 		}
 		return null;
 	}, { what: "YAOS's named native worker target" });
+	if (a.prefix) {
+		// The preceding step retains its full oracle checks. Establish a fresh
+		// native prefix here, after tracer/oracle/worker-discovery round trips,
+		// so those observers cannot consume the uncommitted fault window.
+		await typeText(w, d, { ...a.prefix, how: "must", delay: 0, continueFocused: true });
+		await waitFor(() => d.ev(`(() => {
+			const r = app.plugins.plugins.yaos.controller.runtime;
+			const v = app.workspace.getMostRecentLeaf().view;
+			const slot = [...r.bindings.slots.values()].find(s => s.view.view === v);
+			const replica = slot?.doc?.mirror?.text.toString(), durable = slot?.doc?.mirror?.durable?.toString();
+			return slot?.state === 'bound' && !slot.client.pending && replica === v.editor.getValue()
+				&& typeof durable === 'string' && replica.startsWith(durable) && durable.length < replica.length
+				&& slot.doc.mirror.recoveryBytes > 0;
+		})()`), { timeoutMs: 1000, pollMs: 1, what: "native fault prefix acknowledged with actual uncommitted recovery bytes" });
+		w.cover("workerCrash.nativeUncommittedPrefix");
+	}
 	if (a.typed) await typeText(w, d, { ...a.typed, how: "must", delay: 0, continueFocused: true });
 	const before = await d.ev(`(() => {
 		const r = app.plugins.plugins.yaos.controller.runtime;

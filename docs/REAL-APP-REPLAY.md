@@ -207,9 +207,27 @@ acknowledge the suffix before its fault snapshot. The atomic fixture removes
 those extra input round trips without changing the plugin, intended text,
 20 ms prefix gap, independent oracle, six fault/quit cycles, or minimum-four
 uncommitted-window requirement. Ordinary typing still uses keyboard events;
-`insertText` is the only supported explicit `input` mode. Native failing-build
-and corrected-build controls must verify this fixture before it supplies gate
-credit.
+`insertText` is the only supported explicit `input` mode.
+
+The permanent `worker-uncommitted.json` fixture uses atomic native insertion
+for its original prefix and fault suffix, and adds an explicit native prefix
+inside each compound fault action. All original step boundaries and independent
+oracle checks remain. After worker discovery, that extra prefix is inserted
+through CDP and observed read-only until the worker has acknowledged it while
+main still holds actual uncommitted recovery bytes. The suffix follows without
+focus/cursor repair, then the existing independent fault snapshot is captured.
+This prevents intervening tracer/oracle round trips from consuming the intended
+window. It does not pause commits, mutate the engine, or change product code.
+
+The original keyboard workload remains in `worker-uncommitted-keyboard.json`.
+The original texts and 20 ms gaps remain; six new ` uqNprefix` strings are
+explicit replay inputs and enter the independent text model. The strict
+validator still requires six real faults/replacements and at least four
+snapshots with saved < replica < dirty editor, durable < replica and actual
+recovery bytes. It additionally requires all six explicit native prefixes and
+twelve continued-focus checks, one per prefix and suffix. Native failing-build
+and corrected-build controls must pass these coverage conditions before gate
+credit. Ordinary typing elsewhere still uses keyboard input.
 
 Run the journal, CDP, proxy transport, schedule and integration tests with
 Node 24 (`npm run test:obsidian-recording`). These are prefilters. Native validation then records a known failing

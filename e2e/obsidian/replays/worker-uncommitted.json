@@ -17,7 +17,8 @@
      "path": "buffer/relay/training version.md",
      "text": " zq0prefix",
      "delay": 0,
-     "gap": 20
+     "gap": 20,
+     "input": "insertText"
     }
    ],
    [
@@ -26,11 +27,17 @@
      "op": "workerCrash",
      "typed": {
       "path": "buffer/relay/training version.md",
-      "text": " X0"
+      "text": " X0",
+      "input": "insertText"
      },
      "after": {
       "path": "buffer/relay/training version.md",
       "text": " Z0"
+     },
+     "prefix": {
+      "path": "buffer/relay/training version.md",
+      "text": " uq0prefix",
+      "input": "insertText"
      }
     }
    ],
@@ -41,7 +48,8 @@
      "path": "buffer/relay/training version.md",
      "text": " zq1prefix",
      "delay": 0,
-     "gap": 20
+     "gap": 20,
+     "input": "insertText"
     }
    ],
    [
@@ -50,11 +58,17 @@
      "op": "workerCrash",
      "typed": {
       "path": "buffer/relay/training version.md",
-      "text": " X1"
+      "text": " X1",
+      "input": "insertText"
      },
      "after": {
       "path": "buffer/relay/training version.md",
       "text": " Z1"
+     },
+     "prefix": {
+      "path": "buffer/relay/training version.md",
+      "text": " uq1prefix",
+      "input": "insertText"
      }
     }
    ],
@@ -65,7 +79,8 @@
      "path": "buffer/relay/training version.md",
      "text": " zq2prefix",
      "delay": 0,
-     "gap": 20
+     "gap": 20,
+     "input": "insertText"
     }
    ],
    [
@@ -74,11 +89,17 @@
      "op": "workerCrash",
      "typed": {
       "path": "buffer/relay/training version.md",
-      "text": " X2"
+      "text": " X2",
+      "input": "insertText"
      },
      "after": {
       "path": "buffer/relay/training version.md",
       "text": " Z2"
+     },
+     "prefix": {
+      "path": "buffer/relay/training version.md",
+      "text": " uq2prefix",
+      "input": "insertText"
      }
     }
    ],
@@ -89,7 +110,8 @@
      "path": "buffer/relay/training version.md",
      "text": " zq3prefix",
      "delay": 0,
-     "gap": 20
+     "gap": 20,
+     "input": "insertText"
     }
    ],
    [
@@ -98,11 +120,17 @@
      "op": "workerCrash",
      "typed": {
       "path": "buffer/relay/training version.md",
-      "text": " X3"
+      "text": " X3",
+      "input": "insertText"
      },
      "after": {
       "path": "buffer/relay/training version.md",
       "text": " Z3"
+     },
+     "prefix": {
+      "path": "buffer/relay/training version.md",
+      "text": " uq3prefix",
+      "input": "insertText"
      }
     }
    ],
@@ -113,7 +141,8 @@
      "path": "buffer/relay/training version.md",
      "text": " zq4prefix",
      "delay": 0,
-     "gap": 20
+     "gap": 20,
+     "input": "insertText"
     }
    ],
    [
@@ -122,11 +151,17 @@
      "op": "workerCrash",
      "typed": {
       "path": "buffer/relay/training version.md",
-      "text": " X4"
+      "text": " X4",
+      "input": "insertText"
      },
      "after": {
       "path": "buffer/relay/training version.md",
       "text": " Z4"
+     },
+     "prefix": {
+      "path": "buffer/relay/training version.md",
+      "text": " uq4prefix",
+      "input": "insertText"
      }
     }
    ],
@@ -137,7 +172,8 @@
      "path": "buffer/relay/training version.md",
      "text": " zq5prefix",
      "delay": 0,
-     "gap": 20
+     "gap": 20,
+     "input": "insertText"
     }
    ],
    [
@@ -146,11 +182,17 @@
      "op": "workerCrash",
      "typed": {
       "path": "buffer/relay/training version.md",
-      "text": " X5"
+      "text": " X5",
+      "input": "insertText"
      },
      "after": {
       "path": "buffer/relay/training version.md",
       "text": " Z5"
+     },
+     "prefix": {
+      "path": "buffer/relay/training version.md",
+      "text": " uq5prefix",
+      "input": "insertText"
      }
     }
    ]
