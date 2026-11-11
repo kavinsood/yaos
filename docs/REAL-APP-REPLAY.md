@@ -209,6 +209,16 @@ those extra input round trips without changing the plugin, intended text,
 uncommitted-window requirement. Ordinary typing still uses keyboard events;
 `insertText` is the only supported explicit `input` mode.
 
+The permanent durable `worker-recovery.json` fixture uses atomic native insertion
+for each fault suffix. Authenticated recordings of the failed keyboard case
+showed 21–33 ms between its first suffix key command and fault snapshot: two
+suffixes were fully acknowledged and another partly acknowledged with new
+uncommitted bytes. Atomic insertion preserves all intended bytes, the original
+keyboard prefix, 250 ms prefix gap, six faults/replacements and minimum-four
+`saved < durable replica < dirty editor` requirement. The original keyboard
+fixture remains as `worker-recovery-keyboard.json`. No product code or validator
+changes accompany this fixture correction.
+
 The permanent `worker-uncommitted.json` fixture uses atomic native insertion
 for its original prefix and fault suffix, and adds an explicit native prefix
 inside each compound fault action. All original step boundaries and independent

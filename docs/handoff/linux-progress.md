@@ -5425,3 +5425,51 @@ and campaign references are verified privately as
 SHA-256 `42f9d618eaa0a9dafeb4430c1fbe2d942f53f8f511c958f0ebf96d0c1181d906`.
 Full lint passed. Harness correction commit: `71a70088`; no product correction
 or release-clock reset is claimed for this demonstrated coverage fault.
+
+## 2026-11-11 — release durable worker coverage recovery
+
+Native-gate v4 stopped at 1.14.5 durable worker validation: all six actual
+faults/replacements completed with zero oracle violations, but only three
+snapshots met the unchanged minimum-four durable risky-window predicate.
+Authenticated CDP recordings show six keyboard suffix commands taking 21–33 ms
+before each snapshot; two suffixes were already fully acknowledged, and one
+was partly acknowledged with new uncommitted recovery bytes. Both stopped
+failed vaults match all 50 expected files. The failed raw status remains red.
+
+The full phase, frozen captures, physical profiles/vaults/XDG/runtime state,
+operator/recovery keys and exact build were privately archived and GitHub
+digest verified before retirement without resumption:
+`linux-native-worker-durable-coverage-failure-20261111-v1.tar.gz`, 117,681,445
+bytes, SHA-256 `973c919c4864c3c5973c57fe0e24aa2b6cff8970c3ed7e51cf68b7780222d91c`.
+All four failure-backup generations were rehashed locally and reverified
+against private GitHub sizes/digests, including the retained physical roots.
+
+The fixture now inserts each fault suffix atomically through native CDP,
+preserving its bytes, keyboard prefix, 250 ms prefix gap, every oracle boundary,
+six faults/replacements and minimum-four durable-window requirement. The old
+keyboard fixture remains available. The original buggy `quit-verified` build
+reproduced its false conflict at the first atomic fault, with green recording
+quality and an actual durable risky window. Its complete frozen backup was
+GitHub verified before retirement. The unchanged current build passed both
+1.14.5 and 1.15.0, six risky windows each, twelve actual faults/replacements,
+zero violations, green finished recording audits and four complete stopped
+50-file models. No product source or validator changed.
+
+An initial diagnostic used `worker-journal`, which already fixes durable
+recovery and passed. A shutdown helper import-path error then left its apps
+running; the next launch's idle guard refused to start and froze them before
+provisioning. Both attempts and the full physical state were privately backed
+up and digest verified before retirement. These diagnostic/launch records stay
+unchanged; the subsequent negative uses fresh v3 labels and the correct build.
+
+Recovery evidence is under
+`results/release-supervisor-20261111-v17/recovery-4246d824ee5331360f9693c5-1`.
+The external campaign has native-gate v5 with fresh immutable commands for all
+affected audit/archive, projection, qualification/release and finalizer stages.
+Five unaffected standalone stage specifications remain unchanged. Normal
+checkpoint hashing determines retention; the failed worker case cannot retain
+credit. The existing supervisor owns full-phase launch. No release-clock credit
+or historical timeout reclassification is claimed.
+
+Full lint and all 101 oracle/recording tests passed serially under Node 24 with
+one test/simulation worker after this fixture-only correction.
