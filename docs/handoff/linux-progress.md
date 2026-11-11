@@ -5417,3 +5417,11 @@ archive, clock-projection, qualification/release and finalizer commands.
 Normal checkpoint hashing determines which earlier passes remain reusable.
 The existing supervisor owns full-phase launch and sequencing. Failed evidence
 stays failed; no release-clock time is credited by these diagnostics.
+
+Full passing proof, fresh negative control, all six physical profiles/vaults,
+recovery keys, encrypted recorder payloads/key, exact builds, immutable scripts
+and campaign references are verified privately as
+`linux-native-uncommitted-atomic-proof-20261111-v3.tar.gz`, 31,460,467 bytes,
+SHA-256 `42f9d618eaa0a9dafeb4430c1fbe2d942f53f8f511c958f0ebf96d0c1181d906`.
+Full lint passed. Harness correction commit: `71a70088`; no product correction
+or release-clock reset is claimed for this demonstrated coverage fault.
