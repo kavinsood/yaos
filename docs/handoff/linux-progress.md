@@ -5298,3 +5298,34 @@ The private GitHub asset size and SHA-256 digest match. The source status/result
 files remain unchanged. This is diagnostic evidence;
 release qualification remains blocked on classification of the historical stall,
 and the 24-hour release run has not started.
+
+## 2026-11-11 — release native quit validator recovery
+
+The resumed campaign17 native gate stopped at 1.14.5 quit validation after
+thirteen passed cases. Its six actual restarts had zero oracle violations, but
+the live CDP trace contained only four prepareQuit requests and two responses.
+The complete failed phase, physical devices, keys, exact build and frozen
+captures were privately backed up before all twelve frozen processes were
+retired without resumption. Asset
+`linux-native-gate-validator-failure-20261111-v1.tar.gz`, 147,013,470 bytes,
+SHA-256 `1337c2ea296c3210fa8ef133af346a3f74276e815f2b9c692494d1f4e643bf74`;
+GitHub size/digest verified. Both stopped failed vaults match all 50 model files.
+
+Fresh simultaneous-channel native diagnostics demonstrate the harness cause:
+1.14.5 lost five quit events from CDP while the native fsynced journal retained
+all six request/ok-response pairs; 1.15.0 lost six events while its journal also
+retained all six pairs. Both strict validations passed, five startup typing
+windows each, zero oracle violations, four exact stopped 50-file vaults and
+green finished recording audits. The tracer now persists quit checkpoints
+before native teardown, and the strict relaunch validator requires six distinct
+process sessions with matched successful responses. No product code, input,
+startup threshold, qualification requirement or release-hour check changed.
+All 60 recording tests and full lint passed.
+
+The recovery record lives under
+`results/release-supervisor-20261111-v17/recovery-c5c2958dc5eb7cd354c72858-1`.
+Fresh native-gate v2, archive/audit and dependent clock-projection scripts are
+prepared in the external plan. The existing supervisor owns launch/sequencing;
+the worker runs no replacement full phase. Old failed evidence stays failed,
+normal checkpoint validation decides retention, and unchanged product phases
+retain their existing provenance. This adds no release-clock credit.

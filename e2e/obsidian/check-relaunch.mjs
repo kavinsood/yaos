@@ -20,9 +20,10 @@ assert.equal(fixed.coverage.restart, 6, "all six quits must complete");
 const typing = readFileSync(join(fixedDir, "startup-typing.ndjson"), "utf8").split("\n").filter(Boolean).map(JSON.parse);
 const earlyTyping = typing.filter((t) => t.msSinceReady <= startupWindowMs).length;
 assert.ok(earlyTyping >= 4, `the declared ${startupWindowMs} ms typing window must actually be exercised`);
-const events = readFileSync(join(fixedDir, "trace-live-a.ndjson"), "utf8").split("\n").filter(Boolean).map(JSON.parse);
+const events = readFileSync(join(fixedDir, "trace-live-a.quit.ndjson"), "utf8").split("\n").filter(Boolean).map(JSON.parse);
 const checkpoints = events.filter((e) => e.kind === "yaos.request" && e.msg === "prepareQuit");
 assert.ok(checkpoints.length >= 6, "all six user closes must execute the quit task");
+assert.equal(new Set(checkpoints.map(q => q.session)).size, 6, "each native process must checkpoint before quitting");
 for (const q of checkpoints) {
 	assert.ok(events.some((e) => e.kind === "yaos.res" && e.session === q.session && e.id === q.id && e.req === "prepareQuit" && e.res === "ok"), `session ${q.session}: window exited before the checkpoint answered`);
 }

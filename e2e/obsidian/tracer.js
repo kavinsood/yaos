@@ -13,6 +13,14 @@
 	const rec = (kind, o) => {
 		const event = { t: Math.round(performance.now() - t0), kind, ...o };
 		yt.events.push(event);
+		// The DevTools target can detach before Obsidian's awaited quit tasks finish.
+		// Persist checkpoint evidence in the native process before teardown destroys it.
+		if (window.__yaosQuitTrace && (o.msg === "prepareQuit" || o.req === "prepareQuit")) {
+			const fs = window.require("fs"), capture = window.__yaosQuitTrace;
+			const fd = fs.openSync(capture.path, "a", 0o600);
+			try { fs.writeSync(fd, JSON.stringify({ ...event, session: capture.session }) + "\n"); fs.fsyncSync(fd); }
+			finally { fs.closeSync(fd); }
+		}
 		// The lifecycle runner installs a CDP binding: evidence leaves the renderer before a quit/kill destroys it.
 		if (typeof window.__yaosTrace === "function") window.__yaosTrace(JSON.stringify(event));
 		if (yt.events.length > yt.max) yt.events.splice(0, 1000);

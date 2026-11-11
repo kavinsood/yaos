@@ -229,3 +229,17 @@ checks. The old build still reproduces the known hang. Full private captures,
 keys, hashes and remaining release status are recorded in
 [the Linux progress log](handoff/linux-progress.md). These proofs validate the
 recorder and reproduction workflow; they do not add release-soak hours.
+
+
+## Durable native quit checkpoint evidence
+
+The native tracer writes `prepareQuit` requests and responses synchronously to
+`trace-live-DEVICE.quit.ndjson`, with the same request ID and process session as
+the live binding trace. Each append is fsynced before returning. Electron can
+detach the DevTools target before Obsidian finishes its awaited quit tasks; the
+CDP binding alone therefore cannot prove that the checkpoint did not execute.
+The relaunch validator requires all six process sessions to contain a request
+and its successful response in the durable journal, in addition to all existing
+restart, startup typing, negative-control and independent oracle checks. Missing
+or incomplete journals fail closed. The ordinary live trace remains evidence
+of what CDP actually delivered. No product code or quit behavior is changed.

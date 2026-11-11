@@ -225,6 +225,9 @@ export class Dev {
 	// --- the tracer (tracer.js): installed once a note is open; again after a reload
 	async ensureTracer(src) {
 		if (!src) return;
+		if (this.traceFile) {
+			await this.ev(`window.__yaosQuitTrace = ${JSON.stringify({path:this.traceFile.replace(/\.ndjson$/, '.quit.ndjson'),session:this.traceSession})}`);
+		}
 		const patched = await this.ev(`!!window.__yt?.patched`).catch(() => false);
 		if (!patched) { await this.ev(src).catch(() => {}); return; }
 		await this.ev(`window.__yt.hookYaos?.()`).catch(() => {});
