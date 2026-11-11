@@ -61,6 +61,11 @@ regression, a whole-plan restart and release-clock reset. The worker must replac
 previous-product plan inputs and qualifying evidence. Only actual owner-only
 credentials, spending or product decisions may enter `needs owner action`;
 ordinary native or harness errors continue through automatic investigation.
+When a repair changes inputs read by a completed stage, its plan specification
+must change too: use a fresh immutable script/output path for affected native
+work and dependent archive, projection, qualification and clock jobs. A changed
+file at the same command path does not invalidate a completed receipt. Unchanged,
+unaffected stages remain retained.
 Incomplete or failed worker attempts preserve their logs, freeze any surviving
 new diagnostic apps, and continue with bounded transport backoff.
 

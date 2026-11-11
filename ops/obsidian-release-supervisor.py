@@ -265,7 +265,12 @@ Do not create another supervisor or recursively invoke codex. This supervisor ow
 Do not stop or restart its own service. It preserves frozen apps while you investigate.
 
 Fix/revalidate the failing phase and update the external plan/campaign with fresh immutable
-scripts/output paths. Do not launch its replacement full phase: the supervisor will. You may
+scripts/output paths. The controller retains unchanged stage specifications. If a completed
+stage reads inputs you changed (including campaign paths), give that affected stage a fresh
+immutable script/output specification too, so its receipt is invalidated. Include dependent
+archive/projection/qualification/clock stages; changing a file at the same command path does
+not invalidate its receipt. Preserve truly unaffected stages. Do not launch the replacement
+full phase: the supervisor will. You may
 run necessary serial diagnostics/regressions after safely releasing preserved resources.
 Never weaken qualify-suite or release-hour checks. Once safe, write {decision_path} atomically:
 {{"schema":1,"failureId":"{failure['id']}","action":"retry",
