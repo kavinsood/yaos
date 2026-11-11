@@ -79,3 +79,18 @@ Full existing campaign phases also remain referenced by the campaign manifest.
 A new attempt replaces only the affected phase reference, with its own backup
 and provenance. Keep completed phases, per-case archives and proof hashes;
 never reset the entire campaign merely to obtain a clean-looking run.
+
+
+## 2026-11-11 resumption instruction
+
+After the fresh and warmed timeout diagnostics completed without a reproduced
+failure, the owner explicitly directed: "resume the fucking release run! if the
+run breaks, do what we had said - dont sit idle!!" Resume qualification on the
+unchanged candidate and chain it into the qualifying random release clock.
+Keep the historical failure and its unknown classification intact; it no longer
+holds this explicitly authorized resumption. This does not classify the old
+stall as harmless or credit failed runs. New unclassified integrity failures
+still stop dependent inputs while the recovery worker preserves and investigates
+them. Fix harness faults and rerun affected fresh cases, retain valid passes,
+and continue meaningful independent checks. A stopped queue must activate
+recovery work rather than wait for another owner status request.

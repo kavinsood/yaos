@@ -10,16 +10,22 @@ stopped-vault models. The random planner and current CDP playback also pass.
 Private full-profile/key archives have verified GitHub sizes and SHA-256 digests.
 No production/plugin code changed.
 
-The original campaign16 qualification timeout remains classified unknown.
-Both instrumented reproductions finished successfully at 04:34 IST on Nov 11:
-one fresh case and 22 warmed-pair cases, 1,380 clicks and 695 real load gaps,
-zero oracle problems. The originally failing seed11/gap150 passed after its
-20-case warm-up. All recovered click plans, encrypted CDP payloads, live trace
-binding events and stopped models checked clean. The diagnostic service exited
-successfully and is now inactive; it did not advance into qualification. The
-minute status monitor remains active. A passing retry does not establish the
-cause of the original unrecorded stall. Dependent release qualification and
-the 24-hour release clock have not restarted. No owner action is pending.
+**Owner-directed resumption, 2026-11-11:** the release pipeline is running again
+under `yaos-release-native-gate-20261111.service`, refreshing affected permanent
+regressions with checkpoint reuse. The first four cases have passed, including
+all six first-save stress cases. The new campaign retains valid completed
+families and chains remaining qualification into the actual 24-hour clock.
+A persistent controller and automatic recovery worker are being installed and
+tested while native tests run. Read `~/yaos-bench/run/release-resumption-20261111.json`
+and the resumption section of [the retry policy](../REAL-APP-RETRY.md).
+
+The historical campaign16 timeout remains unknown; its raw failure and full
+private backup are retained. Both instrumented reproductions passed: 1,380 clicks
+and 695 real load gaps. The owner's explicit resumption instruction supersedes
+holding the new queue solely on that historical stall. New unclassified failures
+still stop dependent tests for immediate autonomous preservation/investigation;
+valid results survive selective retries. No owner action is pending. The actual
+24-hour random clock follows complete qualification and has no credit yet.
 
 Campaign 16's earlier qualification stopped on Nov 9 at a missing-result CDP
 timeout in 1.15.0 h2m seed 11, gap 150. Its surviving cold state was privately
