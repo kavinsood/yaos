@@ -5625,3 +5625,32 @@ decides retention from v7; its failed sibling case retains no credit. The existi
 supervisor owns full-phase launch and sequencing. Product sources and exact
 build remain unchanged; no release-clock time or historical unknown-timeout
 reclassification is claimed.
+
+## 2026-11-12 — missing inhibitor and parked mixed-validation recovery
+
+Native-gate v8 completed all 38 permanent cases and both nine-group open-peer
+cases, then failed mixed validation's initial awake check before authentication,
+provisioning or native input. The structured failed summary retains zero cases
+and zero random milliseconds. The missing bench inhibitor and legacy child's
+parked systemd state caused the halt; the parent restored the enabled persistent
+`yaos-bench-awake.service` and corrected structured child-failure detection in
+`d1283bfa`. No product change, integrity classification or release credit is claimed.
+
+The parent full archive matched all 67,107 local files. Its complete physical
+profiles/vaults, keys and exact build, plus the newer full unit/process receipt,
+frozen capture and raw child-failure manifest, are privately digest verified in
+`linux-mixed-inhibitor-stall-20261112-v2.tar.gz`, 453,052,393 bytes, SHA-256
+`df7ee1954206c4d8ad821fbeb4ad3a38c24b346a2cf5433841e2750002c5f864`.
+Only after verification, both parked wrapper/Node processes were SIGKILLed without
+resumption. No native apps remain. The failed raw child summary stays failed.
+
+The parent's prepared native-gate `20261112-v9` composition revalidates all 38
+current-input checkpoints and both stopped-model open-peer captures; only the
+failed two-/three-device 40-group mixed validation executes fresh. All 38 capture
+dependency locks match. Fifteen supervisor tests and three awake tests pass;
+current awakeSnapshot reports suspend count zero and the required user inhibitor.
+The external campaign/plan has fresh r11 affected archive, projection,
+qualification/release and finalizer commands; five unaffected standalone stage
+specifications remain unchanged. The existing supervisor owns the replacement
+launch. Recovery proof and classification are under
+`results/release-supervisor-20261111-v17/recovery-84f5020dc6cfc79c6162aed8-1`.
