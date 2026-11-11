@@ -219,6 +219,15 @@ keyboard prefix, 250 ms prefix gap, six faults/replacements and minimum-four
 fixture remains as `worker-recovery-keyboard.json`. No product code or validator
 changes accompany this fixture correction.
 
+The permanent `worker-quit-uncommitted.json` fixture inserts each fault suffix
+atomically through native CDP. Authenticated recordings of the failed keyboard
+case showed 23–53 ms from its first suffix key command to the snapshot; three
+suffixes were already fully acknowledged. The correction preserves every byte,
+keyboard prefix, 20 ms gap, `awaitBound`, after-fault edit, six faults/native quits,
+independent oracle boundary and minimum-four uncommitted-window requirement.
+The original workload remains in `worker-quit-uncommitted-keyboard.json`.
+No product or validator code changes accompany this correction.
+
 The permanent `worker-uncommitted.json` fixture uses atomic native insertion
 for its original prefix and fault suffix, and adds an explicit native prefix
 inside each compound fault action. All original step boundaries and independent

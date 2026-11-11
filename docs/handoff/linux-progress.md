@@ -5473,3 +5473,49 @@ or historical timeout reclassification is claimed.
 
 Full lint and all 101 oracle/recording tests passed serially under Node 24 with
 one test/simulation worker after this fixture-only correction.
+
+## 2026-11-11 — release worker-quit uncommitted coverage recovery
+
+Native-gate v5 stopped at 1.14.5 worker-quit uncommitted validation. Six actual
+faults and native quit/relaunches completed with zero oracle violations, but
+only three snapshots met the unchanged minimum-four requirement. Authenticated
+CDP recordings show six suffix keyboard commands taking 23–53 ms before the
+snapshot; all three missed windows already had editor equal to replica and no
+pending input. Both cold failed vaults match all 50 independent model files.
+
+The complete failed phase, all phase physical profiles/vaults/XDG/runtime,
+operator/recovery keys, frozen captures and exact build were privately backed
+up and GitHub size/digest verified before retirement without resumption:
+`linux-native-worker-quit-uncommitted-coverage-failure-20261111-v1.tar.gz`,
+78,789,602 bytes, SHA-256
+`490b8f42c113396ef8134b0b31bdee4a1f45ea64449dd7ddd9edbad31f5f2366`.
+All five retained failure-backup generations were locally rehashed and their
+private GitHub sizes/digests reverified. Failed raw statuses remain unchanged.
+
+The fixture now inserts each suffix atomically through native CDP. Every byte,
+keyboard prefix, 20 ms gap, awaitBound, after-fault edit, independent oracle
+boundary, six faults/native quits and minimum-four risky-window check remains.
+The original workload is retained as `worker-quit-uncommitted-keyboard.json`.
+No product, validator, qualification or release-hour check changed.
+
+Fresh native proofs passed on 1.14.5 and 1.15.0 with five and four risky windows,
+respectively: twelve actual faults/native quits, zero violations, green finished
+recording audits and four stopped vaults matching all 50 expected files each.
+A fresh local-undo build control reproduced the known false conflict after its
+first actual uncommitted fault/native quit, with green recording quality. Its
+full frozen backup was privately size/digest verified before retirement:
+`linux-native-worker-quit-uncommitted-atomic-negative-20261111-v1.tar.gz`,
+16,887,318 bytes, SHA-256
+`60583c6b2ba408c9a1aff7e03195a0b25069deb664e2c89d99a1bf38c4235e1e`.
+
+Recovery evidence is under
+`results/release-supervisor-20261111-v17/recovery-ea8654109288724546f2d876-1`.
+The external plan has fresh immutable native-gate v6 and all affected archive,
+audit, projection, qualification/release and finalizer specifications. Five
+unaffected standalone stages retain their specifications. Normal checkpoint
+validation determines retention from v5. The existing supervisor owns full-phase
+launch and sequencing; this worker has not launched the replacement phase.
+No release-clock credit or historical unknown-timeout reclassification is claimed.
+
+Full lint passed under Node 24 with one test/simulation worker. The correction
+changes only the replay input selectors and accompanying documentation.

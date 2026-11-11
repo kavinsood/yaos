@@ -27,7 +27,8 @@
           "op": "workerCrash",
           "typed": {
             "path": "buffer/relay/training version.md",
-            "text": " X0"
+            "text": " X0",
+            "input": "insertText"
           },
           "after": {
             "path": "buffer/relay/training version.md",
@@ -61,7 +62,8 @@
           "op": "workerCrash",
           "typed": {
             "path": "buffer/relay/training version.md",
-            "text": " X1"
+            "text": " X1",
+            "input": "insertText"
           },
           "after": {
             "path": "buffer/relay/training version.md",
@@ -95,7 +97,8 @@
           "op": "workerCrash",
           "typed": {
             "path": "buffer/relay/training version.md",
-            "text": " X2"
+            "text": " X2",
+            "input": "insertText"
           },
           "after": {
             "path": "buffer/relay/training version.md",
@@ -129,7 +132,8 @@
           "op": "workerCrash",
           "typed": {
             "path": "buffer/relay/training version.md",
-            "text": " X3"
+            "text": " X3",
+            "input": "insertText"
           },
           "after": {
             "path": "buffer/relay/training version.md",
@@ -163,7 +167,8 @@
           "op": "workerCrash",
           "typed": {
             "path": "buffer/relay/training version.md",
-            "text": " X4"
+            "text": " X4",
+            "input": "insertText"
           },
           "after": {
             "path": "buffer/relay/training version.md",
@@ -197,7 +202,8 @@
           "op": "workerCrash",
           "typed": {
             "path": "buffer/relay/training version.md",
-            "text": " X5"
+            "text": " X5",
+            "input": "insertText"
           },
           "after": {
             "path": "buffer/relay/training version.md",
