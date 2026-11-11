@@ -5360,7 +5360,10 @@ all three declared texts retained with conflict copies, zero oracle violations,
 and eight complete stopped physical vaults matching their independent models.
 Evidence is under `results/native-drawing-session-recovery-20261111-v1`;
 full physical proof is packaged as
-`linux-native-drawing-session-recovery-20261111-v1.tar.gz`. The recovery record
+`linux-native-drawing-session-recovery-20261111-v2.tar.gz`, 66,860,831 bytes,
+SHA-256 `d5c53e6995c8402d1f5602efa962ec55a13ba85889d8a5f8c991207c2a4cd6e6`.
+GitHub size/digest match; v2 includes the corrected immutable campaign references.
+The recovery record
 is `results/release-supervisor-20261111-v17/recovery-10cf23a4734c5b2ded40894c-1`.
 
 Native-gate v3 and fresh immutable audit/archive, clock-projection,
