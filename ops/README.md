@@ -96,3 +96,11 @@ python3 ops/obsidian-release-supervisor.py --canary \
 
 Inspect `canary-receipt.json` and the private worker logs. A canary pass is not
 release-suite or soak credit.
+
+
+Structured phase and child verdicts override systemd liveness. In particular,
+`mixed-validation/summary.json` or `soak/summary.json` with `status: failed`
+activates recovery even if the legacy child is parked. The controller stops all
+processes in that failed unit before starting the recovery worker and preserves
+their lifetime identities. Dispatch and active-phase health checks also require
+the bench's own sleep/idle/lid inhibitor. An active PID alone is not progress.

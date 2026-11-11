@@ -12,6 +12,7 @@ import json
 import os
 from pathlib import Path
 import re
+import signal
 import subprocess
 import sys
 import time
@@ -80,6 +81,10 @@ def validate_plan(plan):
             raise ValueError('only named YAOS units can be adopted')
         if stage.get('statusFile'):
             isolated(stage['statusFile'])
+        if not isinstance(stage.get('failureFiles', []), list):
+            raise ValueError('failureFiles must be explicit JSON paths')
+        for file in stage.get('failureFiles', []):
+            isolated(file)
     if len(identifiers) != len(set(identifiers)):
         raise ValueError('duplicate stage ids')
     return plan
@@ -87,12 +92,130 @@ def validate_plan(plan):
 
 def unit_info(unit):
     result = subprocess.run(['systemctl', '--user', 'show', unit, '-p', 'LoadState', '-p', 'ActiveState',
-                             '-p', 'SubState', '-p', 'Result', '-p', 'ExecMainStatus', '-p', 'InvocationID'],
+                             '-p', 'SubState', '-p', 'Result', '-p', 'ExecMainStatus', '-p', 'InvocationID', '-p', 'ControlGroup', '-p', 'MainPID'],
                             text=True, capture_output=True, check=False)
     return dict(line.split('=', 1) for line in result.stdout.splitlines() if '=' in line)
 
 
+def structured_failure(stage):
+    """Read explicit producer verdicts, not stderr text or a liveness guess."""
+    if stage.get('statusFile'):
+        file = isolated(stage['statusFile'])
+        if file.is_file():
+            value = file.read_text().strip()
+            if re.fullmatch(r'exit [1-9][0-9]*', value):
+                return {'kind': 'phase-exit-status', 'file': str(file), 'value': value, 'sha256': digest(file)}
+    files = list(stage.get('failureFiles', []))
+    if stage.get('statusFile'):
+        base = isolated(stage['statusFile']).parent
+        files += [str(base / 'mixed-validation/summary.json'), str(base / 'soak/summary.json')]
+    for value in dict.fromkeys(files):
+        file = isolated(value)
+        if not file.is_file():
+            continue
+        try:
+            raw = file.read_bytes()
+            report = json.loads(raw)
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            # Producers can briefly truncate before rewriting. A partial read is
+            # not a failure verdict; retry the next poll.
+            continue
+        if isinstance(report, dict) and report.get('status') == 'failed':
+            return {'kind': 'child-failed-status', 'file': str(file), 'value': 'failed',
+                    'sha256': hashlib.sha256(raw).hexdigest(), 'bytes': len(raw)}
+    return None
+
+
+def bench_requirement_failure():
+    try:
+        result = subprocess.run(['systemd-inhibit', '--list', '--json=short'], capture_output=True, text=True, check=False, timeout=5)
+    except (OSError, subprocess.TimeoutExpired) as error:
+        return {'kind': 'bench-inhibitor-query-unavailable', 'error': str(error)}
+    try:
+        rows = json.loads(result.stdout)
+    except json.JSONDecodeError:
+        rows = []
+    if not isinstance(rows, list):
+        rows = []
+    if result.returncode == 0 and any(isinstance(row, dict) and row.get('who') == 'YAOS-bench' and row.get('uid') == os.getuid()
+            and row.get('mode') == 'block' and isinstance(row.get('pid'), int) and row['pid'] > 0
+            and {'sleep', 'idle', 'handle-lid-switch'}.issubset(set(row.get('what', '').split(':')))
+            for row in rows):
+        return None
+    return {'kind': 'bench-inhibitor-missing', 'requirement': 'YAOS-bench current-user sleep:idle:handle-lid-switch block inhibitor',
+            'commandExit': result.returncode}
+
+
+def process_identity(pid):
+    try:
+        fields = Path('/proc', str(pid), 'stat').read_text().rsplit(') ', 1)[1].split()
+        args = Path('/proc', str(pid), 'cmdline').read_bytes()
+        return {'pid': pid, 'startTicks': fields[19], 'state': fields[0], 'commandSha256': hashlib.sha256(args).hexdigest()}
+    except (FileNotFoundError, ProcessLookupError):
+        return None
+
+
+def unit_processes(info, cgroup_root=Path('/sys/fs/cgroup')):
+    group = info.get('ControlGroup')
+    if not group:
+        if info.get('ActiveState') in ['active', 'activating', 'reloading']:
+            raise ValueError('active failed unit has no inspectable control group')
+        return []
+    root = cgroup_root.resolve()
+    path = (root / group.lstrip('/')).resolve()
+    if not path.is_relative_to(root) or path == root:
+        raise ValueError('invalid unit control group')
+    if not path.exists():
+        return []
+    pids = set()
+    for file in [path / 'cgroup.procs', *path.glob('**/cgroup.procs')]:
+        try:
+            pids.update(int(line) for line in file.read_text().splitlines() if line)
+        except FileNotFoundError:
+            pass
+    return [value for pid in sorted(pids) if (value := process_identity(pid))]
+
+
+def quiesce_unit(unit, capture):
+    """Stop the failed wrapper, Node child, and apps without destroying evidence."""
+    if not re.fullmatch(r'yaos-[a-z0-9-]+\.service', unit):
+        raise ValueError('refusing to quiesce a non-YAOS unit')
+    before = unit_info(unit)
+    processes = unit_processes(before)
+    if any(value['pid'] == os.getpid() for value in processes):
+        raise ValueError('refusing to stop the release controller itself')
+    capture = Path(capture)
+    if capture.exists():
+        original = read_json(capture)
+        if processes and original.get('unitInfo', {}).get('InvocationID') != before.get('InvocationID'):
+            raise ValueError('failed unit invocation changed before preservation')
+        capture = capture.with_name(capture.stem + '-check-' + str(time.time_ns()) + '.json')
+    receipt = {'unit': unit, 'at': now(), 'unitInfo': before, 'before': processes, 'quiesced': False}
+    atomic_json(capture, receipt)
+    if processes:
+        subprocess.run(['systemctl', '--user', 'kill', '--kill-whom=all', '--signal=SIGSTOP', unit], check=True,
+                       stdout=subprocess.DEVNULL)
+        deadline = time.monotonic() + 2
+        while True:
+            after = unit_info(unit)
+            if after.get('InvocationID') != before.get('InvocationID'):
+                raise ValueError('unit invocation changed during quiescence')
+            stopped = unit_processes(after)
+            if all(value['state'] in ['T', 't', 'Z'] for value in stopped):
+                break
+            if time.monotonic() >= deadline:
+                raise ValueError('failed phase still has progressing processes after SIGSTOP')
+            time.sleep(0.02)
+    else:
+        stopped = []
+    receipt.update(quiesced=True, after=stopped, completedAt=now())
+    atomic_json(capture, receipt)
+    return str(capture)
+
+
 def outcome(info, stage):
+    if structured_failure(stage):
+        return 'failed'
     status = None
     if stage.get('statusFile') and Path(stage['statusFile']).is_file():
         status = Path(stage['statusFile']).read_text().strip()
@@ -160,6 +283,14 @@ def validate_decision(decision, failure, state_dir, require_idle=True):
             raise ValueError('integrity retry requires an actual passing native regression')
         if decision.get('restartPlan') is not True or decision.get('releaseClockReset') is not True:
             raise ValueError('integrity fixes invalidate the earlier product and release clock')
+    if failure.get('quiesceFile'):
+        receipt = read_json(Path(state_dir) / failure['quiesceFile'])
+        if receipt.get('quiesced') is not True:
+            raise ValueError('failed unit must be quiesced before recovery admission')
+        for old in receipt.get('after', []):
+            current = process_identity(old['pid'])
+            if current and current['startTicks'] == old['startTicks'] and current['state'] != 'Z':
+                raise ValueError('failed wrapper/Node unit must be safely retired before retry')
     if require_idle and bench_apps():
         raise ValueError('all native diagnostic/failure apps must be safely retired before retry')
     replacement = decision['replacement']
@@ -214,6 +345,11 @@ class Supervisor:
         self.state['current'] = current
         self.save('launching ' + stage['id'])
         self.event('phase.intent', current)
+        requirement = bench_requirement_failure()
+        if requirement:
+            current['failureTrigger'] = requirement
+            self.save('bench requirement failed before dispatch')
+            raise ValueError(requirement['kind'])
         if not stage.get('existingUnit'):
             if stage.get('statusFile') and Path(stage['statusFile']).exists():
                 raise ValueError('new phase output already exists; refusing overwrite')
@@ -248,7 +384,14 @@ Plan: {self.plan_path}
 Supervisor state: {self.state_path}
 Current failure: {json.dumps(failure)}
 Frozen process capture: {self.output / failure['freezeFile']}
+Quiesced failed wrapper/Node/app unit: {self.output / failure['quiesceFile']}
+All its processes are stopped before this worker starts. Preserve its full unit/process
+receipt and raw child-failure manifest with the private backup. After backup verification,
+retire the old failed unit's processes as well as its apps; never resume its parked wrapper.
+The bench requires a persistent current-user YAOS-bench sleep:idle:handle-lid-switch block
+inhibitor. Restore that authorized bench service if missing; do not bypass awake checks.
 Latest additional frozen diagnostic state: {failure.get("latestFreezeFile", "none")}
+Parent recovery notes, if present: {self.output / "parent-recovery-notes.json"}. Read these first, verify their stage identity/evidence, and reuse completed parent repairs rather than repeating them.
 Previous recovery attempts and results are under {self.output}. Read those if this is a continuation.
 
 Keep failed raw evidence failed. Investigate unknown native failures immediately; dependent
@@ -296,10 +439,16 @@ requires ownerAction and whyOnlyOwner. Otherwise keep investigating; do not retu
         if failure is None:
             failure = {'id': stamp([current['stage'], current['startedAt']])[:24],
                        'stage': current['stage'], 'unit': current['unit'], 'at': now(),
-                       'freezeFile': 'failure-' + stamp(current)[:16] + '-frozen.json', 'turns': 0}
+                       'freezeFile': 'failure-' + stamp(current)[:16] + '-frozen.json',
+                       'quiesceFile': 'failure-' + stamp(current)[:16] + '-unit-quiesced.json',
+                       'trigger': current.get('failureTrigger') or structured_failure(current['stage']), 'turns': 0}
             current['failure'] = failure
             self.save('preserving failure ' + current['stage']['id'])
             self.event('phase.failed', failure)
+        failure.setdefault('quiesceFile', 'failure-' + failure['id'] + '-unit-quiesced.json')
+        quiesce = quiesce_unit(current['unit'], self.output / failure['quiesceFile'])
+        failure['latestQuiesceFile'] = quiesce
+        self.event('failure.unit-quiesced', {'failureId': failure['id'], 'file': quiesce})
         self.freeze(failure)
         while True:
             worker = failure.get('worker')
@@ -394,6 +543,12 @@ requires ownerAction and whyOnlyOwner. Otherwise keep investigating; do not retu
                     continue
                 info = unit_info(current['unit'])
                 result = outcome(info, current['stage'])
+                trigger = structured_failure(current['stage'])
+                if result == 'running' and not trigger:
+                    trigger = bench_requirement_failure()
+                if trigger:
+                    current['failureTrigger'] = trigger
+                    result = 'failed'
                 if result == 'running':
                     self.state['unitInfo'] = info
                     self.save('running ' + current['stage']['id'])

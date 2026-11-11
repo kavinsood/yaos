@@ -5,6 +5,8 @@ its independent real-app suite; these checks verify dispatch and recovery.
 """
 import importlib.util
 import json
+import os
+import signal
 from pathlib import Path
 import subprocess
 import sys
@@ -16,6 +18,8 @@ SPEC = importlib.util.spec_from_file_location('release_supervisor', Path(__file_
 S = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(S)
 REAL_RUN = subprocess.run
+REAL_QUIESCE = S.quiesce_unit
+REAL_REQUIREMENTS = S.bench_requirement_failure
 
 
 class SupervisorTests(unittest.TestCase):
@@ -28,10 +32,20 @@ class SupervisorTests(unittest.TestCase):
         self.root_patch.start()
         self.apps_patch = patch.object(S, 'bench_apps', return_value=[])
         self.apps_patch.start()
+        self.requirements_patch = patch.object(S, 'bench_requirement_failure', return_value=None)
+        self.requirements_patch.start()
+        self.quiesce_patch = patch.object(S, 'quiesce_unit', side_effect=self.fake_quiesce)
+        self.quiesce = self.quiesce_patch.start()
         self.output = self.results / 'supervisor'
         self.plan = self.root / 'plan.json'
 
+    def fake_quiesce(self, unit, path):
+        S.atomic_json(path, {'unit': unit, 'quiesced': True, 'before': [], 'after': []})
+        return str(path)
+
     def tearDown(self):
+        self.quiesce_patch.stop()
+        self.requirements_patch.stop()
         self.apps_patch.stop()
         self.root_patch.stop()
         self.temporary.cleanup()
@@ -162,6 +176,129 @@ root=Path(sys.argv[3]);archive=root/'archives'/'fake-native-evidence.tar';archiv
                 S.Supervisor(self.plan, self.results / 'other-supervisor')
         finally:
             first.lock.close()
+
+    def test_active_unit_explicit_failed_child_manifest_is_failure(self):
+        stage = self.failed_stage()
+        status = Path(stage['statusFile'])
+        status.parent.mkdir()
+        status.write_text('running mixed validation')
+        manifest = status.parent / 'mixed-validation/summary.json'
+        S.atomic_json(manifest, {'status': 'failed', 'actualRandomMs': 0, 'cases': []})
+        info = {'LoadState': 'loaded', 'ActiveState': 'active', 'SubState': 'running', 'Result': 'success'}
+        self.assertEqual(S.outcome(info, stage), 'failed')
+        failure = S.structured_failure(stage)
+        self.assertEqual(failure['file'], str(manifest))
+        self.assertEqual(failure['sha256'], S.digest(manifest))
+        S.atomic_json(manifest, {'status': 'running', 'cases': []})
+        self.assertEqual(S.outcome(info, stage), 'running')
+        # Explicit custom producers use the same contract, not stderr matching.
+        custom = status.parent / 'custom.json'
+        S.atomic_json(custom, {'status': 'failed'})
+        stage['failureFiles'] = [str(custom)]
+        self.assertEqual(S.outcome(info, stage), 'failed')
+
+    def test_parked_failed_child_is_quiesced_before_recovery_worker(self):
+        stage, replacement = self.failed_stage(), self.replacement()
+        S.atomic_json(self.plan, {'schema': 1, 'ready': True, 'stages': [stage]})
+        supervisor = S.Supervisor(self.plan, self.output)
+        supervisor.state['current'] = {'stage': stage, 'unit': 'yaos-parked.service', 'startedAt': 'fixture'}
+        status = Path(stage['statusFile'])
+        status.parent.mkdir()
+        status.write_text('running mixed validation')
+        S.atomic_json(status.parent / 'mixed-validation/summary.json', {'status': 'failed'})
+        order = []
+        units = {'yaos-parked.service': {'LoadState': 'loaded', 'ActiveState': 'active', 'SubState': 'running', 'Result': 'success'}}
+
+        def quiesce(unit, path):
+            order.append('quiesce-' + unit)
+            return self.fake_quiesce(unit, path)
+
+        def dispatch(args, **kwargs):
+            if args[0] != 'systemd-run':
+                if len(args) > 1 and args[1].endswith('freeze-active-bench.mjs'):
+                    order.append('native-freeze')
+                    S.atomic_json(args[2], {'processes': []})
+                    return subprocess.CompletedProcess(args, 0)
+                return REAL_RUN(args, **kwargs)
+            unit = args[args.index('--unit') + 1] + '.service'
+            command = args[args.index('--') + 1:]
+            if '--worker' in command:
+                order.append('worker')
+                turn = Path(command[-1])
+                failure = S.read_json(turn / 'failure.json')
+                classification = turn / 'classification.json'
+                S.atomic_json(classification, {'category': 'harness', 'reason': 'Explicit child failed verdict', 'supportingEvidence': ['mixed-validation/summary.json']})
+                archive = self.root / 'archives' / 'parked.tar'
+                archive.parent.mkdir()
+                archive.write_bytes(b'full failed phase evidence')
+                backup = turn / 'backup-proof.json'
+                S.atomic_json(backup, {'githubDigestVerified': True, 'archive': archive.name, 'bytes': archive.stat().st_size, 'sha256': S.digest(archive)})
+                S.atomic_json(turn / 'decision.json', {'schema': 1, 'failureId': failure['id'], 'action': 'retry', 'classificationFile': str(classification), 'backupProof': str(backup), 'replacement': replacement})
+                result = 0
+            else:
+                result = REAL_RUN(command, capture_output=True).returncode
+            units[unit] = {'LoadState': 'loaded', 'ActiveState': 'active', 'SubState': 'exited', 'Result': 'success', 'ExecMainStatus': str(result)}
+            return subprocess.CompletedProcess(args, 0)
+
+        with patch.object(S, 'unit_info', side_effect=lambda unit: units.get(unit, {'LoadState': 'not-found'})), patch.object(S, 'quiesce_unit', side_effect=quiesce), patch.object(S.subprocess, 'run', side_effect=dispatch):
+            supervisor.run()
+        supervisor.lock.close()
+        self.assertEqual(order[:3], ['quiesce-yaos-parked.service', 'native-freeze', 'worker'])
+        self.assertEqual(supervisor.state['completed'][0]['id'], stage['id'])
+        failure_event = next(json.loads(line) for line in (self.output / 'journal.ndjson').read_text().splitlines() if json.loads(line)['type'] == 'phase.failed')
+        self.assertEqual(failure_event['data']['trigger']['kind'], 'child-failed-status')
+
+    def test_quiescence_stops_real_child_without_killing_it(self):
+        child = subprocess.Popen([sys.executable, '-c', 'import sys;sys.stdin.read()'], stdin=subprocess.PIPE)
+        info = {'LoadState': 'loaded', 'ActiveState': 'active', 'SubState': 'running', 'InvocationID': 'test-unit-lifetime', 'ControlGroup': '/fixture'}
+        capture = self.results / 'quiesced.json'
+
+        def stop(args, **kwargs):
+            self.assertIn('--kill-whom=all', args)
+            self.assertIn('--signal=SIGSTOP', args)
+            already_stopped = S.process_identity(child.pid)['state'] == 'T'
+            os.kill(child.pid, signal.SIGSTOP)
+            if not already_stopped:
+                os.waitpid(child.pid, os.WUNTRACED)
+            return subprocess.CompletedProcess(args, 0)
+
+        try:
+            with patch.object(S, 'unit_info', return_value=info), patch.object(S, 'unit_processes', side_effect=lambda _: [S.process_identity(child.pid)]), patch.object(S.subprocess, 'run', side_effect=stop):
+                REAL_QUIESCE('yaos-control-plane-test.service', capture)
+                self.assertEqual(S.process_identity(child.pid)['state'], 'T')
+                # A restart re-verifies the same lifetime without overwriting the
+                # original process-capture receipt or starting another worker.
+                first = capture.read_bytes()
+                second = REAL_QUIESCE('yaos-control-plane-test.service', capture)
+                self.assertNotEqual(second, str(capture))
+                self.assertEqual(capture.read_bytes(), first)
+            self.assertTrue(S.read_json(capture)['quiesced'])
+        finally:
+            os.kill(child.pid, signal.SIGKILL)
+            child.wait()
+            child.stdin.close()
+
+    def test_missing_inhibitor_blocks_dispatch_before_any_phase_command(self):
+        stage = self.replacement()
+        supervisor = S.Supervisor(self.plan, self.output)
+        with patch.object(S, 'bench_requirement_failure', return_value={'kind': 'bench-inhibitor-missing'}), patch.object(S.subprocess, 'run') as run:
+            with self.assertRaisesRegex(ValueError, 'bench-inhibitor-missing'):
+                supervisor.launch(stage)
+        supervisor.lock.close()
+        run.assert_not_called()
+        self.assertEqual(supervisor.state['current']['failureTrigger']['kind'], 'bench-inhibitor-missing')
+
+    def test_inhibitor_guard_checks_uid_scope_mode_and_query_failure(self):
+        row = {'who': 'YAOS-bench', 'uid': os.getuid(), 'pid': 1, 'mode': 'block', 'what': 'sleep:idle:handle-lid-switch'}
+        def result(rows):
+            return subprocess.CompletedProcess([], 0, stdout=json.dumps(rows))
+        with patch.object(S.subprocess, 'run', return_value=result([row])):
+            self.assertIsNone(REAL_REQUIREMENTS())
+        for changed in [{'uid': os.getuid() + 1}, {'what': 'sleep'}, {'mode': 'delay'}, {'pid': 0}]:
+            with patch.object(S.subprocess, 'run', return_value=result([{**row, **changed}])):
+                self.assertEqual(REAL_REQUIREMENTS()['kind'], 'bench-inhibitor-missing')
+        with patch.object(S.subprocess, 'run', side_effect=subprocess.TimeoutExpired('systemd-inhibit', 5)):
+            self.assertEqual(REAL_REQUIREMENTS()['kind'], 'bench-inhibitor-query-unavailable')
 
     def test_unknown_cannot_retry_and_existing_failed_output_is_never_reused(self):
         failure, decision = self.decision_fixture(category='unknown')
