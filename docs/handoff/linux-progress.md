@@ -1,18 +1,18 @@
 # Linux real-app testing progress
 
-**Current execution, 2026-11-12 02:06 IST:** the persistent supervisor
-`yaos-release-supervisor-20261111.service` has completed nine of 22 pipeline
-stages and is executing the native loading-gap proof. All 38 permanent native
-regressions and both retained open-peer cases are verified. Both fresh mixed
-sessions passed: 80 action groups, 154 actions, zero violations, with verified
-private full-profile/key backups. Their recording audit and composed native-gate
-archive passed; concurrent-save evidence, matching prefilters and awake-clock
-validation have also passed and been archived. The actual 24-hour release soak
-has **not started** and has zero credited time. Remaining qualification includes
-92 fresh switch cases, 96 editing cases and 60 file-operation sessions; 172
-completed switch cases are eligible for strict retention.
+**Latest recovery, 2026-11-12:** native-loading certification stopped because neither
+pinned-version capture exercised the required late pending sample. Recovery traced
+this to sampling coverage and durable CDP round-trip overhead, preserved the full
+failed evidence privately, and committed the opt-in sampling correction `064f4911`.
+The fresh native regression passed 60 clicks and 51 load gaps, including three
+actual late pending samples, with zero oracle violations and two exact stopped
+50-file vaults. All 38 existing permanent checkpoints and both open-peer cases
+remain verified. The external v13 recovery plan refreshes affected receipts and
+leaves full-phase launch to the existing supervisor. The 24-hour random release
+clock has **not started** and has zero credited time. Read the supervisor state
+and latest dated entry below for sequencing.
 
-The latest recovery corrected a parent-controller bug that mistook a failed,
+The preceding recovery corrected a parent-controller bug that mistook a failed,
 parked mixed-validation child for active work for roughly ten hours. Structured
 child failures are now checked before process liveness, the failed process tree
 is quiesced before investigation, and the persistent sleep inhibitor is required
@@ -5674,3 +5674,56 @@ then passed and were archived. The controller launched the native loading-gap
 proof at 20:35:47 UTC. Remaining phases are queued through strict qualification,
 24 actual randomized hours, verified backup, and owner-copy trial preparation.
 There is no pending owner request. The release gate remains incomplete.
+
+## 2026-11-12 — native-loading certificate coverage recovery
+
+The certificate rejected both completed native-loading cases because their
+150ms observations never saw a pending native load. Both cases had exact settled
+editors, 92 combined load gaps, no premature opens or oracle violations, and four
+stopped vaults matching all 50 expected files. Authenticated encrypted CDP
+responses match the raw traces; 21 pending observations occurred at 60ms and none
+at 150ms. Recording and response serialization enlarged the nominal 90ms interval
+between observations to as much as 1702ms. Serial pressure diagnostics remained
+clean but missed late coverage, including a capture with 26 native loads longer
+than 150ms. This is an evidenced harness coverage failure, not a classification
+inferred from a green retry. The failed certificate receipt remains failed.
+
+The complete failed phase, all four physical profiles/vaults/XDG/runtime/configs,
+operator and recovery keys, exact build, full unit/process receipt, frozen and
+quiesced captures, and raw failure manifest were privately backed up and GitHub
+size/digest verified before any diagnostic launch. Archive:
+`linux-loadgap-certificate-failure-20261112-v1.tar.gz`, 117,945,923 bytes, SHA-256
+`636dbd7f15bc16b120b38d3ab044d5784f11a8caeaa923528becdcc9d733776c`.
+All 6,576 stable archived files matched. The failed unit had already exited with
+no app or wrapper processes; none was resumed. The persistent current-user bench
+sleep/idle/lid inhibitor remains enabled and active.
+
+Commit `064f4911` adds opt-in `--sample-in-page`: both existing read-only 60ms
+and 150ms observations happen inside one renderer evaluation before their editor
+text is serialized through CDP. Default sampling, native input, the exact previous
+note/native-load predicate, per-action physical oracle, premature-binding checks,
+and eventual exact settled editor remain unchanged. No product or qualifier
+source changed. Full lint and all 101 oracle/recording tests passed under Node 24.
+The fresh serial 1.14.5 native regression completed 60 clicks, 51 load gaps, three
+late pending samples, no premature opens or violations, and two exact stopped
+50-file models. Its raw trace matches authenticated encrypted CDP responses.
+
+All 38 current-input native checkpoints and both stopped-model open-peer captures
+reverified after the harness change. The fresh external v13 plan gives affected
+archive, prefilter, projection, qualification/release-clock and finalizer readers
+new immutable commands and output receipts. Six unchanged prefilters remain
+eligible for hash-verified retention; lint and oracle/recording checks recompute.
+The original general loading evidence retains explicit captured-source provenance;
+the supervisor-owned replacement certificate runs fresh affected cases on both
+pinned apps with the corrected sampling mode. Four truly unaffected stage
+specifications stay unchanged. The worker did not launch that replacement phase.
+The finalizer now checks the exact queued release label, preserving every gate.
+
+The complete three-diagnostic physical state and recovery scripts also have a
+verified private archive: `linux-loadgap-recovery-ready-20261112-v13.tar.gz`,
+277,671,490 bytes, SHA-256
+`c03d97b6d31062046aa08531d4a2e64f1dcff8466595fd66ec84570e77d177b0`.
+Classification, native proof, backups, source-equivalence checks and plan receipts
+are under `results/release-supervisor-20261111-v17/recovery-5d5717bd03c19488de6d4b75-1`.
+Product build remains `fc1a3239…`; no random release hours are credited and the
+historical timeout remains unknown. The existing supervisor owns sequencing.
