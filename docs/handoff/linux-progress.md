@@ -5758,9 +5758,10 @@ phase was launched by the recovery worker.
 
 The external r14 campaign/plan gives the failed phase and affected campaign
 readers fresh commands and receipts, including archives, the remaining 92 switch
-cases, file-operation cases and their suite projection, qualification, random
-release clock, and finalizer. Retention precedes campaign-reading archives so
-the archives seal the final seven-family manifest. Eight truly unaffected stage
+cases, the dependent edit matrix, file-operation cases and their suite projection,
+qualification, random release clock, and finalizer. Retention precedes
+campaign-reading archives so the archives seal the final seven-family manifest.
+Seven truly unaffected stage
 specifications remain unchanged, including the awake projection, which reads
 unchanged native mixed-validation inputs. Product and qualifier sources remain
 unchanged; no release hours are credited and the historical timeout remains
