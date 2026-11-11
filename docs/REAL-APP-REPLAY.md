@@ -280,3 +280,14 @@ and its successful response in the durable journal, in addition to all existing
 restart, startup typing, negative-control and independent oracle checks. Missing
 or incomplete journals fail closed. The ordinary live trace remains evidence
 of what CDP actually delivered. No product code or quit behavior is changed.
+
+The worker-quit uncommitted fixture also supplies an explicit native prefix in
+its compound fault action, after observer and worker-discovery work. Atomic
+suffix insertion alone did not preserve the prefix's uncommitted window:
+authenticated failed snapshots had pending suffixes but three prefixes were
+already durable with zero recovery bytes. The existing read-only prefix check
+requires acknowledged editor bytes and actual uncommitted recovery bytes before
+continuing native input. All original keyboard prefixes, 20 ms gaps, awaitBound,
+after-fault edits, six worker faults/native quits and minimum-four risky-window
+checks remain. `worker-quit-uncommitted-atomic-suffix.json` retains the previous
+atomic-suffix-only input; the original keyboard fixture remains available too.

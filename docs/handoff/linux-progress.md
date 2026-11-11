@@ -5519,3 +5519,57 @@ No release-clock credit or historical unknown-timeout reclassification is claime
 
 Full lint passed under Node 24 with one test/simulation worker. The correction
 changes only the replay input selectors and accompanying documentation.
+
+## 2026-11-11 — worker-quit uncommitted prefix coverage recovery
+
+Native-gate v6 retained seventeen verified cases, then failed the 1.14.5
+worker-quit uncommitted minimum-four coverage check with three risky snapshots.
+All six suffixes used atomic native input and remained pending, but three
+prefixes were already durable with zero recovery bytes. Authenticated input
+recordings and fault snapshots demonstrate the missed prefix window; a passing
+retry is not the classification evidence. All six faults/native quits completed
+with zero oracle violations. Both cold failed vaults match all 50 model files.
+
+The complete failed phase, physical profiles/vaults/XDG/runtime/device configs,
+operator/recovery keys, exact build and frozen captures were privately backed
+up and size/digest verified before retirement without resumption. Final capture:
+`linux-native-worker-quit-uncommitted-coverage-failure-20261111-v3.tar.gz`,
+60,881,325 bytes, SHA-256
+`f12bfe2107607dc1704082e613f52113f240329b01e01e89a6a82af23fff94cc`.
+Archive verification matched 20,795 files; continuing proxy journals retain the
+exact archived prefixes. An attempted diagnostic launch during content
+verification was refused by the idle guard, launched no apps, and generated
+another frozen capture. That failed status/capture is included in v3. All six
+retained failure-backup generations were locally rehashed and GitHub reverified.
+
+The fixture now adds an explicit native prefix inside each compound fault,
+after observer and worker-discovery work. The existing read-only check requires
+acknowledged editor bytes and actual uncommitted recovery bytes before the
+native suffix. Every original action, keyboard prefix, 20 ms gap, awaitBound,
+after-fault edit, six faults/native quits and minimum-four coverage check remains.
+The atomic-suffix-only and original keyboard fixtures remain available.
+No product, validator, qualification or release-hour check changed.
+
+Fresh current-build proofs passed on both 1.14.5 and 1.15.0, with six and five
+risky snapshots respectively, twelve actual faults/native quits, twelve explicit
+native prefixes, twenty-four continued-focus checks, zero violations, finished
+green recording audits and four complete stopped 50-file models. The fresh
+local-undo negative reproduced its false conflict after the first actual
+uncommitted fault/native quit with green recording quality. Its full frozen
+backup was privately size/digest verified before retirement:
+`linux-native-worker-quit-uncommitted-atomic-negative-20261111-v3.tar.gz`,
+16,867,123 bytes, SHA-256
+`ad0d9b2a7752f9eb55ba7b9d07698221928ccaeff51441ce573d8055cd557811`.
+
+Recovery evidence is under
+`results/release-supervisor-20261111-v17/recovery-e956bee70375836273ee661b-1`.
+Native-gate v7 and fresh affected archive, audit, clock projection,
+qualification/release and finalizer specifications are prepared in the external
+plan. Five unaffected standalone stages retain their specifications. Normal
+checkpoint validation decides retention from v6; its failed case retains no
+credit. The existing supervisor owns full-phase launch. Product sources and the
+exact sibling-pin build remain unchanged; no release hours are added and the
+historical unknown timeout is not reclassified.
+
+Full lint passed serially under Node 24 with one test/simulation worker. Only
+replay input and documentation changed; the native proofs above validate it.

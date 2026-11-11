@@ -34,7 +34,12 @@
             "path": "buffer/relay/training version.md",
             "text": " Z0"
           },
-          "recover": false
+          "recover": false,
+          "prefix": {
+            "path": "buffer/relay/training version.md",
+            "text": " uq0prefix",
+            "input": "insertText"
+          }
         }
       ],
       [
@@ -69,7 +74,12 @@
             "path": "buffer/relay/training version.md",
             "text": " Z1"
           },
-          "recover": false
+          "recover": false,
+          "prefix": {
+            "path": "buffer/relay/training version.md",
+            "text": " uq1prefix",
+            "input": "insertText"
+          }
         }
       ],
       [
@@ -104,7 +114,12 @@
             "path": "buffer/relay/training version.md",
             "text": " Z2"
           },
-          "recover": false
+          "recover": false,
+          "prefix": {
+            "path": "buffer/relay/training version.md",
+            "text": " uq2prefix",
+            "input": "insertText"
+          }
         }
       ],
       [
@@ -139,7 +154,12 @@
             "path": "buffer/relay/training version.md",
             "text": " Z3"
           },
-          "recover": false
+          "recover": false,
+          "prefix": {
+            "path": "buffer/relay/training version.md",
+            "text": " uq3prefix",
+            "input": "insertText"
+          }
         }
       ],
       [
@@ -174,7 +194,12 @@
             "path": "buffer/relay/training version.md",
             "text": " Z4"
           },
-          "recover": false
+          "recover": false,
+          "prefix": {
+            "path": "buffer/relay/training version.md",
+            "text": " uq4prefix",
+            "input": "insertText"
+          }
         }
       ],
       [
@@ -209,7 +234,12 @@
             "path": "buffer/relay/training version.md",
             "text": " Z5"
           },
-          "recover": false
+          "recover": false,
+          "prefix": {
+            "path": "buffer/relay/training version.md",
+            "text": " uq5prefix",
+            "input": "insertText"
+          }
         }
       ],
       [
