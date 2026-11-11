@@ -11,13 +11,14 @@ Private full-profile/key archives have verified GitHub sizes and SHA-256 digests
 No production/plugin code changed.
 
 The original campaign16 qualification timeout remains classified unknown.
-The instrumented fresh-pair and warmed-pair reproductions are now running
-serially under `yaos-switch-timeout-investigation-v1.service`. Status:
-`~/yaos-bench/results/switch-timeout-investigation-20261111-v1/status`.
-CDP, native main-process network and live tracer binding events are captured;
-resolved switch inputs/context persist before dispatch. A failure stops clicks,
-records Node-fs evidence and freezes the pair. The minute status timer is enabled
-and its automatic ticks have been verified. Dependent release qualification and
+Both instrumented reproductions finished successfully at 04:34 IST on Nov 11:
+one fresh case and 22 warmed-pair cases, 1,380 clicks and 695 real load gaps,
+zero oracle problems. The originally failing seed11/gap150 passed after its
+20-case warm-up. All recovered click plans, encrypted CDP payloads, live trace
+binding events and stopped models checked clean. The diagnostic service exited
+successfully and is now inactive; it did not advance into qualification. The
+minute status monitor remains active. A passing retry does not establish the
+cause of the original unrecorded stall. Dependent release qualification and
 the 24-hour release clock have not restarted. No owner action is pending.
 
 Campaign 16's earlier qualification stopped on Nov 9 at a missing-result CDP
@@ -5266,3 +5267,28 @@ SHA-256 `56ed34b783e10ee41baff747d618532ae4fa3e750d36134f77a6146a78b56204`.
 The private GitHub asset sizes/digests match for both assets. The restore
 manifest identifies the active diagnostic and the unknown original failure;
 it does not authorize skipping it or starting release credit.
+
+
+## 2026-11-11 — timeout diagnostic completed; cause not reproduced
+
+Checked at 10:55 IST. The detached diagnostic completed at 04:34 IST (23:04:05
+UTC Nov 10), exit success. It is inactive, not stuck. No native experiment has
+run since the planned diagnostic ended; only the read-only status timer remains.
+
+The fresh case and 22 warmed cases total 1,380 clicks, 1,204 loads and 695 load
+gaps, with zero oracle problems. Seed11/gap150 passed after twenty preceding
+cases, recreating the original sequence. Warm evidence has 42,392 host-persisted
+tracer binding events and authenticated encrypted CDP journals. Every case's
+60 planned clicks recovered without uncertainty. Both stopped warm vaults match
+all 50 expected files; the fresh pair also matched its complete models. The
+original failure remains unknown: neither a passing retry nor those cold file
+matches establishes what blocked its renderer evaluation.
+
+Full warm evidence, two stopped profiles and its recovery key were privately
+archived on this check-up:
+`linux-recorded-warm-switch-proof-20261111-v1.tar.gz`, 159,009,690 bytes,
+SHA-256 `afdd06011c17c37a12933c5a5e1fe4e8fadfc6935075cc3f3c99f05f9952b7f1`.
+The private GitHub asset size and SHA-256 digest match. The source status/result
+files remain unchanged. This is diagnostic evidence;
+release qualification remains blocked on classification of the historical stall,
+and the 24-hour release run has not started.
