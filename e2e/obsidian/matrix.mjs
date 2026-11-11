@@ -80,6 +80,7 @@ matrix: for (const seed of SEEDS) {
 		const args = EXP === "switch"
 			? ["exp-switch.mjs", "--device", A, "--orig", origDir, "--hub", manifest.hub, "--seed", String(seed), "--gap", String(gap), "--clicks", arg("--clicks", "60"), "--out", dir]
 			: ["exp-dirty-switch.mjs", "--device", A, "--orig", origDir, "--seed", String(seed), "--rounds", arg("--rounds", "30"), "--out", dir];
+		if (EXP === "switch" && process.argv.includes("--sample-in-page")) args.push("--sample-in-page");
 		if (PEER) args.push("--peer", B);
 		if (EXP === "switch" && START) args.push("--start", START);
 		const started = Date.now();

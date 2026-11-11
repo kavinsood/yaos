@@ -5,7 +5,7 @@ import {snapshotHarness} from "./source-snapshot.mjs";
 //
 //   node e2e/obsidian/exp-switch.mjs --orig <dir of the known-good files> (--device <bench device> | --vault <dir>
 //        [--title garden]) [--clicks 60] [--gap 400] [--seed 1] [--hub <path>] [--peer <device>] [--out <dir>]
-//        [--start <path>] [--replay <actions.json>] [--vanilla-control]
+//        [--start <path>] [--replay <actions.json>] [--vanilla-control] [--sample-in-page]
 //   --vanilla-control requires zero community plugins; it is baseline evidence, never a YAOS release proof.
 //   --hub: every other click goes to that file (a big note); --start <path>: with no note open, the note opened into
 //   the empty tab before the clicks (default the hub; its first load then happens in a new view); --peer: a paired
@@ -39,13 +39,14 @@ if (OUT) {
  snapshotHarness(OUT);
 }
 const REPLAY = arg("--replay", null) ? JSON.parse(readFileSync(arg("--replay"), "utf8")) : null;
+const SAMPLE_IN_PAGE = process.argv.includes("--sample-in-page");
 const SEED = Number(arg("--seed", 1));
 let seed = SEED;
 const rnd = () => ((seed = (seed * 1103515245 + 12345) % 2 ** 31) / 2 ** 31);
 
 const orig = readNotes(ORIG);
 const actions = [], problems = [], nativePendingSamples = [];
-const recording=createSwitchRecording({out:OUT,metadata:{seed:SEED,clicks:CLICKS,gap:GAP,hub:HUB,orig:ORIG,device:T.device??null,peer:PEER,replay:arg("--replay",null),recordings:process.env.YAOS_RECORD_DIR??null}});
+const recording=createSwitchRecording({out:OUT,metadata:{seed:SEED,clicks:CLICKS,gap:GAP,hub:HUB,sampleInPage:SAMPLE_IN_PAGE,orig:ORIG,device:T.device??null,peer:PEER,replay:arg("--replay",null),recordings:process.env.YAOS_RECORD_DIR??null}});
 let o,hook=null,since=null,events=null,result=null;
 const scope=(substep,details,fn)=>recording.around(substep,details,fn);
 const freeze=()=>{
@@ -53,7 +54,7 @@ const freeze=()=>{
 };
 const preserve=error=>preserveSwitchFailure({out:OUT,actions,expected:orig,
  vaults:{a:VAULT,...(PEER?{b:device(PEER).vault}:{})},context:recording.context(),error,events,
- result:result??{vanillaControl:VANILLA,seed:SEED,clicks:CLICKS,gap:GAP,hub:HUB,replay:!!REPLAY,hook,nativePendingSamples,partial:true,harnessError:error?{message:String(error?.message??error)}:null,problems},
+ result:result??{vanillaControl:VANILLA,seed:SEED,clicks:CLICKS,gap:GAP,hub:HUB,sampleInPage:SAMPLE_IN_PAGE,replay:!!REPLAY,hook,nativePendingSamples,partial:true,harnessError:error?{message:String(error?.message??error)}:null,problems},
 });
 async function main(){
 o = await scope('connect',{},()=>obsidian(T.title));
@@ -108,11 +109,23 @@ if (VANILLA) assert.deepEqual(await scope('vanilla-plugins',{},()=>o.ev("Object.
 since = await scope('trace-start',{},()=>o.ev("Math.round(performance.now() - window.__yt.t0)"));
 /** The note a click in the explorer opens into: the most recent root leaf (the explorer itself takes focus). */
 // Each sample is also recorded in the trace, in the same task (where it fell relative to Obsidian's file loads).
-const viewState = (i, at) => scope('view-state',{i,at},()=>o.ev(`(() => {
+const viewStateExpression = (i, at) => `(() => {
 	const v = app.workspace.getMostRecentLeaf()?.view;
 	const leaf=v?.leaf?.id, nativePending=(${nativePendingLoad.toString()})(window.__yt.events,leaf);
 	window.__yt.rec("sample", { i: ${i}, at: ${at}, leaf, path:v?.file?.path, nativePending });
 	return { path: v?.file?.path ?? null, viewType: v?.getViewType?.(), editor: v?.editor ? v.editor.getValue() : null, nativePending, status: document.querySelector(".status-bar")?.innerText ?? "" };
+})()`;
+const viewState = (i, at) => scope('view-state',{i,at},()=>o.ev(viewStateExpression(i,at)));
+// Keep both observations in the renderer for the dedicated loading-window proof.
+// Sending the first 2M-character response through durable CDP recording can let
+// the load finish before the second command reaches the renderer.
+const viewStatesInPage = i => scope('view-states',{i,ats:[60,GAP]},()=>o.ev(`(async () => {
+ const samples=[];
+ for(const at of [60,${GAP}]) {
+  await new Promise(resolve=>setTimeout(resolve,at===60?60:${GAP}-60));
+  samples.push({at,...${viewStateExpression(i,'at')}});
+ }
+ return samples;
 })()`));
 
 // Without the YAOS hook the attach check sees no attaches and passes vacuously.
@@ -130,8 +143,8 @@ for (let i = 0; i < N; i++) {
 	recording.plan(i,{ path: row.path, folder: row.folder, gap: GAP });
 	actions.push({ path: row.path, folder: row.folder, gap: GAP });
 	await clickRow(row.path,i).catch((e) => problems.push({ i, kind: "click-failed", row, e: String(e) }));
-	const samples = [];
-	for (const at of [60, GAP]) {
+	const samples = SAMPLE_IN_PAGE ? await viewStatesInPage(i) : [];
+	if (!SAMPLE_IN_PAGE) for (const at of [60, GAP]) {
 		await sleep(at === 60 ? 60 : GAP - 60);
 		samples.push({ at, ...(await viewState(i, at)) });
 	}
@@ -173,7 +186,7 @@ if(problems.length){preserve();freeze();recording.finish('failed');return 1;}
 events = JSON.parse(await scope('trace-read',{},()=>o.ev(`JSON.stringify(window.__yt.events.filter((e) => e.t >= ${since}))`)));
 const trace = checkTrace(events, (p) => orig.get(p));
 problems.push(...trace.bad);
-result = { vanillaControl: VANILLA, seed: SEED, clicks: N, gap: GAP, hub: HUB, replay: !!REPLAY, hook, nativePendingSamples, settledEditor, trace: { loads: trace.loads, loadsWithAnEventInTheGap: trace.gaps, openDocsInTheGap: trace.gapOpens, attaches: trace.attaches, nativePendingSamples:nativePendingSamples.length }, problems };
+result = { vanillaControl: VANILLA, seed: SEED, clicks: N, gap: GAP, hub: HUB, sampleInPage: SAMPLE_IN_PAGE, replay: !!REPLAY, hook, nativePendingSamples, settledEditor, trace: { loads: trace.loads, loadsWithAnEventInTheGap: trace.gaps, openDocsInTheGap: trace.gapOpens, attaches: trace.attaches, nativePendingSamples:nativePendingSamples.length }, problems };
 console.log(JSON.stringify(result, null, 1));
 if(problems.length){preserve();freeze();}
 else await saveRun(OUT, { o, result, actions, events, expected: orig, orig, vault: VAULT, keepTrace: trace.gaps > 0 });
