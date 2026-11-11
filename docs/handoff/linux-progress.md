@@ -5329,3 +5329,44 @@ prepared in the external plan. The existing supervisor owns launch/sequencing;
 the worker runs no replacement full phase. Old failed evidence stays failed,
 normal checkpoint validation decides retention, and unchanged product phases
 retain their existing provenance. This adds no release-clock credit.
+
+## 2026-11-11 — release drawing proxy session recovery
+
+Native-gate v2 failed before provisioning its first drawing vault. The frozen
+app's setup dialog reported an empty transport response. Proxy 9470's control
+and matching acknowledgement still belonged to the preceding quit diagnostic,
+in explicit `idle` mode. The launcher checked a listening socket and cleared
+cut flags, but did not acquire a fresh proxy session. The proxy intentionally
+refuses all transport in idle mode. This is a demonstrated harness lifecycle
+fault; a green retry alone is not the classification evidence.
+
+Before resuming the app for read-only dialog inspection, the complete failed
+phase, frozen captures, physical profile/vault/XDG/runtime state, operator keys
+and exact build were privately archived and GitHub size/digest verified:
+`linux-native-drawing-setup-failure-20261111-v1.tar.gz`, 8,134,165 bytes,
+SHA-256 `a489396c3041ba0ea393800ce305bf3065a020e22d45687ce53d6c5492e2aa7b`.
+No recovery key had been generated. The app was then retired; its stopped
+vault matches all 51 original fixture files. The failed raw status stays red.
+
+Concurrent drawing setup now explicitly prepares and awaits fresh per-device
+proxy controls before starting either app. Successful cases finalize those
+journals only after native shutdown. A real TCP regression proves that a
+listening idle proxy returns no transport response and that a fresh acknowledged
+session restores forwarding. All 61 recording tests and full lint passed.
+
+Fresh drawing and Markdown-conversion native proofs passed on both 1.14.5 and
+1.15.0: four strict validations, four real offline concurrent-edit windows,
+all three declared texts retained with conflict copies, zero oracle violations,
+and eight complete stopped physical vaults matching their independent models.
+Evidence is under `results/native-drawing-session-recovery-20261111-v1`;
+full physical proof is packaged as
+`linux-native-drawing-session-recovery-20261111-v1.tar.gz`. The recovery record
+is `results/release-supervisor-20261111-v17/recovery-10cf23a4734c5b2ded40894c-1`.
+
+Native-gate v3 and fresh immutable audit/archive, clock-projection,
+qualification/release and finalizer specifications are prepared in the external
+plan. Campaign readers receive new command specifications; unchanged standalone
+checks keep theirs. The supervisor owns replacement launch and sequencing.
+Normal checkpoint validation retains only matching valid passes from v1; v2
+has none. Product sources and exact build remain unchanged. Neither the
+historical unknown timeout nor this failed attempt gains release-clock credit.

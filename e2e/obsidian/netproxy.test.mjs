@@ -48,6 +48,27 @@ test('cuts reset active sockets, restoration and idle controls are durably ackno
  }finally{await proxy?.close();await echo.close();rmSync(dir,{recursive:true,force:true});}
 });
 
+test('a listening idle proxy refuses transport until a fresh acknowledged session owns it',async()=>{
+ const dir=mkdtempSync(join(tmpdir(),'yaos-proxy-idle-')),echo=await echoServer();let proxy;
+ try{
+  const block=join(dir,'block'),control=block+'.control.json',oldJournal=join(dir,'old.ndjson');
+  writeFileSync(control,JSON.stringify(config('finished',oldJournal,{mode:'idle'})));
+  proxy=createBenchProxy({port:0,blockFile:block});await proxy.listen();
+  const client=createConnection(proxy.server.address().port,'127.0.0.1');let received=0;
+  client.on('data',data=>{received+=data.length;});client.on('error',()=>{});
+  await once(client,'connect');const closed=new Promise(resolve=>client.once('close',resolve));
+  client.write(`CONNECT 127.0.0.1:${echo.port} HTTP/1.1\r\nHost: 127.0.0.1:${echo.port}\r\n\r\n`);
+  await closed;assert.equal(received,0);
+  const fresh=config('drawing-fresh',join(dir,'fresh.ndjson'));
+  writeFileSync(control,JSON.stringify(fresh));proxy.refresh();
+  const ack=JSON.parse(readFileSync(block+'.ack.json'));
+  assert.equal(ack.sessionId,fresh.sessionId);assert.equal(ack.configHash,networkControlHash(fresh));assert.equal(ack.error,null);
+  await roundtrip(await tunnel(proxy.server.address().port,echo.port),Buffer.from('fresh drawing transport'));
+  await proxy.close();proxy=null;
+  assert.ok(readJournal(fresh.journalFile).records.some(r=>r.type==='network.forward.accepted'));
+ }finally{await proxy?.close();await echo.close();rmSync(dir,{recursive:true,force:true});}
+});
+
 test('nonzero injected latency records and replays through real TCP with a virtual clock',async()=>{
  const dir=mkdtempSync(join(tmpdir(),'yaos-proxy-latency-')),echo=await echoServer();let proxy;
  try{

@@ -12,6 +12,7 @@ import {readNotes} from './restore.mjs';
 import {Dev,waitFor} from './fileops.mjs';
 import {saveIndexedDB} from './indexeddb.mjs';
 import {freezeDevices} from './freeze.mjs';
+import {prepareNetworkRecording,finalizeNetworkRecording} from './recording-session.mjs';
 const arg=(k,d)=>{const i=process.argv.indexOf(k);return i<0?d:process.argv[i+1]};
 const label=arg('--label'),out=arg('--out'),build=arg('--build'),relay=arg('--relay'),version=arg('--asar','1.14.5');
 const concurrent=process.argv.includes('--concurrent');
@@ -25,7 +26,7 @@ const scene={type:'excalidraw',version:2,source:'https://excalidraw.com',element
 const initial='---\nexcalidraw-plugin: parsed\n---\n\n# Excalidraw Data\n\n## Text Elements\n\n%%\n## Drawing\n```json\n'+JSON.stringify(scene,null,2)+'\n```\n%%\n';
 const beforeConversion='YAOS Markdown before drawing conversion 8621\n';
 const result={version,drawingPath:path,status:'running',drawingEdits:0,peerSceneChecks:0,conversions:0,violations:[],harnessError:null};
-const devs={};let expected;
+const devs={};let expected,network;
 const parse=(text,final=false)=>{
  if(convert){assert.ok(text.includes(beforeConversion.trim()),'all pre-conversion Markdown survives');if(text===beforeConversion&&!final)return null;}
  return checkDrawingText(text,{initial,token,final});
@@ -60,7 +61,11 @@ try{
  writeFileSync(join(orig,path),convert?beforeConversion:initial);
  writeFileSync(join(orig,'.obsidian/plugins/obsidian-excalidraw-plugin/data.json'),JSON.stringify({compress:true,onceOffCompressFlagReset:true,autosaveIntervalDesktop:2000}));
  expected=readNotes(orig);
- if(concurrent){await ensureDrawingProxy(9470);await ensureDrawingProxy(9480)}
+ if(concurrent){
+  await ensureDrawingProxy(9470);await ensureDrawingProxy(9480);
+  network=prepareNetworkRecording({out,label,port:9461});
+  await network.ready();
+ }
  await up(label+'-a',{port:9461,from:orig,build,asar:version,proxy:concurrent?9470:null});await createVault(label+'-a',{relay,vaultName:label+'-'+Date.now().toString(36)});
  mkdirSync(empty,{recursive:true});cpSync(join(orig,'.obsidian'),join(empty,'.obsidian'),{recursive:true});
  await up(label+'-b',{port:9462,from:empty,build,asar:version,proxy:concurrent?9480:null});await pair(label+'-a',label+'-b');
@@ -114,7 +119,8 @@ try{
 finally{
  for(const[k,d]of Object.entries(devs)){await d.shot(join(out,'screenshot-'+k+'.png'));writeFileSync(join(out,'drawing-'+k+'.md'),d.disk().get(path)??'');writeFileSync(join(out,'disk-'+k+'.json'),JSON.stringify([...d.disk()]));writeFileSync(join(out,'trace-'+k+'.json'),JSON.stringify(await d.traceEvents()));if(result.status==='failed')await saveIndexedDB(d.o.c,join(out,'indexeddb-'+k+'.json'));d.o.close()}
  writeFileSync(join(out,'result.json'),JSON.stringify(result,null,2));
- if(result.status==='passed'){await down(label+'-a');await down(label+'-b')}
+ if(network){network.snapshot();await network.close()}
+ if(result.status==='passed'){await down(label+'-a');await down(label+'-b');if(network)await finalizeNetworkRecording(out)}
  else if(process.platform==='linux'&&Object.keys(devs).length){try{freezeDevices(Object.values(devs).map(d=>d.name),join(out,'frozen-processes.json'))}catch(error){writeFileSync(join(out,'freeze-error.json'),JSON.stringify({error:String(error)}))}}
 }
 console.log(JSON.stringify(result,null,2));
