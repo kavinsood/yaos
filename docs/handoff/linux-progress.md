@@ -5727,3 +5727,44 @@ Classification, native proof, backups, source-equivalence checks and plan receip
 are under `results/release-supervisor-20261111-v17/recovery-5d5717bd03c19488de6d4b75-1`.
 Product build remains `fc1a3239…`; no random release hours are credited and the
 historical timeout remains unknown. The existing supervisor owns sequencing.
+
+## 2026-11-12 — completed-switch retention packaging recovery
+
+The r13 retention phase stopped after four successful family archives at its
+`len(keys)==1` assertion. Its `dirty-*` recovery-key glob also selected the
+separate `dirty-h2m` vault key. Original provisioning receipts identify exactly
+one key for each family. No native child or app was launched by this failed
+phase; its raw failed log/status remain unchanged.
+
+The complete source captures, all fourteen retained devices' physical profiles,
+vaults, XDG/runtime state, device receipts, operator/recovery keys, exact build,
+and full failed-unit/process and child-failure receipts were preserved privately.
+GitHub size/digest verification and local content verification passed for
+`linux-switch-retention-failure-20261112-v1.tar.gz`: 96,868,542 bytes, SHA-256
+`5db4ba9215f14f39723f074a466e264c78fe0965e6cdc77ac4feca276fea2876`.
+32,786 files were checked; the live supervisor state is retained as its incident
+snapshot. The failed unit had already exited, with zero remaining processes or
+apps; none was resumed. The persistent current-user sleep/idle/lid inhibitor
+remains enabled and active.
+
+The fresh r14 packager reads the exact recovery-key basename from each original
+provisioning receipt and checks its full family, vault-seed and nonce identity.
+Read-only revalidation passed all seven completed families: 172 required
+seed/gap cases, actual load gaps, no premature opens or corruption, matching
+relevant harness predicates/modules, the exact product, and fourteen matching
+stopped vault models. The four already sealed family archives also match their
+local contents byte for byte. No new native experiment or full replacement
+phase was launched by the recovery worker.
+
+The external r14 campaign/plan gives the failed phase and affected campaign
+readers fresh commands and receipts, including archives, the remaining 92 switch
+cases, file-operation cases and their suite projection, qualification, random
+release clock, and finalizer. Retention precedes campaign-reading archives so
+the archives seal the final seven-family manifest. Eight truly unaffected stage
+specifications remain unchanged, including the awake projection, which reads
+unchanged native mixed-validation inputs. Product and qualifier sources remain
+unchanged; no release hours are credited and the historical timeout remains
+unknown. Controller admission and syntax/graph checks passed. The existing
+supervisor owns replacement launch and sequencing. Evidence and the atomic retry
+decision are under
+`results/release-supervisor-20261111-v17/recovery-0033b5d874d8770eb1cdc97d-1`.
