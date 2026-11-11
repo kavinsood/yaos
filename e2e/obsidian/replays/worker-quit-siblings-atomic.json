@@ -54,7 +54,12 @@
             "path": "buffer/relay/training version.md",
             "text": " Z0"
           },
-          "recover": false
+          "recover": false,
+          "prefix": {
+            "path": "buffer/relay/training version.md",
+            "text": " sq0prefix",
+            "input": "insertText"
+          }
         }
       ],
       [
@@ -89,7 +94,12 @@
             "path": "buffer/relay/training version.md",
             "text": " Z1"
           },
-          "recover": false
+          "recover": false,
+          "prefix": {
+            "path": "buffer/relay/training version.md",
+            "text": " sq1prefix",
+            "input": "insertText"
+          }
         }
       ],
       [
@@ -124,7 +134,12 @@
             "path": "buffer/relay/training version.md",
             "text": " Z2"
           },
-          "recover": false
+          "recover": false,
+          "prefix": {
+            "path": "buffer/relay/training version.md",
+            "text": " sq2prefix",
+            "input": "insertText"
+          }
         }
       ],
       [
@@ -159,7 +174,12 @@
             "path": "buffer/relay/training version.md",
             "text": " Z3"
           },
-          "recover": false
+          "recover": false,
+          "prefix": {
+            "path": "buffer/relay/training version.md",
+            "text": " sq3prefix",
+            "input": "insertText"
+          }
         }
       ],
       [
@@ -194,7 +214,12 @@
             "path": "buffer/relay/training version.md",
             "text": " Z4"
           },
-          "recover": false
+          "recover": false,
+          "prefix": {
+            "path": "buffer/relay/training version.md",
+            "text": " sq4prefix",
+            "input": "insertText"
+          }
         }
       ],
       [
@@ -229,7 +254,12 @@
             "path": "buffer/relay/training version.md",
             "text": " Z5"
           },
-          "recover": false
+          "recover": false,
+          "prefix": {
+            "path": "buffer/relay/training version.md",
+            "text": " sq5prefix",
+            "input": "insertText"
+          }
         }
       ],
       [

@@ -5573,3 +5573,55 @@ historical unknown timeout is not reclassified.
 
 Full lint passed serially under Node 24 with one test/simulation worker. Only
 replay input and documentation changed; the native proofs above validate it.
+
+## 2026-11-11 — sibling-pane worker-quit prefix coverage recovery
+
+Native-gate v7 retained seventeen verified cases and freshly passed the repaired
+worker-quit uncommitted case, then failed sibling-pane worker-quit coverage.
+All six real faults/native quits completed with zero oracle violations, but
+only three snapshots met the unchanged minimum-four uncommitted-window check.
+Authenticated recordings show 80–205 ms between the separate keyboard prefix
+and fault snapshot. All six atomic suffixes stayed pending; the three missed
+windows already had durable equal to replica and zero recovery bytes. Both
+stopped failed vaults match every one of their 50 independent model files.
+
+The full failed phase, frozen capture, all 39 current and retained physical
+devices/profiles/vaults/XDG/runtime/configs, operator/recovery keys, encrypted
+recordings/key and exact build were privately archived and GitHub digest
+verified as `linux-native-sibling-prefix-coverage-failure-20261111-v1.tar.gz`,
+191,637,067 bytes, SHA-256
+`1957262f31d38a004cbe17be359a61e0aac6fd6b40ccc3913e5d65bea893b248`.
+All 30,931 archived files matched local evidence (ongoing proxy journals retain
+exact archived prefixes). The supervisor captured no live apps; none needed
+resuming or retirement. All seven failure-backup generations were rehashed
+locally and reverified against private GitHub sizes/digests. Failed raw evidence
+and its red status remain unchanged.
+
+The sibling fixture now adds six explicit native prefixes inside the compound
+faults, after observer/oracle/worker-discovery work. The existing read-only
+predicate requires acknowledged bytes with actual uncommitted recovery bytes
+before atomic suffix input. Every original action, two native sibling splits,
+keyboard prefixes, 20 ms gaps, awaitBound, after-fault edits, six faults/native
+quits and minimum-four check remains. The suffix-only and original keyboard
+fixtures remain available. No product or validator code changed.
+
+Fresh strict proofs passed on both 1.14.5 and 1.15.0 with five risky windows
+each, twelve actual faults/native quits, twelve explicit prefixes, twenty-four
+continued-focus checks, green finished recording audits, zero violations and
+four stopped vaults matching all 50 expected files each. The fresh immutable
+pre-sibling-pin control reproduced the known native quit hang at its first
+actual uncommitted fault, retaining both sibling panes and green authenticated
+recording quality. Its full frozen physical backup was privately digest verified
+before all twelve processes were retired without resumption:
+`linux-native-sibling-prefix-negative-20261111-v1.tar.gz`, 14,593,622 bytes,
+SHA-256 `c3584b61c844448166331255060539d9e13880f254689918b2a796d98e9a3a0b`.
+
+Recovery evidence lives under
+`results/release-supervisor-20261111-v17/recovery-88977268e9226a3d04bfc605-1`.
+The external plan has fresh immutable native-gate v8 plus every affected audit,
+archive, projection, qualification/release and finalizer command. Five unaffected
+standalone stage specifications remain unchanged. Normal checkpoint hashing
+decides retention from v7; its failed sibling case retains no credit. The existing
+supervisor owns full-phase launch and sequencing. Product sources and exact
+build remain unchanged; no release-clock time or historical unknown-timeout
+reclassification is claimed.

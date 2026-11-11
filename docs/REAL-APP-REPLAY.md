@@ -208,6 +208,15 @@ those extra input round trips without changing the plugin, intended text,
 20 ms prefix gap, independent oracle, six fault/quit cycles, or minimum-four
 uncommitted-window requirement. Ordinary typing still uses keyboard events;
 `insertText` is the only supported explicit `input` mode.
+The sibling fixture also adds a native prefix inside each compound fault after
+observer/oracle/worker discovery. Its original separate keyboard prefixes can
+become durable during those round trips (80–205 ms in the failed gate capture).
+The existing read-only predicate requires the added prefix to be acknowledged
+with actual uncommitted recovery bytes before the atomic suffix. Every original
+action, two native sibling splits, 20 ms gap, awaitBound, after-fault edit, six
+fault/quit cycles and minimum-four validator remains. The suffix-only fixture
+is retained as `worker-quit-siblings-atomic-suffix.json`. This changes native
+input placement, without changing product state or worker commit timing.
 
 The permanent durable `worker-recovery.json` fixture uses atomic native insertion
 for each fault suffix. Authenticated recordings of the failed keyboard case
