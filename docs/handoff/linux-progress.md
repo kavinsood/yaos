@@ -1,23 +1,26 @@
 # Linux real-app testing progress
 
-**Current execution, 2026-11-11:** all four requested recording/replay stages
-are implemented, privately pushed through cd8e525d, and native fuzzer validation
-is complete. All 60 infrastructure tests and lint pass. The known old build
-fails under the recorder; strict corrected-product replay passes all seven
-recovered actions. Both pinned versions pass six full worker-fault/native-quit
-cycles, with 11/12 intended uncommitted windows, zero violations and exact
-stopped-vault models. The random planner and current CDP playback also pass.
-Private full-profile/key archives have verified GitHub sizes and SHA-256 digests.
-No production/plugin code changed.
+**Current execution, 2026-11-12 02:06 IST:** the persistent supervisor
+`yaos-release-supervisor-20261111.service` has completed nine of 22 pipeline
+stages and is executing the native loading-gap proof. All 38 permanent native
+regressions and both retained open-peer cases are verified. Both fresh mixed
+sessions passed: 80 action groups, 154 actions, zero violations, with verified
+private full-profile/key backups. Their recording audit and composed native-gate
+archive passed; concurrent-save evidence, matching prefilters and awake-clock
+validation have also passed and been archived. The actual 24-hour release soak
+has **not started** and has zero credited time. Remaining qualification includes
+92 fresh switch cases, 96 editing cases and 60 file-operation sessions; 172
+completed switch cases are eligible for strict retention.
 
-**Owner-directed resumption, 2026-11-11:** the release pipeline is running again
-under `yaos-release-native-gate-20261111.service`, refreshing affected permanent
-regressions with checkpoint reuse. The first four cases have passed, including
-all six first-save stress cases. The new campaign retains valid completed
-families and chains remaining qualification into the actual 24-hour clock.
-A persistent controller and automatic recovery worker are being installed and
-tested while native tests run. Read `~/yaos-bench/run/release-resumption-20261111.json`
-and the resumption section of [the retry policy](../REAL-APP-RETRY.md).
+The latest recovery corrected a parent-controller bug that mistook a failed,
+parked mixed-validation child for active work for roughly ten hours. Structured
+child failures are now checked before process liveness, the failed process tree
+is quiesced before investigation, and the persistent sleep inhibitor is required
+before launch and during execution. Fifteen control-plane tests pass. The actual
+stalled controller detected the failure after reload and automatically preserved,
+classified and resumed it. No product change or release credit is claimed.
+Read the latest dated entries below and
+`~/yaos-bench/results/release-supervisor-20261111-v17/state.json` for live state.
 
 The historical campaign16 timeout remains unknown; its raw failure and full
 private backup are retained. Both instrumented reproductions passed: 1,380 clicks
@@ -5654,3 +5657,20 @@ qualification/release and finalizer commands; five unaffected standalone stage
 specifications remain unchanged. The existing supervisor owns the replacement
 launch. Recovery proof and classification are under
 `results/release-supervisor-20261111-v17/recovery-84f5020dc6cfc79c6162aed8-1`.
+
+## 2026-11-12 — mixed validation completed; qualification advancing
+
+Both fresh mixed sessions completed 40 groups each, 154 actions in total, with
+zero violations and verified private profile/key archives. Their approximately
+10.16 minutes are qualification evidence, not 24-hour release credit. All 38
+permanent cases were retained via strict current-input checkpoint checks; both
+open-peer cases retained their original authenticated recordings and stopped
+models. The composed audit authenticates original capture paths and verifies
+copied evidence rather than rewriting recording provenance.
+
+The native-gate archive passed remote SHA-256 verification at 20:33:36 UTC Nov 11.
+Retained concurrent-save proof, current prefilters and awake-clock validation
+then passed and were archived. The controller launched the native loading-gap
+proof at 20:35:47 UTC. Remaining phases are queued through strict qualification,
+24 actual randomized hours, verified backup, and owner-copy trial preparation.
+There is no pending owner request. The release gate remains incomplete.
