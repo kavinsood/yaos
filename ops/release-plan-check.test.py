@@ -102,6 +102,14 @@ printf x --out "$out/checkpoints" --resume-from "${{out}}/checkpoints"
         self.assertFalse(report['passed'])
         self.assertTrue(any('unresolved path' in row['reason'] for row in report['unsupported']))
 
+    def test_contract_cannot_hide_a_literal_loop_configuration(self):
+        file = self.script('loop.sh', 'for version in 1.14.5 1.15.0; do\nprintf x --out "/tmp/$version"\ndone\n')
+        stage = self.stage(file)
+        stage['preflight'] = {'schema': 1, 'scripts': {str(file): C.sha(file)}, 'variables': {'version': ['1.14.5']}}
+        report = self.report([stage])
+        self.assertFalse(report['passed'])
+        self.assertTrue(any('contradicts finite source domain' in row['reason'] for row in report['errors']))
+
     def test_safe_backend_assertions_are_checked_not_executed(self):
         file = self.script('backend.py', 'raise AssertionError("never run a backend as a verifier")\n')
         status = self.results / 'backend-ready.json'

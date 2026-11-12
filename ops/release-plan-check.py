@@ -196,6 +196,12 @@ def check_plan(plan, plan_path=None, strict_stages=(), bench=BENCH, repo=REPO):
                         continue
                     if values and all('$' not in v and '`' not in v for v in values):
                         bindings[match.group(1)] = values
+            for key, value in declared_variables.items():
+                if key in bindings:
+                    domain = value if isinstance(value, list) else [value]
+                    actual = bindings[key] if isinstance(bindings[key], list) else [bindings[key]]
+                    if sorted(map(str, domain)) != sorted(map(str, actual)):
+                        stage_errors.append('declared variable contradicts finite source domain: ' + key)
             bindings.update(declared_variables)
             for number, line in lines:
                 origin = str(file) + ':' + str(number)
