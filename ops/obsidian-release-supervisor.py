@@ -452,12 +452,28 @@ Only actual login/authorization/money/product decisions are owner-only exception
 Do not create another supervisor or recursively invoke codex. This supervisor owns sequencing.
 Do not stop or restart its own service. It preserves frozen apps while you investigate.
 
-HARNESS RECOVERY LANE (root helper path to be filled by the parent operator): after a
+HARNESS RECOVERY LANE (owner-authorized 2026-11-13): after a
 proven harness fault, verified preservation and focused passing native fix proof, restart
 the qualifying 24-hour run BEFORE broader affected permanent/plugin/native-context checks.
 Explicitly defer those checks; final full qualification still requires their actual current
 inputs. Do not globally reset the product, carry historical clock credit, or admit NEW
 unknown failures. Product integrity failures retain the stricter fix/regression/reset rule.
+
+Use {ROOT / 'run/make-soak-recovery-admission-20261113-v34.mjs'} --request
+FRESH_IMMUTABLE_REQUEST_JSON --out FRESH_ADMISSION_JSON with Node24. Read the
+working example {ROOT / 'run/soak-recovery-request-20261113-v34.json'} and the
+actual schema in e2e/obsidian/soak-admission.mjs. The original baseline is historical;
+never label changed-input checks current. Full physical preservation, harness-only
+classification, both pinned native proofs, captured scoped module hashes, complete
+recordings and independent stopped models are mandatory. No failed clock time carries.
+For a deferred failed phase, keep a fresh replacement under its original stage ID,
+but put the fresh admitted release-soak stage BEFORE broader affected revalidation.
+Keep all mandatory stages after the soak and the strict deferred-completion/full-suite
+qualification/finalizer guards. Use the current v34 plan/campaign/tail as the template.
+Do not regenerate a complete native gate before the clock merely because a shared
+harness import changed; its affected missing checks can run after the new clock.
+If focused native proof cannot establish a harness-only correction, investigate rather
+than claiming fast admission. Do not change the product or weaken a validator to qualify.
 
 Fix/revalidate the failing phase and update the external plan/campaign with fresh immutable
 scripts/output paths. The controller retains unchanged stage specifications. If a completed

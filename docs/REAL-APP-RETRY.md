@@ -50,6 +50,33 @@ final handover must independently verify all suite checks and the completed
 soak on the same unchanged exact build and harness. An integrity failure or
 product change invalidates the affected clock; old evidence stays intact.
 
+## Focused harness recovery before broad revalidation, 2026-11-13
+
+The owner authorized more aggressive scheduling after the execution audit. A
+proven harness fault no longer requires repeating the entire affected native
+qualification sequence before restarting randomized testing. Preserve and verify
+the full failed state first, establish the cause, fix it, and prove the focused
+correction in real Obsidian on both pinned versions. If the exact product is
+unchanged, `soak-first-recovery` admission can then restart the actual 24-hour
+clock before broader affected checks. Unknown and integrity failures cannot use
+this lane. Product changes still invalidate previous-product credit.
+
+Recovery admission must hash an original same-product standard admission as a
+historical baseline, the harness classification, verified physical backup and
+focused native proof. The focused proof authenticates its actual scoped module
+closure, both app versions, recordings and independent stopped models against
+current inputs. All fifteen essential-check obligations are explicitly pending
+final qualification; historical passes are not relabelled as current passes.
+Matching valid checkpoints can satisfy those obligations after verification;
+changed or missing cases must execute before full qualification and handover.
+The completion certificate, full-suite qualifier and finalizer must enforce that
+none of those obligations disappeared from the reordered plan.
+
+Every restarted clock receives a fresh immutable admission and zero initial
+credit. All random-hour, configuration, operation/risk, recording, model and
+backup requirements remain. Failed-clock time is not accumulated. Do not turn
+this scheduling change into another dependency-tracking refactor mid-run.
+
 ## Recovery plan review before retry
 
 Before handing a replacement plan back to the supervisor, validate the generated

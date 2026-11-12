@@ -13,6 +13,9 @@ Read [docs/REAL-APP-TESTING.md](docs/REAL-APP-TESTING.md) next. It is the charte
   preserve and classify failures, stop dependent testing for possible data loss, retain unaffected verified passes,
   and collect independent failures where later results remain meaningful. Do not blindly retry a failed run or
   repeat the complete suite after a harness-only correction.
+  The 2026-11-13 amendment permits focused native harness-fix proof followed by
+  randomized restart, with broader affected revalidation deferred to the final gate.
+
 - No feature or optimization work until the release gate in the charter is passed.
 - Never weaken a check. No backcompat shims; delete dead code.
 - Never touch the owner's Obsidian profile or vaults. Bench devices live under `~/yaos-bench`.
