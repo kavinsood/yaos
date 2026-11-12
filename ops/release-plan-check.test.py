@@ -110,6 +110,12 @@ printf x --out "$out/checkpoints" --resume-from "${{out}}/checkpoints"
         self.assertFalse(report['passed'])
         self.assertTrue(any('contradicts finite source domain' in row['reason'] for row in report['errors']))
 
+    def test_generated_output_cannot_target_an_owner_directory(self):
+        file = self.script('outside.sh', 'printf x --out "/tmp/unrelated-owner-profile"\n')
+        report = self.report([self.stage(file)])
+        self.assertFalse(report['passed'])
+        self.assertTrue(any('outside bench' in row['reason'] for row in report['errors']))
+
     def test_safe_backend_assertions_are_checked_not_executed(self):
         file = self.script('backend.py', 'raise AssertionError("never run a backend as a verifier")\n')
         status = self.results / 'backend-ready.json'

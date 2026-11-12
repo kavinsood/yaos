@@ -251,6 +251,9 @@ def check_plan(plan, plan_path=None, strict_stages=(), bench=BENCH, repo=REPO):
                                 inspect(value)
                             else:
                                 stage_unknown.append('unresolved script backend contract ' + target + ' (' + origin + ')')
+                for path in outputs + resumes:
+                    if not Path(path).is_relative_to(bench):
+                        stage_errors.append('operational output/resume path outside bench: ' + path + ' (' + origin + ')')
                 for path in set(outputs) & set(resumes):
                     stage_errors.append('output equals resume source: ' + path + ' (' + origin + ')')
             if metadata and str(file) not in expected_scripts:
