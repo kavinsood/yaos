@@ -116,6 +116,17 @@
     ]
   },
   {
+    "op": "peer-persistent-notice",
+    "steps": [
+      [
+        {
+          "dev": "a",
+          "op": "reload"
+        }
+      ]
+    ]
+  },
+  {
     "op": "dirty-title-peer",
     "steps": [
       [
@@ -141,6 +152,17 @@
           "newName": "ro83 willow",
           "via": "title",
           "gap": 454
+        }
+      ]
+    ]
+  },
+  {
+    "op": "return-persistent-notice",
+    "steps": [
+      [
+        {
+          "dev": "b",
+          "op": "reload"
         }
       ]
     ]

@@ -366,8 +366,9 @@ the title again. Notice buttons and links are excluded. Obsidian pauses a
 notice's auto-hide timer while it is hovered, so waiting alone is insufficient.
 
 `replays/title-focus-split-scroll.json` reproduces this context with reload,
-split panes and native typing on both peers. The real "Copy current file path
-from vault folder" command produces the obstructing native notice. The strict
+split panes and native typing on both peers. Three native reloads recreate the
+persistent basic-store notice. The real "Copy current file path from vault
+folder" command also exercises ordinary native notifications. The strict
 `check-title-focus.mjs` validator requires three observed notice obstructions,
 three acknowledged native title renames, complete expected input, and matching
 independent stopped vaults. Its negative control authenticates the original
