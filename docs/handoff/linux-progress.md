@@ -1,21 +1,27 @@
 # Linux real-app testing progress
 
-**Owner-approved sequencing change, 2026-11-12:** the owner approved running the
-24-hour randomized soak before the broad switch/edit/file-operation matrices.
-Commit `7254a67d` adds exact-build/harness admission tied to essential passing
-native evidence, while recording full qualification as pending. All existing
-random-hour, coverage, recording, model, backup and integrity-stop requirements
-remain. Both automated gates must pass on the same unchanged build before any
-owner-copy trial. The private controller plan was activated at 08:01:55 UTC; inspect live
-supervisor state for the actual running phase.
+**Current execution, 2026-11-13 03:29 IST onward:** the actual v34 randomized
+release soak is running under `yaos-release-supervisor-20261111.service` using
+explicit `soak-first-recovery` admission. It started at 20:59:55 UTC Nov 12.
+The exact product remains `4fedc221…`. All 38 current permanent cases and the
+current safety phase passed before admission. The original verified failure,
+unchanged-product classification and focused native proof on both pinned apps
+authenticate the earlier restart. Broader affected compatibility/recovery checks
+and all matrices remain queued after the soak, before strict full qualification.
+No failed-clock time is carried. Read the live summary under
+`results/rename-binding-release-20261113-v34/soak/summary.json`; zero completed
+session credit at startup does not mean the dispatched native actions are idle.
 
-The corrected rename-binding product remains `4fedc221…`; prior-build native
-credit was invalidated after that real integrity correction. The corrected
-product's permanent regressions, folder/initial/concurrent/reload/drawing,
-tab/safety/offline/key survival, triple-device and full plugin checks passed.
-Current serial prefilters are finishing their final simulation suite. The soak
-has not started and has zero credit. See the dated rename, KWallet and coverage
-recoveries below; the older top-level loading recovery is no longer current.
+The owner requested more aggressive changes after auditing the repeated delays.
+The controller now automatically checks actual generated scripts and predecessor
+paths before launch and requires script/plan-bound strict verification receipts
+for new recovery plans. Fast harness recovery uses focused native proof followed
+by randomized restart; broader affected qualification is deferred. All fifteen
+essential obligations remain explicit. Completed qualifying clocks are protected
+against later operational churn when the exact product and harness remain the
+same. Unknown/integrity failures, changed inputs and incomplete clocks are not
+eligible for that retention. The paused controller was restarted and adopted the
+same live soak unit/MainPID/InvocationID without interrupting native testing.
 
 The preceding recovery corrected a parent-controller bug that mistook a failed,
 parked mixed-validation child for active work for roughly ten hours. Structured
@@ -6441,3 +6447,56 @@ Standalone awake validation has unchanged clock/driver/test inputs and does not
 read the changed fixture or campaign; its current-campaign archive is refreshed.
 The existing supervisor alone launches replacement full phases. Recovery evidence
 is under results/release-supervisor-20261111-v17/recovery-36028460ea40087294c8afbd-1.
+
+## 2026-11-13 — aggressive recovery scheduling and executable plan gates
+
+The owner explicitly asked for more appropriate aggressive changes and intended
+to return after about 24 hours. Changes are privately pushed through `5aab7bd8`:
+focused native proof can admit an unchanged-product randomized restart before
+broader affected requalification; exact generated-plan checks are executable,
+not only written instructions; a completed qualifying clock cannot be discarded
+for downstream operational-only repairs on unchanged inputs.
+
+The v34 fast lane authenticates the original same-product standard admission,
+harness-only classification, fully verified physical failure archive, and actual
+focused corrected runs on both pinned Obsidian versions. The API verifies native
+module dependency hashes against captured source, complete recordings, app
+versions, independent stopped models and exact build. Twelve admission tests
+pass. No product or random-clock/session-runner code changed. All operation,
+risk, 28-configuration, stopped-model, recording, private backup and 24 actual
+random-hour thresholds remain unchanged. Failed clocks receive no carried time.
+
+The controller's operational verifier checks shell/Python syntax, resolved output
+and resume paths, predecessor waits, literal script dependencies and declared
+backend assertions. Ambiguous legacy dynamic paths remain explicitly audit-only;
+new/changed recovery stages need strictly supported contracts and a receipt bound
+to exact plan/script bytes. It caught the actual stale release-v33 prerequisite
+in the prepared v34 switch wrapper; a fresh wrapper now awaits release-v34 while
+retaining the actual case outputs and labels. The final plan audits 73 scripts,
+zero static errors and one explicit legacy dynamic file-operation output. Twelve
+verifier and eighteen controller tests pass, including completed-clock retention,
+rejection of tampered/partial clocks and genuine input-change invalidation.
+
+The original current safety experiment continued while new dispatch was held for
+installation. After safety passed, the new queue started release-v34 at 03:29:55
+IST. Offline/key-survival/plugin checks, affected prefilter/awake proofs, the
+264/96/60 broad matrices and genuine complete-suite qualification follow it.
+A later controller restart retained the same soak unit InvocationID and MainPID;
+receipt: `run/fast-recovery-controller-adoption-20261113-v34.json`.
+
+Full qualification additionally audits actual current input hashes for all 38
+permanent checkpoints, scoped native snapshots and clean-source tab contexts.
+Read-only positive controls verified 38 checkpoints and 21 already completed
+native contexts. A negative control rejected the original passed worker fixture
+against the corrected current fixture. Partial diagnostic audits explicitly
+cannot satisfy final handover. The actual finalizer also rejected the current
+incomplete gate without creating an owner deliverable. Completion guards and
+supporting raw/module references are included in the later qualification archive.
+
+The revised controller, admission API, plan/campaign, queue, finalizer and guard
+bootstrap are privately preserved in
+`linux-fast-harness-recovery-control-20261113-v34.tar.gz`, 118,027 bytes,
+SHA-256 `2bb32b5e9e55a418f1708b46a9ba41704981f69b93355936041eb2f71598fc3e`.
+GitHub size/digest match. No owner action is pending; the enabled persistent
+controller owns all later sequencing and classified recovery. No success or
+completion of the release gate is claimed while the soak is running.
