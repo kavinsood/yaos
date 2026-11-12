@@ -6313,3 +6313,37 @@ validators, qualification and actual 24-hour thresholds remain unchanged.
 The existing supervisor alone launches replacement full phases after the
 atomic decision under
 `results/release-supervisor-20261111-v17/recovery-ad25fe7ec30abffacf39694e-1`.
+
+## 2026-11-12 — key-survival backend prelaunch recovery
+
+The v28 key-survival wrapper exited before launching a native child. Its basic
+backend selected the synthetic display :99 and unset the isolated-keyring marker,
+then unconditionally called the KWallet-only verifier, which requires that marker
+and display :100. The unit journal, empty child/device inventory and complete
+frozen/quiesced receipts establish this prelaunch harness fault. A structural
+negative control reproduces the exact missing-variable exception; both corrected
+backend setup branches pass, including all unchanged KWallet isolation checks.
+
+Before any resource retirement, 1,547 archived files were compared against local
+bytes and the private GitHub asset digest/size verified:
+`linux-keyring-prelaunch-failure-20261112-v30.tar.gz`, 1,090,484 bytes, SHA-256
+`25d2c0005f395ae1de2e77577883303a24f6244c961f9f4a10d49ca8905f8825`.
+This includes raw failed evidence, full unit/process receipts, child-failure
+manifest, all bench keys, isolated wallet and exact build. No phase devices were
+created; the failed wrapper, Node and apps already had no remaining processes.
+No parked process was resumed. The persistent current-user sleep/idle/lid block
+inhibitor remains active.
+
+The fresh v30 wrapper checks the basic synthetic display and runs the unchanged
+isolated KWallet verifier only for kwallet6. All twelve original native cases,
+negative controls, validators, stopped filesystem oracles and recording checks
+remain required. No native case or release time is credited to the failed run.
+The v30 campaign/plan retains 22 unaffected completed stage specifications. The
+current-campaign native archive receives a fresh immutable specification/proof;
+key-survival, its dependent plugin prerequisite, archive programs, admission,
+actual 24-hour random clock, downstream clock waiter, full qualification/archive
+and final handover also receive fresh specifications. Standalone awake validation
+and unchanged prefilters keep their inputs. Product and dependency bytes and all
+release thresholds are unchanged. The existing supervisor alone launches the
+replacement phase after the atomic decision under
+`results/release-supervisor-20261111-v17/recovery-e3c1b8438b4756b53013906d-1`.
