@@ -160,6 +160,55 @@ async function typeName(d, name) {
 	await d.ev(`window.__yt?.rec('input.rename-after-enter',{active:document.activeElement?.className,editable:document.activeElement?.isContentEditable,text:document.activeElement?.isContentEditable?document.activeElement.textContent:null})`);
 }
 
+/** A notice can cover the scrolled title. Observe the actual pointer receiver before typing. */
+async function focusInlineTitle(w, d, path) {
+	for (let attempt = 0; attempt < 3; attempt++) {
+		let blockedPolls = 0, noticePolls = 0;
+		const point = await waitFor(async () => {
+			const p = await d.ev(`(async () => {
+				const leaf = app.workspace.getMostRecentLeaf(), el = leaf?.view.containerEl.querySelector('.inline-title');
+				if (leaf?.view.file?.path !== ${JSON.stringify(path)} || !el?.isContentEditable) return null;
+				const scroller = leaf.view.containerEl.querySelector('.cm-scroller'), scrollTopBefore = scroller?.scrollTop;
+				el.scrollIntoView({ block: 'center' });
+				await new Promise(resolve => requestAnimationFrame(() => resolve()));
+				const b = el.getBoundingClientRect(), x = b.left + Math.min(b.width / 2, 100), y = b.top + b.height / 2;
+				const hit = document.elementFromPoint(x, y);
+				if (hit?.closest('.inline-title') !== el) return { blocked: true, notice: !!hit?.closest('.notice'), hit: hit?.className, x, y };
+				if (!window.__titleRenameListener) {
+					window.__titleRenameListener = true;
+					for (const type of ['pointerdown', 'pointerup']) window.addEventListener(type, event => {
+						const current = app.workspace.getMostRecentLeaf(), title = current?.view.containerEl.querySelector('.inline-title');
+						const record = { path: current?.view.file?.path, title: event.target.closest?.('.inline-title') === title, x: event.clientX, y: event.clientY };
+						window.__titleRenamePointer[type] = record;
+						window.__yt?.rec('input.title-pointer', { type, ...record });
+					}, true);
+				}
+				window.__titleRenamePointer = {};
+				return { x, y, scrollTopBefore };
+			})()`);
+			if (!p || p.blocked) {
+				blockedPolls++; if (p?.notice) noticePolls++;
+				appendFileSync(join(w.out, 'title-focus-blocked.ndjson'), `${JSON.stringify({ device: d.name, path, attempt, point: p })}\n`);
+				return null;
+			}
+			return p;
+		}, { what: `unobstructed native title for ${path}` });
+		await d.o.clickAt(point.x, point.y);
+		const receipt = await d.ev(`(() => {
+			const leaf = app.workspace.getMostRecentLeaf(), title = leaf?.view.containerEl.querySelector('.inline-title');
+			return { path: leaf?.view.file?.path, focused: document.activeElement === title, events: window.__titleRenamePointer };
+		})()`);
+		appendFileSync(join(w.out, 'title-focus.ndjson'), `${JSON.stringify({ device: d.name, path, attempt, point, receipt, blockedPolls, noticePolls })}\n`);
+		if (receipt.path === path && receipt.focused && ['pointerdown', 'pointerup'].every(type => receipt.events?.[type]?.title && receipt.events[type].path === path)) {
+			w.cover('rename.title.nativePointer');
+			if (noticePolls) w.cover('rename.title.noticeBlocked');
+			if (attempt) w.cover('rename.title.focusRetry');
+			return;
+		}
+	}
+	throw new HarnessError(`${d.name}: native title pointer/focus was not acknowledged for ${path}`);
+}
+
 async function rename(w, d, a) {
 	const isFolder = !w.model.has(a.path);
 	const to = join2(dirOf(a.path), a.newName + (isFolder ? "" : ".md"));
@@ -173,10 +222,7 @@ async function rename(w, d, a) {
 	} else {
 		await onPath(d, a.path);
 		if (a.via === "palette") await d.o.palette("Rename file");
-		else {
-			const p = await d.ev(`(() => { const el = app.workspace.getMostRecentLeaf().view.containerEl.querySelector(".inline-title"); el.scrollIntoView({ block: "center" }); const b = el.getBoundingClientRect(); return { x: b.left + Math.min(b.width / 2, 100), y: b.top + b.height / 2 }; })()`);
-			await d.o.clickAt(p.x, p.y);
-		}
+		else await focusInlineTitle(w, d, a.path);
 		// The palette's "Rename file" focuses the inline title, or opens a "Note title" modal (a textarea) when the title is scrolled out of view; a click on the inline title edits in place.
 		await waitFor(() => d.ev(`document.activeElement?.classList.contains("inline-title") || !!document.querySelector(".modal .rename-textarea")`), { what: "title editor focused" });
 		await typeName(d, a.newName);
@@ -435,6 +481,14 @@ const view = {
 		w.cover("explorer.hiddenBySearch");
 	},
 	async newtab(w, d) { await focusRoot(w, d); await d.o.palette("New tab"); },
+	async copyPath(w, d, a) {
+		await d.front();
+		await onPath(d, a.path);
+		await focusRoot(w, d);
+		await d.o.palette("Copy current file path from vault folder");
+		await waitFor(() => d.ev(`[...document.querySelectorAll('.notice')].some(el => { const b = el.getBoundingClientRect(); return b.width > 0 && b.height > 0; })()`), { what: "native copy-path notice is visible" });
+		w.cover('notice.nativeCopyPath');
+	},
 	async closetab(w, d) { await focusRoot(w, d); await d.o.press("w", d.o.MOD); },
 	async nexttab(w, d) { await focusRoot(w, d); await d.o.palette("Go to next tab"); },
 	async split(w, d) {

@@ -352,3 +352,20 @@ continued-focus checks and strict minimum-four risky snapshots remain. Both
 pinned apps exercise all six risky snapshots with the separated fixture,
 zero violations, complete recordings and exact stopped vaults. Product code,
 validators and release-hour requirements are unchanged.
+
+## Inline-title notice obstruction
+
+The title rename action waits until its native click point actually hits the
+intended inline title. It then requires pointer-down, pointer-up and focus
+acknowledgments on that note before sending any title text. A transient notice
+can consume a click even though the title's geometry is correct. The bounded
+focus acquisition records blocked points and actual pointer receipts; it never
+assigns focus or editor text through evaluation.
+
+`replays/title-focus-split-scroll.json` reproduces this context with reload,
+split panes and native typing on both peers. The real "Copy current file path
+from vault folder" command produces the obstructing native notice. The strict
+`check-title-focus.mjs` validator requires three observed notice obstructions,
+three acknowledged native title renames, complete expected input, and matching
+independent stopped vaults. Its negative control authenticates the original
+failed session's click, failed focus polls and absence of rename input.

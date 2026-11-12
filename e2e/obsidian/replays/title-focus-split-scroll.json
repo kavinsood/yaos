@@ -1,0 +1,178 @@
+[
+  {
+    "op": "left-pane-history",
+    "steps": [
+      [
+        {
+          "dev": "b",
+          "op": "open",
+          "path": "na\u00efve/throughput/rollout version.md",
+          "via": "switcher"
+        }
+      ]
+    ]
+  },
+  {
+    "op": "reload-before-split",
+    "steps": [
+      [
+        {
+          "dev": "b",
+          "op": "reload"
+        }
+      ]
+    ]
+  },
+  {
+    "op": "split-right",
+    "steps": [
+      [
+        {
+          "dev": "b",
+          "op": "split"
+        }
+      ]
+    ]
+  },
+  {
+    "op": "open-target-right",
+    "steps": [
+      [
+        {
+          "dev": "b",
+          "op": "open",
+          "path": "failure/trade-off/answer search worker.md",
+          "via": "switcher"
+        }
+      ]
+    ]
+  },
+  {
+    "op": "short-target-name",
+    "steps": [
+      [
+        {
+          "dev": "b",
+          "op": "rename",
+          "path": "failure/trade-off/answer search worker.md",
+          "newName": "ro80 willow",
+          "via": "palette"
+        }
+      ]
+    ]
+  },
+  {
+    "op": "dirty-title-right",
+    "steps": [
+      [
+        {
+          "dev": "b",
+          "op": "type",
+          "path": "failure/trade-off/ro80 willow.md",
+          "text": " zq81x329699"
+        }
+      ],
+      [
+        {
+          "dev": "b",
+          "op": "copyPath",
+          "path": "failure/trade-off/ro80 willow.md"
+        }
+      ],
+      [
+        {
+          "dev": "b",
+          "op": "rename",
+          "path": "failure/trade-off/ro80 willow.md",
+          "newName": "rd82 lantern",
+          "via": "title",
+          "gap": 454
+        }
+      ]
+    ]
+  },
+  {
+    "op": "peer-opens-target",
+    "steps": [
+      [
+        {
+          "dev": "a",
+          "op": "open",
+          "path": "failure/trade-off/rd82 lantern.md",
+          "via": "switcher"
+        }
+      ]
+    ]
+  },
+  {
+    "op": "split-peer",
+    "steps": [
+      [
+        {
+          "dev": "a",
+          "op": "split"
+        }
+      ]
+    ]
+  },
+  {
+    "op": "dirty-title-peer",
+    "steps": [
+      [
+        {
+          "dev": "a",
+          "op": "type",
+          "path": "failure/trade-off/rd82 lantern.md",
+          "text": " title-peer-prefix"
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "copyPath",
+          "path": "failure/trade-off/rd82 lantern.md"
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "rename",
+          "path": "failure/trade-off/rd82 lantern.md",
+          "newName": "ro83 willow",
+          "via": "title",
+          "gap": 454
+        }
+      ]
+    ]
+  },
+  {
+    "op": "peer-return-title",
+    "steps": [
+      [
+        {
+          "dev": "b",
+          "op": "type",
+          "path": "failure/trade-off/ro83 willow.md",
+          "text": " title-return-prefix"
+        }
+      ],
+      [
+        {
+          "dev": "b",
+          "op": "copyPath",
+          "path": "failure/trade-off/ro83 willow.md"
+        }
+      ],
+      [
+        {
+          "dev": "b",
+          "op": "rename",
+          "path": "failure/trade-off/ro83 willow.md",
+          "newName": "rd84 lantern",
+          "via": "title",
+          "gap": 454
+        }
+      ]
+    ]
+  }
+]
