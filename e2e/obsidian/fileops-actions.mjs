@@ -173,7 +173,7 @@ async function focusInlineTitle(w, d, path) {
 				await new Promise(resolve => requestAnimationFrame(() => resolve()));
 				const b = el.getBoundingClientRect(), x = b.left + Math.min(b.width / 2, 100), y = b.top + b.height / 2;
 				const hit = document.elementFromPoint(x, y);
-				if (hit?.closest('.inline-title') !== el) return { blocked: true, notice: !!hit?.closest('.notice'), hit: hit?.className, x, y };
+				if (hit?.closest('.inline-title') !== el) return { blocked: true, notice: !!hit?.closest('.notice'), dismissibleNotice: !!hit?.closest('.notice') && !hit.closest('a,button,.notice-cta'), hit: hit?.className, x, y };
 				if (!window.__titleRenameListener) {
 					window.__titleRenameListener = true;
 					for (const type of ['pointerdown', 'pointerup']) window.addEventListener(type, event => {
@@ -189,6 +189,13 @@ async function focusInlineTitle(w, d, path) {
 			if (!p || p.blocked) {
 				blockedPolls++; if (p?.notice) noticePolls++;
 				appendFileSync(join(w.out, 'title-focus-blocked.ndjson'), `${JSON.stringify({ device: d.name, path, attempt, point: p })}\n`);
+				// Native notices pause their timeout while hovered. Dismiss the
+				// plain notice body with real input, then acquire the title anew.
+				// Never activate a notice button/link or send rename text here.
+				if (p?.dismissibleNotice) {
+					await d.o.clickAt(p.x, p.y);
+					w.cover('rename.title.noticeDismissed');
+				}
 				return null;
 			}
 			return p;

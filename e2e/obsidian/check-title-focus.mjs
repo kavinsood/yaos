@@ -31,7 +31,7 @@ assert.equal(clicks,1);assert.equal(renameInputs,0);assert.ok(polls>50);
 assert.notEqual(hash(join(negative,'harness/fileops-actions.mjs')),hash(new URL('./fileops-actions.mjs',import.meta.url)));
 const r=json(candidate,'result.json');assert.equal(r.steps,10);assert.equal(r.devices,2);assert.equal(r.harnessError,null);assert.deepEqual(r.violations,[]);
 assert.deepEqual(json(candidate,'replay.json'),JSON.parse(readFileSync(new URL('./replays/title-focus-split-scroll.json',import.meta.url),'utf8')));
-assert.equal(r.coverage['split'],2);assert.equal(r.coverage['reload'],1);assert.equal(r.coverage['rename.title'],3);assert.equal(r.coverage['rename.title.nativePointer'],3);assert.equal(r.coverage['notice.nativeCopyPath'],3);assert.equal(r.coverage['rename.title.noticeBlocked'],3);
+assert.equal(r.coverage['split'],2);assert.equal(r.coverage['reload'],1);assert.equal(r.coverage['rename.title'],3);assert.equal(r.coverage['rename.title.nativePointer'],3);assert.equal(r.coverage['notice.nativeCopyPath'],3);assert.equal(r.coverage['rename.title.noticeBlocked'],3);assert.ok(r.coverage['rename.title.noticeDismissed']>=3);
 const rows=readFileSync(join(candidate,'title-focus.ndjson'),'utf8').trim().split('\n').map(JSON.parse);
 const good=rows.filter(row=>row.receipt.focused&&row.receipt.path===row.path&&['pointerdown','pointerup'].every(k=>row.receipt.events[k]?.title&&row.receipt.events[k].path===row.path));
 assert.equal(good.length,3);assert.equal(new Set(good.map(x=>x.device)).size,2);

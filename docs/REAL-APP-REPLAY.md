@@ -361,6 +361,9 @@ acknowledgments on that note before sending any title text. A transient notice
 can consume a click even though the title's geometry is correct. The bounded
 focus acquisition records blocked points and actual pointer receipts; it never
 assigns focus or editor text through evaluation.
+Plain notice bodies are dismissed with native pointer input before acquiring
+the title again. Notice buttons and links are excluded. Obsidian pauses a
+notice's auto-hide timer while it is hovered, so waiting alone is insufficient.
 
 `replays/title-focus-split-scroll.json` reproduces this context with reload,
 split panes and native typing on both peers. The real "Copy current file path
