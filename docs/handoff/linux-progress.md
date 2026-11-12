@@ -1,6 +1,6 @@
 # Linux real-app testing progress
 
-**Current execution, 2026-11-13 03:29 IST onward:** the actual v34 randomized
+**Current execution, 2026-11-13 02:29 IST onward:** the actual v34 randomized
 release soak is running under `yaos-release-supervisor-20261111.service` using
 explicit `soak-first-recovery` admission. It started at 20:59:55 UTC Nov 12.
 The exact product remains `4fedc221…`. All 38 current permanent cases and the
@@ -6478,7 +6478,7 @@ verifier and eighteen controller tests pass, including completed-clock retention
 rejection of tampered/partial clocks and genuine input-change invalidation.
 
 The original current safety experiment continued while new dispatch was held for
-installation. After safety passed, the new queue started release-v34 at 03:29:55
+installation. After safety passed, the new queue started release-v34 at 02:29:55
 IST. Offline/key-survival/plugin checks, affected prefilter/awake proofs, the
 264/96/60 broad matrices and genuine complete-suite qualification follow it.
 A later controller restart retained the same soak unit InvocationID and MainPID;
