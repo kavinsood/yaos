@@ -5811,3 +5811,55 @@ existing supervisor owns sequencing. No release hours are credited, and the
 historical timeout remains unknown. Classification, backups, graph checks and
 controller admission receipts are under
 `results/release-supervisor-20261111-v17/recovery-02731ca0cd649bd13db0c369-1`.
+
+## 2026-11-12 — native rename binding integrity recovery
+
+The file-operation matrix failed at 1.14.5 rename seed 3, group 23, when YAOS
+made a conflict copy after a dirty rename of the large self-linked note. This
+violates the no-spurious-conflict requirement. The original failed status and
+raw evidence remain failed. An unchanged-product action replay reproduced the
+same conflict at the same action. The first ancestry-only candidate passed one
+replay but still made the false stray retarget; it was rejected as a correction.
+An instrumented reproduction then captured the worker's exact decision: the
+namespace already named the new path, the old local path was absent and the
+observed rename had been consumed, but the synced disk base still named the old
+path. Two reconcile passes wrongly classified the view as another file. A save
+while the same doc was attaching then became a redundant conflict copy.
+
+Commit `c7653cbe` makes stray detection respect both pending rename ancestry and
+the identity resolver used by `openDoc`. The virtual regression fails on the
+original code and on the incomplete ancestry-only correction. Its genuine-stray
+control still retargets. The permanent native fixture and its strict validator
+are now mandatory in complete-suite qualification; every previous qualification
+assertion is unchanged. The exact corrected bundle is
+`4fedc221097155d4eae278bfcc2880fbec1982050d20e574ece45d40318ba0cc`.
+On both pinned apps, fresh serial native regressions completed 24 groups / 34
+actions each with no violations or false stray retargets. All four stopped vaults
+match their 51-file independent models, and encrypted recordings authenticate.
+The full client suite passed all 217 files with one test worker.
+
+Before retiring any failed app, the complete failed phase, all twelve physical
+profiles/vaults/XDG/runtime/configurations, operator/recovery keys, exact old
+build, full failed-unit/process receipts and raw child-failure manifest were
+privately backed up and verified against all 20,412 local files:
+`linux-rename-conflict-failure-20261112-v16.tar.gz`, 130,738,049 bytes, SHA-256
+`1518809a998ca8c984241259315f94abd1678a533dc342bfca4c38216afaa95d`.
+Every frozen identity was retired without resuming a parked wrapper. Both failed
+reproductions also have verified full private physical backups. The successful
+native regression archive matches 7,241 files:
+`linux-rename-binding-native-regression-20261112-v18.tar.gz`, 39,169,969 bytes,
+SHA-256 `257c1b275cfaf9c3f3f8e2cf705047f8d736026f5ebf840ec69797efb178d108`.
+The persistent current-user sleep/idle/lid block inhibitor remained active, with
+zero suspends throughout both corrected native runs.
+
+The new v18 campaign invalidates all prior-product native credit and resets the
+release clock. Fresh immutable scripts/outputs cover all positive proof phases,
+archives, complete switch/edit/file-operation matrices, projections,
+qualification, 24 actual random hours and final handover. Existing independent
+negative/vanilla controls retain their original provenance. The archive wrapper
+keeps the earlier bounded-asset repair for oversized complete archives, with an
+ordered reconstruction check. Recovery work ran only serial diagnostics and the
+necessary native regression, not the replacement full matrix. The existing
+supervisor owns all subsequent launches. Evidence and the retry decision live
+under `results/release-supervisor-20261111-v17/recovery-6a243a13f93de2cf769e42a8-1`.
+No release hours are credited; the historical timeout remains unknown.
