@@ -6210,3 +6210,62 @@ sleep/idle/lid block inhibitor remains active. Product, qualification thresholds
 and release-hour checks are unchanged. Recovery evidence and the atomic decision
 are under `results/release-supervisor-20261111-v17/recovery-7082f65bee04ecb38ac1e979-1`.
 The existing supervisor alone launches replacement full phases.
+
+## 2026-11-12 — randomized-soak driver heap recovery
+
+The first v26 random session aborted its Node driver while modeling the native
+rename in group 119. The preserved Node core identifies an allocation failure
+at its heap limit. Replaying only the recorded rename inputs through the captured
+old `World.updateLinks` demonstrates the cause: eagerly expanding every optional
+historical link rewrite retains 2,748 full-text entries, totaling 1,272,084,940
+text characters. The old model exceeds 510 MB by group 91; the corrected model
+finishes the same recorded rename sequence at about 20 MB. This is an oracle
+storage fault, classified from the core, input replay and physical bytes.
+
+The independent reconstruction uses the generated fixture, all durable dispatched
+actions and checked external-write records. Both frozen devices hold precisely
+the expected 58 files, including the last dispatched rename, mandatory input and
+exact planned outside copies. No resulting vault text is adopted as expected
+content. The aborted parent and its raw child evidence remain failed.
+
+Before retirement, the complete failed phase, both physical profiles/vaults/XDG
+and runtime states, all private bench keys, exact build, encrypted recordings,
+unit/process receipts and raw child-failure manifest were privately preserved.
+GitHub digest and local file verification matched 14,384 archived files:
+`linux-soak-driver-abort-failure-20261112-v27.tar.gz`, 54,071,308 bytes, SHA-256
+`686168e98df596992e0dde3c4d4bcd9cd8dc00dff567ea47eb62ce44f8a11669`.
+The Node core has its own verified private archive, 331,837,105 bytes, SHA-256
+`be5e8e561f7f884aa09aa8ffdda63ef477cc5e3ec397583cedc305e27adc85ef`.
+All twelve frozen processes were killed without resuming an app or wrapper.
+The persistent current-user sleep/idle/lid block inhibitor remains active.
+
+The oracle now stores ordered optional link-rewrite choices and checks one
+candidate against consistent whole-note choices, preserving repeated-link
+correlation and exact non-link bytes. Mandatory final convergence is unchanged.
+Exhaustive small controls include chains, cycles, converging names, aliases,
+headings, partial input and corrupt alternatives; the large-note control retains
+33 entries instead of expanding 2^32 alternatives. New typing extends the current
+branch, not every historical alternative. Native Obsidian 1.14.5 and 1.15.0 each
+complete the permanent `link-lineage-memory.json` fixture: thirteen repeated
+renames including a large self-linked note with an offline mandatory suffix,
+seventeen native actions, zero violations, and exact stopped fifty-file vaults
+on both peers. Driver peak RSS is 345,700 / 371,128 KiB. Full oracle/recording
+prefilters and lint pass; these diagnostics add no release hours.
+
+An additional diagnostic wrapper failed before provisioning any app because
+`/usr/bin/time` was absent. Its exit-127 evidence, keys and build have a verified
+private backup. A fresh label/output uses Node's resource counters and passes;
+the failed diagnostic remains failed.
+
+The v28 plan refreshes every completed phase that consumed the changed module
+bytes, including module importers and the randomized awake-clock validation.
+Their campaign-reading archives, admission, random release clock, release archive,
+switch prerequisite, qualification/archive and finalizer use fresh specifications.
+Nine unrelated completed stage specifications remain unchanged. Six independent
+prefilter checkpoints, including both simulations, reverify as reusable; lint and
+oracle checks rerun. The permanent native gate uses its normal strict v26
+checkpoint resolver. Product and dependency inputs, qualification requirements
+and the actual 24-hour clock threshold are unchanged. No failed time is credited.
+The existing supervisor owns replacement phase launches; the worker supplies the
+private recovery evidence and atomic retry decision under
+`results/release-supervisor-20261111-v17/recovery-70817e497029c24769be1573-1`.
