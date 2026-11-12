@@ -6121,3 +6121,35 @@ The worker launches no replacement full phase; the existing supervisor owns
 sequencing. Recovery evidence and the atomic decision are under
 `results/release-supervisor-20261111-v17/recovery-4bf53fda77c863faf87de7fc-1`.
 No release hours are credited; historical unknown failures remain unknown.
+
+## 2026-11-12 — prefilter composition self-resume recovery
+
+The v23 prefilter composition wrapper passed its own checkpoint output as its
+resume source. The unchanged freshness assertion rejected it before creating
+checkpoints or launching any prefilter. The v23 generator's global output-path
+replacement had also rewritten the intended v21 resume input. Executing the
+actual guard rejects the old invocation and accepts distinct fresh v25 output
+with the v21 source. The normal checkpoint verifier rehashed all eight inputs
+and evidence: six unaffected checks, including both simulations, remain reusable;
+lint and oracle inputs changed and must run fresh. No replacement full phase
+was launched by the recovery worker.
+
+The failed raw status remains failed. Full unit/process receipts, both empty
+frozen captures, raw child-failure manifest, all private synthetic bench keys,
+exact build, failed output and source checkpoints were privately preserved.
+GitHub size/digest and 1,383 local archived files verified
+`linux-prefilter-self-resume-failure-20261112-v25.tar.gz`: 813,505 bytes, SHA-256
+`c77acd333d9f67c322218bbd2b3f5f63373aa24771e934f775fa70f7887da10f`.
+No stage apps or unit processes remained; no wrapper was resumed. The persistent
+current-user sleep/idle/lid block inhibitor remains active and awake checks pass.
+
+Fresh v25 immutable specifications cover composition, its archive, campaign-reading
+native archive, admission, actual 24-hour random clock, release archive, switch
+prerequisite, full qualification/archive and finalizer. Thirty completed stage
+specifications remain unchanged, including the completed native gate and standalone
+awake projection. The shared native archive receives a new command and receipt
+because it reads the changed campaign. Product, strict validators, qualification
+requirements and release-hour checks are unchanged. No failed phase or time is
+credited. The existing supervisor alone launches the replacement phases after
+the evidenced atomic decision under
+`results/release-supervisor-20261111-v17/recovery-838ebe3def0948c6c45715f1-1`.
