@@ -486,7 +486,7 @@ const view = {
 		await onPath(d, a.path);
 		await focusRoot(w, d);
 		await d.o.palette("Copy current file path from vault folder");
-		await waitFor(() => d.ev(`[...document.querySelectorAll('.notice')].some(el => { const b = el.getBoundingClientRect(); return b.width > 0 && b.height > 0; })()`), { what: "native copy-path notice is visible" });
+		await waitFor(() => d.ev(`[...document.querySelectorAll('.notice')].some(el => { const b = el.getBoundingClientRect(); return b.width > 0 && b.height > 0; })`), { what: "native copy-path notice is visible" });
 		w.cover('notice.nativeCopyPath');
 	},
 	async closetab(w, d) { await focusRoot(w, d); await d.o.press("w", d.o.MOD); },
