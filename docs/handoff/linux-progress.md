@@ -6041,3 +6041,49 @@ thresholds and clock minimums are unchanged. The earlier product invalidation
 and clock reset remain in force. The existing supervisor alone launches the
 replacement full phase after the atomic retry decision. Evidence is under
 `results/release-supervisor-20261111-v17/recovery-53c371b47deb6dab7b987edb-1`.
+
+## 2026-11-12 — randomized soak wrong-row context-menu recovery
+
+The first v22 randomized session stopped at group 167 when its native explorer
+Rename changed `nd122 orbit/relay/engine editor.md` instead of the planned
+`replica (skill)/résumé.md`. Authenticated CDP records the intended row hit test
+and the dispatched right click; the native trace records the different actual
+rename and Obsidian's three consequent link rewrites. Reversing only that native
+rename and its link rewrites reproduces every original model hash for all 63
+files on both frozen devices. There are no unexplained disk differences. This
+is a demonstrated harness targeting fault, not a classification from the timeout
+message or a passing retry. The raw failed status and evidence remain failed.
+
+The full phase, encrypted recordings and key, both physical profiles/vaults,
+XDG/runtime state, operator/recovery keys, exact unchanged product build and full
+failed-unit/process and child-failure receipts were privately preserved before
+retirement. GitHub size/digest and 17,989 local archived file checks verified
+`linux-soak-rename-failure-20261112-v23.tar.gz`: 99,944,145 bytes, SHA-256
+`7f5bd69ddfb5f0fdfc6ac86c23ed8d93f80300aa801fac46f4f5a44508ac117a`.
+All twelve frozen processes were killed without resuming the wrapper or apps.
+The persistent current-user sleep/idle/lid block inhibitor remains active.
+
+`Dev.rightClickRow` now observes the actual native context-menu event's row
+identity. A wrong-row menu is dismissed with Escape before any operation is
+selected; only a verified intended-row menu authorizes further input. Three
+misses fail closed. The permanent `exp-context-row.mjs` native regression uses
+real wheel input between measurement and dispatch. Its unprotected control
+hits another row on both pinned app versions; the corrected helper dismisses
+eight forced wrong menus per version and commits all sixteen intended renames.
+Both stopped hundred-file corpora remain exact. Separate current-product,
+paired native diagnostics exercise open-peer folder and large-note operations.
+Their final proof and private preservation receipt accompany the classification.
+
+The v23 external candidate refreshes the native gate using the existing strict
+checkpoint resolver against v19, rather than certifying changed inputs. It also
+refreshes lint/oracle prefilters through v21 checkpoint composition, retaining
+matching independent prefilters. Both affected archives, admission, actual
+24-hour random clock, release archive, switch prerequisite, full qualification,
+qualification archive and finalizer use fresh immutable paths. Four completed
+stage receipts are invalidated; 29 unrelated completed stage specifications and
+their original immutable campaign files remain unchanged. The independent v21
+awake proof retains unchanged clock/experiment/supervisor inputs. Product,
+strict validators, qualification requirements and release-hour checks are
+unchanged. No time from the failed soak is credited. The existing supervisor
+alone launches replacement full phases after the evidenced atomic retry decision
+under `results/release-supervisor-20261111-v17/recovery-fb9ee2f3188189013f8e6b39-1`.

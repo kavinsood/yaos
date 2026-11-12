@@ -192,11 +192,29 @@ export class Dev {
 	}
 	async rightClickRow(path) {
 		await this.front();
-		const p = await this.rowPoint(path);
-		await this.mouse("mouseMoved", p.x, p.y);
-		await this.mouse("mousePressed", p.x, p.y, { button: "right" });
-		await this.mouse("mouseReleased", p.x, p.y, { button: "right" });
-		await waitFor(() => this.ev(`!!document.querySelector(".menu .menu-item")`), { what: `context menu of ${path}` });
+		await this.ev(`(() => {
+			if (window.__rowContext) return;
+			window.__rowContext = { path: null };
+			window.addEventListener('contextmenu', e => {
+				window.__rowContext.path = e.target.closest?.('[data-path]')?.dataset.path ?? null;
+				window.__yt?.rec('input.row-context', {path: window.__rowContext.path});
+			}, true);
+		})()`);
+		let landed = false;
+		for (let i = 0; i < 3; i++) {
+			await this.ev('window.__rowContext.path = null');
+			const p = await this.rowPoint(path);
+			await this.mouse("mouseMoved", p.x, p.y);
+			await this.mouse("mousePressed", p.x, p.y, { button: "right" });
+			await this.mouse("mouseReleased", p.x, p.y, { button: "right" });
+			await waitFor(() => this.ev(`!!document.querySelector(".menu .menu-item")`), { what: `context menu of ${path}` });
+			const actual = await this.ev('window.__rowContext.path');
+			if (actual === path) { landed = true; break; }
+			this.misclicks = (this.misclicks ?? 0) + 1;
+			await this.o.press('Escape');
+			await waitFor(() => this.ev('!document.querySelector(".menu .menu-item")'), { what: 'dismiss wrong-row context menu before retrying input' });
+		}
+		if (!landed) throw new Error(`explorer context menu never landed on ${path}`);
 		// The menu DOM appears before its deferred keyboard scope. Selecting an
 		// item in that gap can leave the now-hidden menu above the rename scope.
 		await waitFor(() => this.ev(`(() => { const s = app.keymap.windowScopes.get(window)?.scope; return s?.keys.some(k => k.key === 'ArrowUp') && s.keys.some(k => k.key === 'ArrowDown') && s.keys.some(k => k.key === 'Enter'); })()`), { what: `native context menu of ${path} owns the keyboard` });
