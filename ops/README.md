@@ -104,3 +104,65 @@ activates recovery even if the legacy child is parked. The controller stops all
 processes in that failed unit before starting the recovery worker and preserves
 their lifetime identities. Dispatch and active-phase health checks also require
 the bench's own sleep/idle/lid inhibitor. An active PID alone is not progress.
+
+## Generated operational plans: prelaunch verification
+
+`release-plan-check.py` reads the actual plan and operational scripts. It runs
+only `bash -n` and Python AST parsing, resolves simple shell assignments and finite
+literal loop domains, rejects `--out` equal to `--resume-from`, and checks each
+`waitpass` against an existing `exit 0` status or an earlier planned status output.
+Referenced literal scripts are hashed and syntax-checked recursively. It never
+sources a wrapper, imports a backend, invokes Obsidian, or runs scenario commands.
+
+```sh
+python3 ops/release-plan-check.py --plan /absolute/bench/run/plan.json --mode audit
+python3 ops/release-plan-check.py --plan /absolute/bench/run/plan.json \
+  --mode strict --stages native-gate,switch-matrix \
+  --write-receipt /absolute/bench/results/FRESH/plan-verification.json
+```
+
+Machine JSON distinguishes `verified`, `audit-only`, `unsupported` and `failed`.
+Unresolved dynamic paths are **not verified**. Already-reviewed legacy stages
+without a declaration get an audit at launch: definite errors block dispatch,
+while unresolved legacy expressions remain explicitly audit-only. A declared
+stage or any stage admitted through new recovery requires strict verification.
+This adoption rule keeps the existing reviewed queue running without falsely
+certifying a general shell interpreter.
+
+For dynamic wrappers, add a structured `preflight` to the stage, for example:
+
+```json
+{
+  "schema": 1,
+  "scripts": {"/absolute/bench/run/wrapper.sh": "EXACT_64_HEX_SHA256"},
+  "variables": {"label": ["fixture-one", "fixture-two"]},
+  "paths": {"$out/${opaque_runtime_expression}": ["/absolute/bench/results/fresh-one"]},
+  "prerequisites": ["/absolute/bench/results/earlier/status"],
+  "outputs": [{"out": "/absolute/bench/results/fresh-one", "resumeFrom": "/absolute/bench/results/prior"}],
+  "assertions": [{"kind": "jsonEquals", "path": "/absolute/bench/results/backend-proof.json", "keys": ["ready"], "value": true}]
+}
+```
+
+`scripts` binds declarations to the exact wrapper and referenced shell bytes;
+`variables` supplies finite string domains; `paths` supplies explicit resolved
+absolute paths for otherwise unsupported expressions. Contradicting a resolvable
+source assignment is an error. `outputs` and `prerequisites` express operational
+contracts; `exists` and `jsonEquals` are the only backend assertions. They read
+files rather than execute arbitrary preflight commands. The report retains the
+scope and limitations of these declared contracts. Missing declarations or still
+unresolved expressions fail strict admission.
+
+A new recovery worker first updates the candidate plan with the exact replacement,
+then verifies every replacement/changed stage and includes the fresh receipt path
+as `planVerification` in its decision. The controller checks the exact plan bytes,
+canonical plan fingerprint and all referenced script hashes, and recomputes the
+checks before accepting it. Launch then audits again. Receipts cannot be reused
+for a different plan or scripts modified after verification. Existing partial
+output directories are permitted for planning/adoption; native retry freshness
+remains separately enforced by the supervisor's existing status/output guard.
+
+Additional verifier tests:
+
+```sh
+python3 ops/release-plan-check.test.py
+```

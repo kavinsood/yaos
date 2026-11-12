@@ -12,6 +12,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from types import SimpleNamespace
 from unittest.mock import patch
 
 SPEC = importlib.util.spec_from_file_location('release_supervisor', Path(__file__).with_name('obsidian-release-supervisor.py'))
@@ -36,14 +37,27 @@ class SupervisorTests(unittest.TestCase):
         self.requirements_patch.start()
         self.quiesce_patch = patch.object(S, 'quiesce_unit', side_effect=self.fake_quiesce)
         self.quiesce = self.quiesce_patch.start()
+        self.verifier_patch = patch.object(S, 'verify_recovery_plan', side_effect=self.fake_verify_plan)
+        self.verifier_patch.start()
+        self.checker_patch = patch.object(S, 'checker_module', return_value=SimpleNamespace(check_plan=lambda *args, **kwargs: {'status': 'verified', 'errors': [], 'unsupported': [], 'strictStages': [], 'scripts': {}}))
+        self.checker_patch.start()
         self.output = self.results / 'supervisor'
         self.plan = self.root / 'plan.json'
+
+    def fake_verify_plan(self, decision, failure, plan_path):
+        plan = S.read_json(plan_path)
+        for index, stage in enumerate(plan['stages']):
+            if stage['id'] == decision['replacement']['id']:
+                plan['stages'][index] = decision['replacement']
+        return plan, {'strictStages': [decision['replacement']['id']]}
 
     def fake_quiesce(self, unit, path):
         S.atomic_json(path, {'unit': unit, 'quiesced': True, 'before': [], 'after': []})
         return str(path)
 
     def tearDown(self):
+        self.checker_patch.stop()
+        self.verifier_patch.stop()
         self.quiesce_patch.stop()
         self.requirements_patch.stop()
         self.apps_patch.stop()
@@ -280,6 +294,7 @@ root=Path(sys.argv[3]);archive=root/'archives'/'fake-native-evidence.tar';archiv
 
     def test_missing_inhibitor_blocks_dispatch_before_any_phase_command(self):
         stage = self.replacement()
+        S.atomic_json(self.plan, {'schema': 1, 'ready': True, 'stages': [stage]})
         supervisor = S.Supervisor(self.plan, self.output)
         with patch.object(S, 'bench_requirement_failure', return_value={'kind': 'bench-inhibitor-missing'}), patch.object(S.subprocess, 'run') as run:
             with self.assertRaisesRegex(ValueError, 'bench-inhibitor-missing'):

@@ -8,6 +8,7 @@ import argparse
 import datetime
 import fcntl
 import hashlib
+import importlib.util
 import json
 import os
 from pathlib import Path
@@ -307,6 +308,37 @@ def validate_decision(decision, failure, state_dir, require_idle=True):
     return decision
 
 
+def checker_module():
+    path = Path(__file__).with_name('release-plan-check.py')
+    spec = importlib.util.spec_from_file_location('release_plan_check', path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def verify_recovery_plan(decision, failure, plan_path):
+    plan = validate_plan(read_json(plan_path))
+    replacement = decision['replacement']
+    if next((stage for stage in plan['stages'] if stage['id'] == replacement['id']), None) != replacement:
+        raise ValueError('update the candidate plan with its replacement before verifying recovery')
+    before = {stage['id']: stage for stage in failure.get('planSnapshot', {}).get('stages', [])}
+    required = {replacement['id']}
+    required.update(stage['id'] for stage in plan['stages'] if stage['id'] not in before or stamp(stage) != stamp(before[stage['id']]))
+    if not before:
+        # Historical failures captured before verifier deployment have no
+        # earlier complete plan snapshot; never invent that provenance.
+        required = {replacement['id']}
+    if not decision.get('planVerification'):
+        raise ValueError('recovery requires an exact-plan/script verifier receipt')
+    receipt = read_json(isolated(decision['planVerification']))
+    checker = checker_module()
+    checker.verify_receipt(receipt, plan, plan_path, required)
+    fresh = checker.check_plan(plan, plan_path, required, bench=ROOT, repo=REPO)
+    if not fresh['passed'] or fresh['scripts'] != receipt['scripts']:
+        raise ValueError('candidate plan no longer satisfies its verified operational contracts')
+    return plan, fresh
+
+
 class Supervisor:
     def __init__(self, plan, output, poll=10):
         self.plan_path = Path(plan).resolve()
@@ -345,6 +377,19 @@ class Supervisor:
         self.state['current'] = current
         self.save('launching ' + stage['id'])
         self.event('phase.intent', current)
+        plan = validate_plan(read_json(self.plan_path))
+        strict = {stage['id']} if stage.get('preflight') or stage['id'] in self.state.get('strictStages', []) else set()
+        report = checker_module().check_plan(plan, self.plan_path, strict, bench=ROOT, repo=REPO)
+        file = self.output / ('preflight-' + stage['id'] + '-a' + str(attempt) + '.json')
+        atomic_json(file, report)
+        current['planVerification'] = str(file)
+        self.event('phase.preflight', {'stage': stage['id'], 'receipt': str(file), 'status': report['status']})
+        errors = [row for row in report['errors'] if row['stage'] == stage['id']]
+        unsupported = [row for row in report['unsupported'] if row['stage'] == stage['id']]
+        if errors or (strict and unsupported):
+            current['failureTrigger'] = {'kind': 'operational-preflight-failed', 'receipt': str(file)}
+            self.save('operational preflight failed before dispatch')
+            raise ValueError('operational plan preflight failed')
         requirement = bench_requirement_failure()
         if requirement:
             current['failureTrigger'] = requirement
@@ -407,6 +452,13 @@ Only actual login/authorization/money/product decisions are owner-only exception
 Do not create another supervisor or recursively invoke codex. This supervisor owns sequencing.
 Do not stop or restart its own service. It preserves frozen apps while you investigate.
 
+HARNESS RECOVERY LANE (root helper path to be filled by the parent operator): after a
+proven harness fault, verified preservation and focused passing native fix proof, restart
+the qualifying 24-hour run BEFORE broader affected permanent/plugin/native-context checks.
+Explicitly defer those checks; final full qualification still requires their actual current
+inputs. Do not globally reset the product, carry historical clock credit, or admit NEW
+unknown failures. Product integrity failures retain the stricter fix/regression/reset rule.
+
 Fix/revalidate the failing phase and update the external plan/campaign with fresh immutable
 scripts/output paths. The controller retains unchanged stage specifications. If a completed
 stage reads inputs you changed (including campaign paths), give that affected stage a fresh
@@ -420,7 +472,14 @@ Never weaken qualify-suite or release-hour checks. Once safe, write {decision_pa
  "classificationFile":"ABSOLUTE_BENCH_RESULTS/failure-classification.json",
  "backupProof":"ABSOLUTE_BENCH_RESULTS/verified-backup.json",
  "replacement":{{"id":"{failure['stage']['id']}","command":["/bin/bash","FRESH_SCRIPT"],"statusFile":"FRESH_OUT/status"}},
- "idempotentRetry":false,"restartPlan":false}}
+ "idempotentRetry":false,"restartPlan":false,
+ "planVerification":"ABSOLUTE_BENCH_RESULTS/fresh-plan-verifier-receipt.json"}}
+Before writing the decision, update the candidate plan with the exact replacement and run:
+python3 ops/release-plan-check.py --plan {self.plan_path} --mode strict \
+ --stages FAILED_AND_OTHER_CHANGED_STAGE_IDS --write-receipt FRESH_BENCH_RESULTS_RECEIPT
+Include that receipt as planVerification. Every new/changed stage must be strictly supported;
+ambiguous dynamic wrappers need explicit stage.preflight metadata bound to script hashes.
+See ops/README.md. Do not declare unknown paths valid or execute backend apps as a preflight.
 A classification needs category harness/integrity/independent, reason and supportingEvidence.
 Unknown cannot retry. Every failed stage with a statusFile (including validators failing
 after apps already stopped), and every frozen-process capture, needs backupProof containing
@@ -441,7 +500,8 @@ requires ownerAction and whyOnlyOwner. Otherwise keep investigating; do not retu
                        'stage': current['stage'], 'unit': current['unit'], 'at': now(),
                        'freezeFile': 'failure-' + stamp(current)[:16] + '-frozen.json',
                        'quiesceFile': 'failure-' + stamp(current)[:16] + '-unit-quiesced.json',
-                       'trigger': current.get('failureTrigger') or structured_failure(current['stage']), 'turns': 0}
+                       'trigger': current.get('failureTrigger') or structured_failure(current['stage']),
+                       'planSnapshot': read_json(self.plan_path), 'turns': 0}
             current['failure'] = failure
             self.save('preserving failure ' + current['stage']['id'])
             self.event('phase.failed', failure)
@@ -487,7 +547,8 @@ requires ownerAction and whyOnlyOwner. Otherwise keep investigating; do not retu
                     self.save('needs owner action')
                     self.event('owner.required', decision)
                     return False
-                plan = validate_plan(read_json(self.plan_path))
+                plan, verification = verify_recovery_plan(decision, failure, self.plan_path)
+                self.state['strictStages'] = sorted(set(self.state.get('strictStages', [])) | set(verification['strictStages']))
                 if decision.get('restartPlan'):
                     if any(stage.get('existingUnit') for stage in plan['stages']):
                         raise ValueError('new-product plan must replace earlier adopted native units')
