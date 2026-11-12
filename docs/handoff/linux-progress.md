@@ -6391,3 +6391,53 @@ no time to the fresh clock. Product/dependency bytes, qualification checks and
 the actual 24-hour minimum are unchanged. The existing supervisor alone launches
 the replacement full phases. Evidence and the atomic retry decision are under
 `results/release-supervisor-20261111-v17/recovery-94ba4cde6cb3de8da3697a79-1`.
+
+## 2026-11-13 — worker-quit compound-prefix coverage recovery
+
+The v31 permanent gate stopped at the third uncommitted-prefix prerequisite,
+before dispatching its third fault suffix or worker error. Authentication of
+2,551 CDP frames establishes the inputs, 248 false prerequisite polls, and full
+expected text in both native editors. Independent generate(1) plus the recorded
+strings matches all 49 untouched notes on each frozen peer and every target
+editor byte. The initiating target disk is complete; the peer target disk is an
+exact earlier dispatched prefix, with the complete text still in its editor.
+The earlier diagnostic disk-diff files were captured before final evidence
+collection and do not describe the final physical initiating vault. No foreign,
+empty or unexplained text is present. This interrupted coverage case is not
+credited as a completed convergence or crash-durability gate.
+
+The third compound prefix followed the preceding key by 211.9 ms, inside the
+unchanged 300 ms open-frame maximum. Only the six preceding keyboard-prefix
+gaps in worker-quit-uncommitted.json change from 20 to 350 ms. The original
+fixture remains separately available. The strict read-only prerequisite, all
+input bytes and oracle boundaries, six native faults/quit/relaunch cycles and
+minimum-four risky-snapshot requirement remain. Fresh Obsidian 1.14.5 and 1.15.0
+each pass nineteen native actions, six risky snapshots, zero violations, complete
+recordings and two exact stopped fifty-file vaults. Lint and the full oracle /
+recording prefilter pass. These diagnostics add no release hours.
+
+Before retirement, 32,954 local files and the private GitHub digest/size verified
+linux-native-worker-quit-prefix-failure-20261113-v33b.tar.gz: 186,762,161 bytes,
+SHA-256 14ba6ade39b0ccf2aa41f6757079eea1809f7dd0a10fe7da71686733cd09a84b.
+It includes every physical phase profile/vault/XDG/runtime, private bench keys,
+exact build, encrypted recordings, full failed-unit process receipts and raw
+child-failure manifest. The first preservation archive had a continuing proxy
+journal tail; the replacement archive was verified while its two bench proxies
+were stopped. All twelve failed app processes were then killed without resume;
+the shared bench proxies were restored. The current-user sleep/idle/lid block
+inhibitor remains active. The native regression archive also verifies privately:
+22,025,477 bytes, SHA-256
+68e122f1ee6b13eadf981ca01c2bc98f6ec1f6053cf4d451cac6fa5e71cf283c.
+
+The v33 continuation rehashes and retains four standalone native cases and all
+seventeen passed permanent checkpoints from v31. The failed case receives no
+credit. Six independent prefilters remain reusable; lint and oracle rerun.
+Current-campaign archives, including the two completed folder/reload archives,
+get fresh command and output proof specifications. The native gate, affected
+prefilter composition, admission, actual random clock, dependent broad matrix
+waiters and campaign readers, qualification and finalizer receive fresh immutable
+specifications. Fifteen unaffected completed stage specifications remain.
+Standalone awake validation has unchanged clock/driver/test inputs and does not
+read the changed fixture or campaign; its current-campaign archive is refreshed.
+The existing supervisor alone launches replacement full phases. Recovery evidence
+is under results/release-supervisor-20261111-v17/recovery-36028460ea40087294c8afbd-1.

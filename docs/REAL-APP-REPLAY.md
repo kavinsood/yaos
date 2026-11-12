@@ -331,3 +331,24 @@ requires actual recovery bytes for all six prefixes; the strict validator still
 requires at least four uncommitted fault snapshots. Both pinned native apps
 exercise all six risky snapshots with the separated fixture. No product,
 validator or qualification threshold changes accompany this correction.
+
+## Worker-quit prefix frame separation
+
+The permanent `worker-quit-uncommitted.json` now gives each preceding keyboard
+`zqNprefix` a 350 ms gap before worker discovery and the compound native
+`uqNprefix`. The v31 capture placed the third compound prefix only 211.9 ms
+after its preceding key, within the unchanged 300 ms open-frame maximum. Its
+strict prerequisite never observed the required acknowledged, non-durable
+window; no third suffix or worker fault was dispatched. Both authenticated
+native editor values contained every expected input byte. The frozen initiating
+vault also contained that complete text; the peer disk retained an earlier
+exact input prefix while its editor held the complete text. This incomplete
+attempt provides no passing integrity or clock credit.
+
+The original workload is retained in `worker-quit-uncommitted-20ms-gap.json`.
+Only the six preceding gaps change. All keyboard and atomic input bytes,
+per-action oracle boundaries, six real faults, native quit/relaunch cycles,
+continued-focus checks and strict minimum-four risky snapshots remain. Both
+pinned apps exercise all six risky snapshots with the separated fixture,
+zero violations, complete recordings and exact stopped vaults. Product code,
+validators and release-hour requirements are unchanged.
