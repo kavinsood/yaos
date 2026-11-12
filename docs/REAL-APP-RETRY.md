@@ -50,6 +50,26 @@ final handover must independently verify all suite checks and the completed
 soak on the same unchanged exact build and harness. An integrity failure or
 product change invalidates the affected clock; old evidence stays intact.
 
+## Recovery plan review before retry
+
+Before handing a replacement plan back to the supervisor, validate the generated
+commands without launching another native experiment. Run shell/Python syntax
+checks; resolve every output and resume-source path and assert they differ;
+check every predecessor wait against an existing passed status or an earlier
+stage's exact planned output. Verify backend-specific prerequisites execute only
+in their corresponding backend branches. Use explicit path substitutions;
+cascading global replacements have already caused two self-resume failures.
+Record this review beside the classification so controller admission is based
+on the generated commands, not the intent of their generator.
+
+When a timing prerequisite fails, inspect sibling fixtures for the same measured
+cause before dispatching another full phase. Change and revalidate only affected
+fixtures. For each invalidated completed case, identify its changed executable
+module/resource or product input. Broad shared imports can legitimately force
+many cases to rerun; do not bypass their hashes, but do not invalidate independent
+cases merely because a campaign filename or unrelated harness file changed.
+Do not pause progressing tests to undertake a dependency-system refactor.
+
 ## Permanent native regression checkpoints
 
 `e2e/obsidian/fast-regressions.mjs` writes a `passed-checkpoint.json` only after
