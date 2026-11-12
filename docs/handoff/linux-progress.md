@@ -6500,3 +6500,57 @@ SHA-256 `2bb32b5e9e55a418f1708b46a9ba41704981f69b93355936041eb2f71598fc3e`.
 GitHub size/digest match. No owner action is pending; the enabled persistent
 controller owns all later sequencing and classified recovery. No success or
 completion of the release gate is claimed while the soak is running.
+
+## 2026-11-13 — inline-title notice obstruction recovery
+
+The fifth v34 random session stopped before sending a title rename. Replaying
+its exact captured workload on unchanged old action-driver bytes reproduces the
+same group-99 failure. Read-only native observations capture pointer-down,
+pointer-up and click landing on an overlapping Obsidian notice rather than the
+inline title at (783.71875, 34.796875). Authentication of 35,673 original CDP
+frames confirms one click, 95 unsuccessful focus observations and no rename-name
+input. Both original and reproduced stopped pairs match their independent
+57-file models. Classification is based on these inputs, native receivers and
+physical bytes, not the timeout message or a successful retry.
+
+Before retirement, the full failed phase, all existing physical phase profiles,
+vaults, XDG/runtime state, bench keys, exact build, recordings, failed-unit
+process receipts and child-failure manifest were privately preserved. GitHub
+size/digest and 12,205 local file comparisons verify
+`linux-soak-title-focus-failure-20261113-v35.tar.gz`: 49,968,527 bytes, SHA-256
+`54e6e9a68e5d2578c7ad35ad98aa85618a301720200fb93e8d67ddfb60ca29bd`.
+All twelve original frozen processes were killed without resuming an app or
+wrapper. The reproduced failure also has a verified complete private archive.
+The persistent current-user sleep/idle/lid block inhibitor remains active.
+
+The action now hit-tests the actual title point after scrolling, dismisses only
+plain native notice bodies through real pointer input, and requires intended
+note identity, pointer-down, pointer-up and title focus before typing. Notice
+buttons and links are excluded. The focused screenshot and both pinned host
+sources identify the basic-store notice as persistent (native duration zero);
+neither its preference nor the authorized synthetic backend is changed.
+Coverage counters retain observations across native focus retries.
+
+On the final source `9587f165`, Obsidian 1.14.5 and 1.15.0 each pass the same
+twelve-group, eighteen-action fixture: three actual notice obstructions, three
+acknowledged title renames, zero violations, complete recordings and two exact
+stopped fifty-file vaults. The validator's three-window requirement remains.
+Earlier expression, waiting-only, fixture-coverage and counter-reporting
+diagnostics remain failed, classified and privately backed up; they receive no
+passing or clock credit. Lint passes. The final native proof archive verifies:
+`linux-title-focus-native-regression-20261113-v39.tar.gz`, 33,809,855 bytes,
+SHA-256 `258f683b28c6668ee8a07455793e741e810c36705609d5267d0e3789869dd3f8`.
+
+The v35 continuation preserves eleven unaffected completed stage specifications
+and refreshes thirty-two affected/dependent specifications. Its fresh admitted
+24-hour soak runs first, with zero carried time. Broader affected native,
+safety, plugin, prefilter, awake and matrix work follows, including the focused
+fixture in the native gate. The normal strict checkpoint resolvers read actual
+passed v33 native and v29 prefilter sources; changed cases run fresh. All
+forty-three original stages and fifteen deferred essential obligations remain,
+along with current-input auditing, full qualification and finalizer guards.
+The product/build, independent oracle and release-hour thresholds are unchanged.
+The existing supervisor alone launches the replacement full phase after the
+evidenced atomic decision under
+`results/release-supervisor-20261111-v17/recovery-15c792df333d7a08792b6fbb-1`.
+This recovery does not claim completion of the release gate or owner trial.
