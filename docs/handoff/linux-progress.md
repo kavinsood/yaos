@@ -5863,3 +5863,49 @@ necessary native regression, not the replacement full matrix. The existing
 supervisor owns all subsequent launches. Evidence and the retry decision live
 under `results/release-supervisor-20261111-v17/recovery-6a243a13f93de2cf769e42a8-1`.
 No release hours are credited; the historical timeout remains unknown.
+
+## 2026-11-12 — durable worker-quit coverage recovery
+
+The corrected-product native gate passed sixteen permanent cases, then its
+worker-quit durable validator rejected two risky windows against the required
+minimum four. All six actual worker faults and native quit/relaunches completed
+with zero oracle violations. Authenticated encrypted CDP responses match all six
+raw snapshots: four keyboard suffixes had already reached the replica before
+sampling; two remained pending against a durable prefix. Both failed stopped
+vaults match all fifty model files. This is a demonstrated harness coverage
+failure; the failed status and raw evidence remain failed.
+
+The complete phase, all thirty-five physical devices/profiles/vaults/XDG/runtime
+states, operator/recovery keys, exact corrected build, full failed-unit/process
+receipts, frozen/quiesced captures and raw child-failure manifest were privately
+backed up before retiring all twelve frozen processes without resumption.
+GitHub size/digest verification and all 27,132 local file checks passed for
+`linux-native-durable-coverage-failure-20261112-v19.tar.gz`, 174,094,038 bytes,
+SHA-256 `0b823a66ec2cfb8d0cf012a98351260d9b97e9a7b310959ea33e14f057f50894`.
+The persistent current-user sleep/idle/lid block inhibitor remains active.
+
+Only the durable fixture's six three-character suffixes now use native
+`Input.insertText`. Original text, keyboard prefixes, 250 ms gaps, post-fault
+edits, six faults/native quits and minimum-four coverage assertion remain.
+Fresh serial runs on both pinned apps exercised six durable windows each,
+with twelve actual faults/native quits, zero violations, authenticated finished
+recordings and four exact stopped fifty-file models. Their private full backup
+is `linux-native-durable-coverage-regression-20261112-v19.tar.gz`, 21,227,123 bytes,
+SHA-256 `df290503f01c450a89ca187052af21ad13a550bf6dd1dd12935fdb8b51866252`.
+A fresh native known-buggy control caught the original conflict copy in its
+first durable window. Its full frozen capture was privately verified before
+retirement: `linux-native-durable-coverage-negative-20261112-v19-preservation.tar.gz`,
+15,401,695 bytes, SHA-256
+`1e24ba4821edbd0978365c551af8abc5d2773eb1926e1197de9d5d837121db9b`.
+
+All sixteen current-product checkpoints and captured dependency locks reverified.
+The v19 campaign/plan retains fourteen unaffected stage specifications and gives
+twenty-six affected stages fresh immutable commands and output receipts,
+including every campaign-reading archive, native gate, awake projection,
+dependent matrices, qualification, random clock and finalizer. Full lint passed
+under Node 24 with one test/simulation worker. Product, strict validator,
+qualifier and clock sources remain unchanged. The earlier product invalidation
+and release-clock reset remain in force; no release hours are credited and the
+historical timeout remains unknown. The supervisor owns the full replacement
+launch. Recovery evidence is under
+`results/release-supervisor-20261111-v17/recovery-aae4d2cfc3773bd7d9106183-1`.

@@ -300,3 +300,16 @@ continuing native input. All original keyboard prefixes, 20 ms gaps, awaitBound,
 after-fault edits, six worker faults/native quits and minimum-four risky-window
 checks remain. `worker-quit-uncommitted-atomic-suffix.json` retains the previous
 atomic-suffix-only input; the original keyboard fixture remains available too.
+
+## Durable worker-quit input coverage
+
+The durable worker-quit fixture keeps its native keyboard prefix, 250 ms gap,
+post-fault typing and six native quit/relaunch cycles. Its three-character fault
+suffix uses native CDP `Input.insertText`, as the uncommitted fixture already does.
+Separate character key events can let the worker acknowledge that suffix before
+the read-only snapshot, missing the pending-input window. The strict validator
+still requires at least four snapshots with pending input, different saved and
+editor text on either side of a durable replica. Neither production state nor
+editor contents are assigned through evaluation. The original keyboard fixture
+and failed capture remain recoverable from their source commits and private
+archives.
