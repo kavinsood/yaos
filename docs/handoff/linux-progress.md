@@ -1,16 +1,21 @@
 # Linux real-app testing progress
 
-**Latest recovery, 2026-11-12:** native-loading certification stopped because neither
-pinned-version capture exercised the required late pending sample. Recovery traced
-this to sampling coverage and durable CDP round-trip overhead, preserved the full
-failed evidence privately, and committed the opt-in sampling correction `064f4911`.
-The fresh native regression passed 60 clicks and 51 load gaps, including three
-actual late pending samples, with zero oracle violations and two exact stopped
-50-file vaults. All 38 existing permanent checkpoints and both open-peer cases
-remain verified. The external v13 recovery plan refreshes affected receipts and
-leaves full-phase launch to the existing supervisor. The 24-hour random release
-clock has **not started** and has zero credited time. Read the supervisor state
-and latest dated entry below for sequencing.
+**Owner-approved sequencing change, 2026-11-12:** the owner approved running the
+24-hour randomized soak before the broad switch/edit/file-operation matrices.
+Commit `7254a67d` adds exact-build/harness admission tied to essential passing
+native evidence, while recording full qualification as pending. All existing
+random-hour, coverage, recording, model, backup and integrity-stop requirements
+remain. Both automated gates must pass on the same unchanged build before any
+owner-copy trial. The private controller plan is being updated to execute this
+order; inspect live supervisor state for the actual running phase.
+
+The corrected rename-binding product remains `4fedc221…`; prior-build native
+credit was invalidated after that real integrity correction. The corrected
+product's permanent regressions, folder/initial/concurrent/reload/drawing,
+tab/safety/offline/key survival, triple-device and full plugin checks passed.
+Current serial prefilters are finishing their final simulation suite. The soak
+has not started and has zero credit. See the dated rename, KWallet and coverage
+recoveries below; the older top-level loading recovery is no longer current.
 
 The preceding recovery corrected a parent-controller bug that mistook a failed,
 parked mixed-validation child for active work for roughly ten hours. Structured
