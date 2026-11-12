@@ -5998,3 +5998,46 @@ SHA-256 `f1b818ad5b36ab77f92cee0dc147267a7d5e9f56c83aefc9a5f8ddc35eec8b33`;
 remote size and digest match. The actual release clock has not started at this
 activation; no qualification or random time is fabricated. No owner action is
 pending. The persistent controller owns launch and automatic failure recovery.
+
+## 2026-11-12 — native loading setup interrupted by network loss
+
+The corrected-product loading certificate stopped while pairing its first peer,
+before any switch scenario started. Authenticated CDP and the frozen peer's
+native NetLog show enrollment succeeded, then physical connectivity changed to
+`CONNECTION_NONE` for 78,426 ms. The first relay key-record read arrived
+102,706 ms after enrollment, beyond the existing 60-second link-key handoff
+deadline. The peer remained unpinned and blocked. This is an evidenced independent
+network interruption; the classification does not rely on stderr or a green
+retry. The creator's fifty files match the original model exactly, and the new
+peer remains empty. Failed raw statuses and captures remain failed.
+
+Before retirement, both complete physical profiles/vaults/XDG/runtime states,
+operator/recovery keys, exact build, encrypted recordings, full failed-unit and
+process receipts and raw child-failure manifest were privately preserved.
+All 780 archived files matched. GitHub size/digest verified
+`linux-loadgap-pair-failure-20261112-v22.tar.gz`: 8,019,022 bytes, SHA-256
+`5be28caf4e69de27b92b139fb5ae27df0e74cdc3c17ca8113e425d6994df9154`.
+All twelve frozen processes were killed after verification; no wrapper or app
+was resumed. The persistent current-user sleep/idle/lid block inhibitor remains
+active and the awake checks pass.
+
+Fresh serial native pairing and eight-click diagnostics passed on both pinned
+apps, with eleven observed load gaps, zero gap opens or oracle violations, and
+four exact fifty-file stopped models. All 2,095 recorded CDP frames authenticated;
+every command has a response. Some connection tails stop at the harness close
+request rather than its later close event, explicitly recorded as a diagnostic
+limitation. These diagnostics grant no release hours or full loading-certificate
+credit. Their complete private backup and verification are recorded beside the
+classification.
+
+The v22 candidate gives the failed loading phase fresh labels, native output,
+certificate and archive paths. Admission, actual 24-hour random clock, release
+archive, the switch wrapper's release prerequisite, full qualification and
+finalizer receive fresh immutable command specifications. All 29 unrelated
+completed stage specifications remain unchanged; their original campaign inputs
+also remain unchanged. The unstarted broad matrix outputs retain their existing
+case labels and paths. Product, harness source, strict validators, qualification
+thresholds and clock minimums are unchanged. The earlier product invalidation
+and clock reset remain in force. The existing supervisor alone launches the
+replacement full phase after the atomic retry decision. Evidence is under
+`results/release-supervisor-20261111-v17/recovery-53c371b47deb6dab7b987edb-1`.
