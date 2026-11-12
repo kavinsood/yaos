@@ -403,5 +403,51 @@ root=Path(sys.argv[3]);archive=root/'archives'/'fake-native-evidence.tar';archiv
         self.assertEqual(seen, ['waiting for remaining plan stages'])
 
 
+class CompletedClockTests(unittest.TestCase):
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory()
+        self.root = Path(self.temporary.name)
+        self.patch = patch.object(S, 'ROOT', self.root)
+        self.patch.start()
+        self.stage = {'id': 'release-soak', 'command': ['/bin/true'],
+                      'statusFile': str(self.root / 'results/release/status')}
+        self.summary = self.root / 'results/release/soak/summary.json'
+        self.report = {'status': 'passed', 'qualifies24h': True, 'validation': False,
+                       'actualRandomMs': 86_400_001, 'buildSha256': 'exact-build', 'harnessTree': 'exact-harness'}
+        S.atomic_json(self.summary, self.report)
+        self.campaign = self.root / 'run/campaign.json'
+        S.atomic_json(self.campaign, {'buildSha256': 'exact-build'})
+        self.plan = {'schema': 1, 'campaign': str(self.campaign), 'stages': [self.stage]}
+        self.clock = S.completed_clock(self.plan, [{'id': 'release-soak'}])
+
+    def tearDown(self):
+        self.patch.stop()
+        self.temporary.cleanup()
+
+    def test_downstream_metadata_repair_retains_clock_but_new_wrapper_is_rejected(self):
+        failure = {'completedClock': self.clock}
+        S.protect_completed_clock(failure, self.plan, 'harness', 'exact-harness')
+        changed = {**self.plan, 'stages': [{**self.stage, 'command': ['/bin/false']}]}
+        with self.assertRaisesRegex(ValueError, 'must be retained'):
+            S.protect_completed_clock(failure, changed, 'harness', 'exact-harness')
+        # A genuine integrity correction, new product or changed harness cannot inherit old time.
+        S.protect_completed_clock(failure, changed, 'integrity', 'exact-harness')
+        S.protect_completed_clock(failure, changed, 'harness', 'changed-harness')
+        S.atomic_json(self.campaign, {'buildSha256': 'changed-build'})
+        S.protect_completed_clock(failure, changed, 'harness', 'exact-harness')
+
+    def test_completed_evidence_cannot_be_rewritten_to_justify_discarding_it(self):
+        S.atomic_json(self.summary, {**self.report, 'actualRandomMs': 1})
+        with self.assertRaisesRegex(ValueError, 'evidence changed'):
+            S.protect_completed_clock({'completedClock': self.clock}, self.plan, 'harness', 'exact-harness')
+
+    def test_failed_partial_validation_or_unrecorded_clocks_are_not_protected(self):
+        self.assertIsNone(S.completed_clock(self.plan, []))
+        for delta in [{'status': 'failed'}, {'actualRandomMs': 1000}, {'validation': True}, {'clockResetRequired': True}]:
+            S.atomic_json(self.summary, {**self.report, **delta})
+            with self.assertRaisesRegex(ValueError, 'qualifying clock'):
+                S.completed_clock(self.plan, [{'id': 'release-soak'}])
+
+
 if __name__ == '__main__':
     unittest.main()

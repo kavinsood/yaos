@@ -316,11 +316,43 @@ def checker_module():
     return module
 
 
+def completed_clock(plan, completed):
+    """Protect actual completed random work from downstream operational churn."""
+    stage = next((s for s in plan['stages'] if s['id'] == 'release-soak'), None)
+    if not stage or not stage.get('statusFile') or not any(s['id'] == 'release-soak' for s in completed):
+        return None
+    file = isolated(stage['statusFile']).parent / 'soak/summary.json'
+    report = read_json(file)
+    if not (report.get('status') == 'passed' and report.get('qualifies24h') is True
+            and report.get('validation') is False and report.get('actualRandomMs', 0) >= 86_400_000
+            and not report.get('clockResetRequired')):
+        raise ValueError('completed release receipt does not have a qualifying clock')
+    return {'stage': stage, 'file': str(file), 'sha256': digest(file),
+            'buildSha256': report['buildSha256'], 'harnessTree': report['harnessTree']}
+
+
+def protect_completed_clock(failure, plan, category, harness_tree):
+    clock = failure.get('completedClock')
+    if not clock or category == 'integrity':
+        return
+    if digest(isolated(clock['file'])) != clock['sha256']:
+        raise ValueError('completed clock evidence changed during recovery')
+    campaign = read_json(plan['campaign']) if plan.get('campaign') else {}
+    if clock['harnessTree'] == harness_tree and clock['buildSha256'] == campaign.get('buildSha256'):
+        stage = next((s for s in plan['stages'] if s['id'] == 'release-soak'), None)
+        if stage != clock['stage']:
+            raise ValueError('unchanged-build/harness completed clock must be retained for downstream recovery')
+
+
 def verify_recovery_plan(decision, failure, plan_path):
     plan = validate_plan(read_json(plan_path))
     replacement = decision['replacement']
     if next((stage for stage in plan['stages'] if stage['id'] == replacement['id']), None) != replacement:
         raise ValueError('update the candidate plan with its replacement before verifying recovery')
+    if failure.get('completedClock'):
+        tree = subprocess.check_output(['git', 'rev-parse', 'HEAD:e2e/obsidian'], cwd=REPO, text=True).strip()
+        category = read_json(isolated(decision['classificationFile']))['category']
+        protect_completed_clock(failure, plan, category, tree)
     before = {stage['id']: stage for stage in failure.get('planSnapshot', {}).get('stages', [])}
     required = {replacement['id']}
     required.update(stage['id'] for stage in plan['stages'] if stage['id'] not in before or stamp(stage) != stamp(before[stage['id']]))
@@ -474,6 +506,12 @@ Do not regenerate a complete native gate before the clock merely because a share
 harness import changed; its affected missing checks can run after the new clock.
 If focused native proof cannot establish a harness-only correction, investigate rather
 than claiming fast admission. Do not change the product or weaken a validator to qualify.
+If a downstream archive/qualification/plan failure occurs AFTER a passed 24-hour clock,
+retain that completed clock, admission and release-soak specification when its exact build
+and harness inputs remain unchanged. Repair/revalidate only the affected downstream work.
+Do not regenerate release-soak merely because operational campaign metadata changed.
+The controller rejects discarding an unchanged completed clock; integrity failures and
+actual product/harness input changes still invalidate affected credit.
 
 Fix/revalidate the failing phase and update the external plan/campaign with fresh immutable
 scripts/output paths. The controller retains unchanged stage specifications. If a completed
@@ -518,6 +556,7 @@ requires ownerAction and whyOnlyOwner. Otherwise keep investigating; do not retu
                        'quiesceFile': 'failure-' + stamp(current)[:16] + '-unit-quiesced.json',
                        'trigger': current.get('failureTrigger') or structured_failure(current['stage']),
                        'planSnapshot': read_json(self.plan_path), 'turns': 0}
+            failure['completedClock'] = completed_clock(failure['planSnapshot'], self.state['completed'])
             current['failure'] = failure
             self.save('preserving failure ' + current['stage']['id'])
             self.event('phase.failed', failure)

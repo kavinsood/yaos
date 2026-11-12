@@ -166,3 +166,12 @@ Additional verifier tests:
 ```sh
 python3 ops/release-plan-check.test.py
 ```
+
+
+A downstream failure now snapshots an already completed qualifying random clock.
+When the candidate build and current harness remain identical, recovery admission
+rejects replacing its release stage or changing its raw summary. Operational
+metadata/archive repairs retain the clock. Failed, partial and validation runs
+are never protected as release credit; integrity fixes and changed inputs still
+invalidate affected evidence. This guard is exercised with real summary files
+in the control-plane tests.

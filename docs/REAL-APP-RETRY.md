@@ -77,6 +77,14 @@ credit. All random-hour, configuration, operation/risk, recording, model and
 backup requirements remain. Failed-clock time is not accumulated. Do not turn
 this scheduling change into another dependency-tracking refactor mid-run.
 
+After a qualifying clock has passed, retain its immutable admission, raw summary
+and original release-stage specification through downstream operational repairs
+when the exact product and harness remain unchanged. The controller snapshots
+the completed clock and rejects replacing that stage just because campaign or
+archive metadata changed. Failed/partial/validation clocks receive no such
+protection. Integrity failures and actual changed inputs still invalidate credit.
+
+
 ## Recovery plan review before retry
 
 Before handing a replacement plan back to the supervisor, validate the generated
