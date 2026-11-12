@@ -162,8 +162,8 @@ async function typeName(d, name) {
 
 /** A notice can cover the scrolled title. Observe the actual pointer receiver before typing. */
 async function focusInlineTitle(w, d, path) {
+	let blockedPolls = 0, noticePolls = 0;
 	for (let attempt = 0; attempt < 3; attempt++) {
-		let blockedPolls = 0, noticePolls = 0;
 		const point = await waitFor(async () => {
 			const p = await d.ev(`(async () => {
 				const leaf = app.workspace.getMostRecentLeaf(), el = leaf?.view.containerEl.querySelector('.inline-title');
