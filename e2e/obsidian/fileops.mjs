@@ -410,9 +410,20 @@ export class World {
 		return pairs;
 	}
 	updateLinks(oldName, newName) {
+		const rewrite = (text) => {
+			for (const end of ["]]", "|", "#"]) text = text.split(`[[${oldName}${end}`).join(`[[${newName}${end}`);
+			return text;
+		};
 		for (const [p, e] of this.model) {
-			let t = e.text;
-			for (const end of ["]]", "|", "#"]) t = t.split(`[[${oldName}${end}`).join(`[[${newName}${end}`);
+			// An offline writer may hold newer typing than the device doing the
+			// native link rewrite. Preserve that exact rewrite of earlier bases,
+			// including their existing token choices, for transient checks only.
+			const lineage = this.lineage.get(p);
+			for (const entry of [...lineage]) {
+				const rewritten = rewrite(entry.base);
+				if (!entry.merge && rewritten !== entry.base) lineage.push({ base: rewritten, tokens: new Set(entry.tokens) });
+			}
+			const t = rewrite(e.text);
 			if (t === e.text) continue;
 			e.text = t;
 			this.lineage.get(p).push({ base: t, tokens: new Set() });

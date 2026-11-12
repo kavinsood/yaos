@@ -1,0 +1,47 @@
+[
+  {
+    "op": "offline-self-link-rename",
+    "steps": [
+      [
+        {
+          "dev": "b",
+          "op": "net",
+          "up": false
+        }
+      ],
+      [
+        {
+          "dev": "b",
+          "op": "open",
+          "path": "answer/system.md",
+          "via": "switcher"
+        }
+      ],
+      [
+        {
+          "dev": "b",
+          "op": "type",
+          "path": "answer/system.md",
+          "text": " zq25x458572",
+          "how": "must"
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "rename",
+          "path": "answer/system.md",
+          "newName": "nr26 copper",
+          "via": "explorer"
+        }
+      ],
+      [
+        {
+          "dev": "b",
+          "op": "net",
+          "up": true
+        }
+      ]
+    ]
+  }
+]

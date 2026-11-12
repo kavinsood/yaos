@@ -6153,3 +6153,60 @@ requirements and release-hour checks are unchanged. No failed phase or time is
 credited. The existing supervisor alone launches the replacement phases after
 the evidenced atomic decision under
 `results/release-supervisor-20261111-v17/recovery-838ebe3def0948c6c45715f1-1`.
+
+## 2026-11-12 — offline rename link-lineage oracle recovery
+
+The third v25 random session stopped after the online device renamed a large
+self-linked note while its peer was offline with a mandatory suffix. Native
+Obsidian rewrote the online device's earlier local text. `World.updateLinks`
+modeled only the rewrite of the newest text, including the disconnected peer's
+suffix, and rejected that legitimate intermediate version. All 53 files on
+both frozen devices match the original model after accounting solely for the
+planned rename/link rewrites and the suffix still on the offline peer. A fresh
+minimized native control reproduced the old oracle's rejection. On those same
+captured bytes, the corrected transient oracle accepts the exact historical
+rewrite, while the final oracle still rejects the absent mandatory suffix.
+Unrelated edits, truncation and empty text remain failures.
+
+Before retirement, the full failed phase, both physical profiles/vaults/XDG and
+runtime states, all private bench keys, exact build, encrypted recordings and
+full failed-unit/process and raw child-failure receipts were privately preserved.
+GitHub size/digest and 5,737 local file comparisons verified
+`linux-soak-offline-rename-failure-20261112-v26.tar.gz`: 29,131,850 bytes, SHA-256
+`684f94a27b5c2cc7e0eb82b74ea63e4d35f355b90b9d132e8f4ea9f02dd4d250`.
+All twelve frozen processes were killed without resuming apps or wrapper. The
+first two completed soak sessions' existing private archives and five physical
+device captures were independently reverified; no old clock credit is retained.
+
+`fileops.mjs` now retains native link rewrites of exact earlier lineage bases
+with their existing token choices. Final convergence requirements are unchanged.
+The permanent `offline-self-link-rename.json` fixture drives the original
+large-note/offline-peer window. Both pinned versions complete its five native
+actions with zero violations and exact stopped fifty-file vaults on both peers.
+The regression backup, including physical state and source provenance, verified
+5,700 files: `linux-offline-link-native-regression-20261112-v26.tar.gz`,
+32,910,189 bytes, SHA-256
+`a0a31795fe59b6be4bc86ed8a70e38d87cbc5ac65a9cbddf0e0f0e0f742b1ffd`.
+
+Two additional diagnostic harness faults were preserved separately: the negative
+control left a proxy-port cut that blocked fresh setup, and an extra validator
+expected a named function in the minified 1.14.5 native stack. The setup attempt
+was backed up before retiring its driver and apps; the validator attempt already
+had stopped apps and was backed up before further work. Existing proxy ownership
+admission clears idle cuts before fresh diagnostics. Inspection of the exact
+pinned app.js call site establishes the minified native rewrite; the corrected
+extra validator retains the valid 1.14.5 case and independently checks stopped
+vaults. All failed parent statuses remain failed. No unexplained native failure
+is dismissed on the basis of a successful retry.
+
+The v26 campaign retains 29 unrelated completed stage specifications. It refreshes
+the native gate through the normal strict v24 checkpoint resolver, current
+prefilters through strict v25 checkpoints (six unchanged checks verified reusable),
+both campaign-reading archives, admission, the actual 24-hour clock, release
+archive, switch prerequisite, qualification/archive and finalizer. The completed
+standalone v21 awake projection has unchanged clock, test, experiment and
+supervisor hashes and reads no changed campaign. The persistent current-user
+sleep/idle/lid block inhibitor remains active. Product, qualification thresholds
+and release-hour checks are unchanged. Recovery evidence and the atomic decision
+are under `results/release-supervisor-20261111-v17/recovery-7082f65bee04ecb38ac1e979-1`.
+The existing supervisor alone launches replacement full phases.

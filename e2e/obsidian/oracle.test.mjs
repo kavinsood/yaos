@@ -43,6 +43,24 @@ test('stopped oracle rejects shutdown edits, extra files, missing files and raw-
 
 const model = () => new World({ devs: {}, orig: new Map([["note.md", "original\n"]]), rng: () => 0, out: "", traceSrc: null, label: "oracle" });
 
+test("native link rewrites of an offline peer's earlier version are transient, never final", () => {
+	const w = new World({ devs: {}, orig: new Map([["system.md", "[[system]] [[system|alias]] [[system#heading]]\n"]]), out: "", traceSrc: null });
+	w.typed("system.md", " mandatory", "must");
+	w.rename("system.md", "renamed.md");
+	const rewritten = "[[renamed]] [[renamed|alias]] [[renamed#heading]]\n";
+	assert.equal(acceptable(rewritten, w.lineage.get("renamed.md")), true);
+	assert.equal(acceptable(rewritten + " mandatory", w.lineage.get("renamed.md")), true);
+	assert.equal(finalOk(w.model.get("renamed.md"), rewritten), false, "the offline edit must converge");
+	assert.equal(finalOk(w.model.get("renamed.md"), rewritten + " mandatory"), true);
+	for (const text of ["", rewritten.slice(1), rewritten + " alien", rewritten.replace("alias", "wrong")]) {
+		assert.equal(acceptable(text, w.lineage.get("renamed.md")), false);
+	}
+	w.rename("renamed.md", "again.md");
+	const again = rewritten.replaceAll("[[renamed", "[[again");
+	assert.equal(acceptable(again, w.lineage.get("again.md")), true);
+	assert.equal(finalOk(w.model.get("again.md"), again), false);
+});
+
 test("mandatory typing after concurrent typing cannot disappear", () => {
 	const w = model();
 	w.typed("note.md", " concurrent", "par");
