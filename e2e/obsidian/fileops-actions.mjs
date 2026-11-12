@@ -347,7 +347,7 @@ async function external(w, d, a) {
 		const e = w.model.get(a.path);
 		e.text = line + e.text;
 		const lin = w.lineage.get(a.path);
-		for (const v of [...lin]) lin.push({ base: line + v.base, tokens: new Set(v.tokens) });
+		for (const v of [...lin]) lin.push({ ...v, base: line + v.base, tokens: new Set(v.tokens), linkRenames: v.linkRenames?.slice() });
 	}
 	else if (a.kind === "overwrite") {
 		const before = readFileSync(abs(a.path), "utf8"), disk = blob(a.seed, a.size);

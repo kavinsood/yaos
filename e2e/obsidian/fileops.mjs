@@ -271,12 +271,61 @@ export const dirOf = (p) => p.split("/").slice(0, -1).join("/");
  * Could `t` be a version of a file with these lineage entries ({ base, tokens }): an entry's base text followed by any
  * of its typed tokens in any order, the last token possibly partial (typing in progress).
  */
+// Link updates are optional for historical transient versions. Materializing
+// every subset copies a large note exponentially. Keep the ordered choices
+// instead, and match only the candidate's link targets. A choice applies to all
+// occurrences together, including targets that converged in an earlier rename.
+function renamedPrefix(t, entry) {
+	if (!entry.linkRenames?.length) return t.startsWith(entry.base) ? entry.base.length : -1;
+	const wanted = new Map();
+	const links = /\[\[([^|\]#]*)(\]\]|\||#)/g;
+	let before = 0, pos = 0;
+	for (const match of entry.base.matchAll(links)) {
+		const literal = entry.base.slice(before, match.index + 2);
+		if (!t.startsWith(literal, pos)) return -1;
+		pos += literal.length;
+		const target = /^([^|\]#]*)(\]\]|\||#)/.exec(t.slice(pos));
+		if (!target || target[2] !== match[2]) return -1;
+		if (wanted.has(match[1]) && wanted.get(match[1]) !== target[1]) return -1;
+		wanted.set(match[1], target[1]);
+		pos += target[0].length;
+		before = match.index + match[0].length;
+	}
+	const tail = entry.base.slice(before);
+	if (!t.startsWith(tail, pos)) return -1;
+	pos += tail.length;
+	const names = [...wanted.keys()], targets = [...wanted.values()], ops = entry.linkRenames;
+	// Reachability is a pruning condition, not permission: the search below
+	// still requires one consistent set of whole-note rewrite decisions.
+	const reachable = targets.map(target => {
+		const sets = Array(ops.length + 1); sets[ops.length] = new Set([target]);
+		for (let i = ops.length - 1; i >= 0; i--) {
+			sets[i] = new Set(sets[i + 1]);
+			if (sets[i].has(ops[i][1])) sets[i].add(ops[i][0]);
+		}
+		return sets;
+	});
+	const failed = new Set();
+	function matches(current, i) {
+		if (current.every((name, k) => name === targets[k])) return true;
+		if (i === ops.length || current.some((name, k) => !reachable[k][i].has(name))) return false;
+		const key = JSON.stringify([i, current]);
+		if (failed.has(key)) return false;
+		if (matches(current, i + 1)) return true;
+		const [from, to] = ops[i];
+		if (current.includes(from) && matches(current.map(name => name === from ? to : name), i + 1)) return true;
+		failed.add(key); return false;
+	}
+	return matches(names, 0) ? pos : -1;
+}
+
 export function acceptable(t, lineage) {
 	for (const e of lineage) {
 		if (e.merge && matchesOutsideMerge(e.merge, t)) return true;
 		if (t === e.base) return true;
-		if (!t.startsWith(e.base)) continue;
-		let rest = t.slice(e.base.length);
+		const end = renamedPrefix(t, e);
+		if (end < 0) continue;
+		let rest = t.slice(end);
 		const left = [...e.tokens];
 		for (;;) {
 			if (!rest) return true;
@@ -349,6 +398,9 @@ export class World {
 		const e = this.model.get(p);
 		if (e.merge) throw new Error("outside merge must converge before the next typing group");
 		const lin = this.lineage.get(p);
+		// New input extends the current branch, never every historical rewrite
+		// alternative. Freeze that family's token choices before adding input.
+		if (lin.at(-1).linkRenames?.length) lin.push({ base: e.text, tokens: new Set([...e.par, ...e.may]) });
 		lin[lin.length - 1].tokens.add(token);
 		if (how === "must") {
 			if (e.par.size || e.may.length) e.par.add(token); // order is unknown, but survival is still mandatory
@@ -419,9 +471,11 @@ export class World {
 			// native link rewrite. Preserve that exact rewrite of earlier bases,
 			// including their existing token choices, for transient checks only.
 			const lineage = this.lineage.get(p);
-			for (const entry of [...lineage]) {
-				const rewritten = rewrite(entry.base);
-				if (!entry.merge && rewritten !== entry.base) lineage.push({ base: rewritten, tokens: new Set(entry.tokens) });
+			for (const entry of lineage) {
+				if (entry.merge) continue;
+				const reachable = new Set([...entry.base.matchAll(/\[\[([^|\]#]*)(?:\]\]|\||#)/g)].map(m => m[1]));
+				for (const [from, to] of entry.linkRenames ?? []) if (reachable.has(from)) reachable.add(to);
+				if (reachable.has(oldName)) (entry.linkRenames ??= []).push([oldName, newName]);
 			}
 			const t = rewrite(e.text);
 			if (t === e.text) continue;
@@ -448,7 +502,7 @@ export class World {
 		this.lineage.get(p).push({ base: text, tokens: new Set() });
 	}
 	whose(text) {
-		for (const [p, lin] of this.lineage) if (lin.some((e) => e.base === text && text !== "")) return p;
+		for (const [p, lin] of this.lineage) if (text !== "" && lin.some((e) => renamedPrefix(text, e) === text.length)) return p;
 		return text === "" ? "<empty>" : "<no version of any note>";
 	}
 	violate(v) {

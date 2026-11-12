@@ -61,6 +61,50 @@ test("native link rewrites of an offline peer's earlier version are transient, n
 	assert.equal(finalOk(w.model.get("again.md"), again), false);
 });
 
+test("compact link history matches exhaustive whole-note rewrite choices", () => {
+	const original = "[[a]] [[a|alias]] [[a#heading]] [[b]] [[c]]\n";
+	const w = new World({ devs: {}, orig: new Map([["note.md", original]]), out: "", traceSrc: null });
+	w.typed("note.md", " mandatory");
+	let variants = new Set([original, original + " mandatory"]);
+	for (const [from, to] of [["a", "b"], ["b", "c"], ["c", "a"], ["a", "d"], ["b", "d"]]) {
+		w.updateLinks(from, to);
+		for (const text of [...variants]) {
+			let rewritten = text;
+			for (const end of ["]]", "|", "#"]) rewritten = rewritten.split(`[[${from}${end}`).join(`[[${to}${end}`);
+			variants.add(rewritten);
+		}
+		// Exhaust all target assignments, including inconsistent repeated links
+		// and independently plausible but mutually incompatible rewrite choices.
+		for (const a of ["a", "b", "c", "d", "alien"]) for (const b of ["a", "b", "c", "d"]) for (const c of ["a", "b", "c", "d"]) {
+			for (const suffix of ["", " mandatory", " mandat", " alien"]) {
+				const text = `[[${a}]] [[${a}|alias]] [[${a}#heading]] [[${b}]] [[${c}]]\n${suffix}`;
+				const expected = [...variants].some(v => text === v || (v.endsWith(" mandatory") && v.startsWith(text) && text.length >= v.length - 10));
+				assert.equal(acceptable(text, w.lineage.get("note.md")), expected, `${from}->${to}: ${text}`);
+			}
+		}
+		assert.equal(acceptable("[[a]] [[b|alias]] [[a#heading]] [[b]] [[c]]\n", w.lineage.get("note.md")), false);
+	}
+	assert.equal(finalOk(w.model.get("note.md"), w.model.get("note.md").text), true);
+	assert.equal(finalOk(w.model.get("note.md"), original), false);
+});
+
+test("large-note link history stays compact and new typing has one current branch", () => {
+	const original = "large unchanged body\n".repeat(24000) + Array.from({ length: 32 }, (_, i) => `[[n${i}]]`).join(" ");
+	const w = new World({ devs: {}, orig: new Map([["note.md", original]]), out: "", traceSrc: null });
+	for (let i = 0; i < 32; i++) w.updateLinks(`n${i}`, `renamed${i}`);
+	assert.equal(w.lineage.get("note.md").length, 33, "2^32 alternatives must not be materialized");
+	assert.equal(acceptable(original, w.lineage.get("note.md")), true);
+	const current = w.model.get("note.md").text;
+	assert.equal(acceptable(current, w.lineage.get("note.md")), true);
+	assert.equal(acceptable(current.replace("body", "wrong"), w.lineage.get("note.md")), false);
+	w.rebase("note.md", "replacement");
+	w.updateLinks("renamed0", "again"); // historical versions change; current text does not
+	w.typed("note.md", " next");
+	assert.equal(acceptable("replacement next", w.lineage.get("note.md")), true);
+	assert.equal(acceptable(original + " next", w.lineage.get("note.md")), false);
+	assert.equal(finalOk(w.model.get("note.md"), "replacement next"), true);
+});
+
 test("mandatory typing after concurrent typing cannot disappear", () => {
 	const w = model();
 	w.typed("note.md", " concurrent", "par");
