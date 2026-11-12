@@ -5864,6 +5864,54 @@ supervisor owns all subsequent launches. Evidence and the retry decision live
 under `results/release-supervisor-20261111-v17/recovery-6a243a13f93de2cf769e42a8-1`.
 No release hours are credited; the historical timeout remains unknown.
 
+## 2026-11-12 — isolated KWallet service recovery
+
+The key-survival phase completed its six basic-store cases, then stopped in
+`requireBenchKeyring` before launching the first KWallet app. Its authenticated
+seven-record journal contains setup failure and no dispatched scenario action;
+neither KWallet physical-device receipt exists. The saved Nov 5 environment
+pointed to a missing private D-Bus socket, and its old transient display service
+was absent. This is an evidenced bench prerequisite failure. The failed raw
+status, log and capture remain failed.
+
+Before changing the isolated wallet setup, the full phase, twelve physical
+profiles/vaults/XDG/runtime states, exact build, operator/recovery keys, encrypted
+bench wallet and its bench-only password, full failed-unit/process receipts and
+raw child-failure manifest were preserved privately. GitHub size/digest and all
+7,949 local files matched `linux-keyring-bus-failure-20261112-v20.tar.gz`:
+61,321,291 bytes, SHA-256
+`03ce9577847f0d2fc3bdc4fedd44ef48ea0a333823eef1fe33e58d69e4535aff`.
+The wrapper, Node and apps had already exited; no process was resumed.
+
+The restored `yaos-bench-keyring.service` is enabled persistently. Its private
+XDG/GPG/display/Qt environment is established before D-Bus activation, and all
+three wallet service names resolve to verified isolated daemons. Only the
+preserved synthetic wallet was unlocked with its existing private bench password.
+Fresh serial native diagnostics on both pinned apps completed two first-session
+SIGKILLs against unsaved durable prefixes, recovered encrypted keys and text,
+and authenticated their recordings. All four stopped vaults match their
+fifty-file models. Their full private archive is
+`linux-keyring-bus-native-diagnostic-20261112-v20.tar.gz`: 20,556,161 bytes,
+SHA-256 `7f779f5d03ab4711155dc5889718ad2557293216298f3ec52b5a3316b641b38d`;
+2,547 local files matched. The persistent sleep/idle/lid block inhibitor remained
+active, with no suspend during either diagnostic.
+
+All six completed basic-store cases revalidated against unchanged harness,
+dependency lock, exact build and pinned apps, authenticated recordings and
+twelve stopped models. The v20 replacement copies those raw captures with
+explicit provenance and preserved original result labels, then runs all six
+KWallet cases under fresh labels. No failed KWallet case receives credit.
+The external plan retains fourteen unaffected specifications and replaces
+twenty-six affected specifications, including campaign-reading archives,
+dependent matrices, qualification, random release clock and finalizer. The
+awake projection still reads unchanged native-gate mixed validation and is
+retained. Product, strict validators, qualification and clock sources are
+unchanged. The existing supervisor owns replacement launch; the worker did
+not launch the full replacement phase. Recovery evidence and the atomic
+decision are under
+`results/release-supervisor-20261111-v17/recovery-bda6e75caa509b1a33354e27-1`.
+No release hours are credited, and the historical timeout remains unknown.
+
 ## 2026-11-12 — durable worker-quit coverage recovery
 
 The corrected-product native gate passed sixteen permanent cases, then its
