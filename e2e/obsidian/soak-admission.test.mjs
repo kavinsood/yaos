@@ -72,10 +72,11 @@ function recoveryFixture(t){
  const modulePath=join(sourceRoot,'e2e/obsidian/entry.mjs');writeFileSync(modulePath,'export const input = 1;');
  const module={path:modulePath,sha256:hash('export const input = 1;')};
  const proof=put('native-validator.json',{violations:0});
- const recording=put('recording.json',{recordingQualityGreen:true,sessionPassed:true,metadata:{buildSha256:input.buildHash},network:[{complete:true},{complete:true}]});
  const postStop=put('stopped.json',{devices:{a:{files:50,matchesModel:true},b:{files:50,matchesModel:true}}});
  const harnessSnapshot=put('snapshot.json',{files:{'entry.mjs':module.sha256}});
- const target={schema:1,native:true,passed:true,violations:0,buildSha256:input.buildHash,productSource:input.productSource,entries:[modulePath],modules:[module],cases:['1.14.5','1.15.0'].map(version=>({version,proof,recording,postStop,harnessSnapshot}))};
+ const target={schema:1,native:true,passed:true,violations:0,buildSha256:input.buildHash,productSource:input.productSource,entries:[modulePath],modules:[module],cases:['1.14.5','1.15.0'].map(version=>({version,proof,postStop,harnessSnapshot,
+  recording:put('recording-'+version+'.json',{recordingQualityGreen:true,sessionPassed:true,metadata:{buildSha256:input.buildHash,version},network:[{complete:true},{complete:true}]}),
+ }))};
  const targetedNative=put('targeted.json',target);
  const admission={schema:1,mode:'soak-first-recovery',buildSha256:input.buildHash,productSource:input.productSource,harnessTree:'current-harness',baseline,classification,preservation,targetedNative,deferredCheckIds:[...ESSENTIAL_SOAK_CHECKS],deferredReasons:Object.fromEntries(ESSENTIAL_SOAK_CHECKS.map(id=>[id,'Conservatively deferred until full post-soak qualification']))};
  return{...input,harnessTree:'current-harness',sourceRoot,admission,put,target,module};
@@ -112,4 +113,9 @@ test('fast recovery rejects failed recording or independent stopped models',t=>{
   input.target.cases[0][fault]=input.put('bad-'+fault+'.json',fault==='recording'?{recordingQualityGreen:true,sessionPassed:false}:{devices:{a:{files:50,matchesModel:false},b:{files:50,matchesModel:true}}});
   input.admission.targetedNative=input.put('targeted.json',input.target);assert.throws(()=>validateSoakStart(input));
  }
+});
+test('recovery cannot relabel one pinned native recording as both versions',t=>{
+ const input=recoveryFixture(t);input.target.cases[1].recording=input.target.cases[0].recording;
+ input.admission.targetedNative=input.put('targeted.json',input.target);
+ assert.throws(()=>validateSoakStart(input),/another pinned version/);
 });

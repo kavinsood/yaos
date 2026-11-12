@@ -105,6 +105,7 @@ function validateRecoveryAdmission(admission,{buildHash,productSource,harnessTre
   const proof=jsonEvidence(c.proof,root);assert.equal(proof.violations,0,'targeted native validator failed');
   const recording=jsonEvidence(c.recording,root);assert.equal(recording.recordingQualityGreen,true);assert.equal(recording.sessionPassed,true);
   assert.equal(recording.metadata?.buildSha256,buildHash,'targeted recording used another build');
+  assert.equal(recording.metadata?.version,c.version,'targeted recording used another pinned version');
   assert.ok(Array.isArray(recording.network)&&recording.network.length>=2&&recording.network.every(n=>n.complete&&!n.truncatedTail&&(n.uncertainEnqueues??[]).length===0),'targeted recording network capture incomplete');
   const stopped=jsonEvidence(c.postStop,root),devices=stopped.devices??stopped;
   assert.ok(Object.keys(devices).length>=2&&Object.values(devices).every(d=>d.matchesModel===true&&d.files>0),'independent stopped model required');
