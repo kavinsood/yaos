@@ -1,6 +1,7 @@
 // Detached real-app mixed-session runner. Fresh synthetic pairs/triples; stop on the first failure, preserve it.
 // --build DIR --relay URL --out DIR --preflight JSON [--hours 24] [--steps 200] [--seed 1]
 // --validation bypasses release preflight and NEVER qualifies as the 24-hour gate.
+// --admission JSON permits the owner-authorized soak-first order; final suite qualification remains required.
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -15,6 +16,7 @@ import { sleep } from "./ui.mjs";
 import { readNotes } from "./restore.mjs";
 import {freezeDevices} from './freeze.mjs';
 import {awakeSnapshot,assertNoSuspend} from './linux-awake.mjs';
+import {validateSoakStart} from './soak-admission.mjs';
 const arg = (key, fallback) => { const i = process.argv.indexOf(key); return i < 0 ? fallback : process.argv[i + 1]; };
 const build = resolve(arg("--build", "")), relay = arg("--relay"), out = resolve(arg("--out", ""));
 const validation = process.argv.includes("--validation"), hours = Number(arg("--hours", "24"));
@@ -31,14 +33,13 @@ const sha = (file) => createHash("sha256").update(readFileSync(file)).digest("he
 const buildHash = sha(join(build, "main.js"));
 const preflightFile = arg("--preflight");
 const preflight = preflightFile ? JSON.parse(readFileSync(preflightFile, "utf8")) : null;
-if (!validation) {
- assert.ok(hours >= 24, "release gate requires at least 24 actual random-session hours");
- assert.ok(preflight?.realSuiteGreen === true && preflight.buildSha256 === buildHash && preflight.proofs?.length > 0,
-  "a passing real-suite preflight for this exact build is required");
-}
+const admissionFile=arg('--admission');
+const admission=admissionFile?JSON.parse(readFileSync(admissionFile,'utf8')):null;
 execFileSync("git", ["diff", "--exit-code", "--", "src", "e2e/obsidian", "scripts", "package.json"]);
 const source = execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
 const harnessTree = execFileSync("git", ["rev-parse", "HEAD:e2e/obsidian"], { encoding: "utf8" }).trim();
+const admissionState=validateSoakStart({validation,hours,preflight,admission,buildHash,
+ productSource:readFileSync(join(build,'source'),'utf8').trim(),harnessTree,root:ROOT});
 const upstream = execFileSync("git", ["rev-parse", "--abbrev-ref", "@{upstream}"], { encoding: "utf8" }).trim();
 execFileSync("git", ["merge-base", "--is-ancestor", source, upstream]);
 const configs = [{ name: "owner", ids: [] }, ...EXTRA_PLUGINS.map((p) => ({ name: p.id, ids: [p.id] })),
@@ -46,9 +47,14 @@ const configs = [{ name: "owner", ids: [] }, ...EXTRA_PLUGINS.map((p) => ({ name
 const required = ["open", "type", "rename", "move", "create", "delete", "newtab", "closetab", "nexttab", "split", "back", "forward",
  "togglemode", "undo", "paste", "replace", "reload", "restart", "plugin", "net", "external", "workerCrash", "engineRestart"];
 const state = { label, source, harnessTree, buildSha256: buildHash, validation, hours, steps, firstSeed,
+ admissionMode:admissionState.mode,qualificationPending:admissionState.qualificationPending,
+ ...(admission?{admissionSha256:sha(admissionFile)}:{}),
  startedAt: new Date().toISOString(), actualRandomMs: 0, status: "preparing", qualifies24h: false, coverage: {}, risky: {}, cases: [] };
 mkdirSync(out, { recursive: true });
-writeFileSync(join(out, "preflight.json"), JSON.stringify(preflight ?? { validation: true }, null, 2));
+if(admission) {
+ // This immutable input describes admission, never a claim of a green full suite.
+ writeFileSync(join(out,'admission.json'),readFileSync(admissionFile),{flag:'wx',mode:0o600});
+} else writeFileSync(join(out, "preflight.json"), JSON.stringify(preflight ?? { validation: true }, null, 2));
 const save = () => writeFileSync(join(out, "summary.json"), JSON.stringify(state, null, 2));
 const release = arg("--backup-release", "linux-bench-progress-2026-11-05");
 let githubToken, releaseId, activeDevices=[];

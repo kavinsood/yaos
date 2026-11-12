@@ -32,6 +32,24 @@ and correction commit when applicable. This is an agent decision record, not
 an owner approval request. Reclassifications get a new dated record. Never
 auto-label a failure harmless because a retry passed.
 
+## Owner-approved soak-first sequencing, 2026-11-12
+
+The owner approved running the randomized 24-hour soak before the broad switch,
+editing and file-operation matrices. Essential integrity regressions, pinned
+plugin/recovery checks, current prefilters and awake-clock proof still precede
+admission. The admission receipt hashes their actual passing evidence and the
+exact product/build/harness; it does not claim the complete suite is green.
+
+`soak.mjs --admission FILE` records immutable `admission.json` and marks full
+qualification pending. It uses the same 24 actual random-hour minimum, 28
+configurations, operation/risk coverage, independent stopped-vault oracle,
+recording checks, private backups and failure behavior as suite-first runs.
+Validation runs remain ineligible. A passing early soak alone authorizes no
+owner trial or release. After the broad matrices pass, full qualification and
+final handover must independently verify all suite checks and the completed
+soak on the same unchanged exact build and harness. An integrity failure or
+product change invalidates the affected clock; old evidence stays intact.
+
 ## Permanent native regression checkpoints
 
 `e2e/obsidian/fast-regressions.mjs` writes a `passed-checkpoint.json` only after

@@ -89,4 +89,9 @@ This bug class is catastrophic, so YAOS must not be able to corrupt a file even 
 2. 24 hours of random real-app sessions across the plugin matrix with zero oracle violations.
 3. Then a week of the owner's own use on a copy of their vault.
 
+The owner's 2026-11-12 amendment permits the 24-hour randomized run before the
+broad matrices. Both automated gates must pass on the same unchanged build
+before the owner trial. See [the sequencing policy](REAL-APP-RETRY.md#owner-approved-soak-first-sequencing-2026-11-12).
+
+
 No feature or optimization work until the gate is passed.
