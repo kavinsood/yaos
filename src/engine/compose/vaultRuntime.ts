@@ -17,6 +17,7 @@ import type { BrakeReport, ConflictReason, ContentHash, DocId, DocKind, Observed
 import { bytesToHex } from "../../core/codec/lib0";
 import { FULL_RECONCILE_IDLE_MAX_MS, type Budgets } from "../../core/limits";
 import { pathKey } from "../../core/paths/pathKey";
+import { syncedFileKey } from "../../core/plan/planner";
 import type { EnginePorts } from "../../ports";
 import type { BlobPort } from "../../ports/blob";
 import type { TimerHandle } from "../../ports/clock";
@@ -661,7 +662,10 @@ export class VaultRuntime {
 			const s = this.rec.ctx.synced(b.docId);
 			if (!s || s.fileGone) continue;
 			const viewKey = pathKey(b.path);
-			if (viewKey === s.pathKey) continue;
+			// Native renames move the TFile before the synced record advances. After publication,
+			// reconciliation can consume the observed rename while the bound doc still keeps its
+			// old disk base. Use the same identity decision as openDoc, as well as pending ancestry.
+			if (viewKey === syncedFileKey(s, this.rec.ctx.renames, this.rec.ctx.pk) || ops.bindTarget(this, viewKey)?.docId === b.docId) continue;
 			owners ??= new Set([...this.rec.ctx.store.synced.values()].filter((e) => !e.fileGone).map((e) => e.pathKey));
 			const pair = `${viewKey}\u0000${s.pathKey}`;
 			if (!owners.has(viewKey) && !(passEnd && this.strayViews.get(b.docId) === pair)) {

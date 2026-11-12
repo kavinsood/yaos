@@ -38,6 +38,20 @@ if(sourceProof)proofs.push({path:resolve(sourceProof),sha256:hash(sourceProof)})
 const json=file=>{const value=JSON.parse(readFileSync(file,'utf8'));proofs.push({path:file,sha256:hash(file)});return value};
 const versions=['1.14.5','1.15.0'];
 const uninterrupted=(a,b)=>{assert.ok(a&&b&&Number.isSafeInteger(a.suspendCount)&&a.suspendCount>=0&&Number.isSafeInteger(b.suspendCount)&&b.suspendCount>=0,'valid kernel suspend counters required');return assertNoSuspend(a,b)};
+assert.ok(campaign?.renameBindingProof,'explicit native large-note rename/rebind proof required');
+{
+ const dir=resultDir(campaign.renameBindingProof),q=json(join(dir,'confirmation.json'));
+ assert.equal(readFileSync(join(dir,'status'),'utf8').trim(),'exit 0');
+ assert.equal(q.renameBindingGreen,true);assert.equal(q.buildSha256,buildHash);assert.equal(q.productSource,source);
+ assert.equal(q.violations,0);uninterrupted(q.awakeBaseline,q.awakeEnd);
+ assert.deepEqual(q.cases.map(c=>c.version).sort(),[...versions].sort());
+ for(const c of q.cases){
+  assert.match(c.label,/^[a-z][a-z0-9-]*$/);
+  const report=JSON.parse(execFileSync(process.execPath,['e2e/obsidian/check-rename-binding.mjs',join(dir,c.version),c.proof.negative],{encoding:'utf8'}));
+  assert.deepEqual(report,json(join(dir,c.version+'-proof.json')));assert.deepEqual(report,c.proof);
+  assert.equal(report.buildSha256,buildHash);assert.equal(report.native,true);assert.equal(report.passed,true);assert.equal(report.violations,0);
+ }
+}
 assert.ok(campaign?.initialSaveProof,'explicit native initial-save integrity proof required');
 {
  const dir=resultDir(campaign.initialSaveProof),q=json(join(dir,'confirmation.json'));

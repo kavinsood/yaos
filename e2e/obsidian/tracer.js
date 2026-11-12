@@ -45,6 +45,15 @@
 				};
 			}
 		}
+		if (rt && !rt.__ytEngineEvents) {
+			rt.__ytEngineEvents = true;
+			const original = rt.onEngineEvent;
+			rt.onEngineEvent = function (message) {
+				if (message.t === "docRetarget") rec("yaos.retarget", { docId: message.docId, change: message.change,
+					slots: [...this.bindings.slots.values()].map((s) => ({ path: s.view.path, state: s.state, docId: s.doc?.docId, held: !!s.held })) });
+				return original.call(this, message);
+			};
+		}
 		if (!rt?.engine || rt.engine.__yt) return rt ? "hooked already" : "no yaos runtime";
 		const eng = rt.engine;
 		eng.__yt = true;
