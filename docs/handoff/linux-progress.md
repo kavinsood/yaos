@@ -6087,3 +6087,37 @@ strict validators, qualification requirements and release-hour checks are
 unchanged. No time from the failed soak is credited. The existing supervisor
 alone launches replacement full phases after the evidenced atomic retry decision
 under `results/release-supervisor-20261111-v17/recovery-fb9ee2f3188189013f8e6b39-1`.
+
+## 2026-11-12 — native gate self-resume command recovery
+
+The v23 native wrapper completed both forced wrong-row context-menu regressions,
+then passed the same path to the permanent gate's `--out` and `--resume-from`.
+The unchanged freshness assertion rejected it before creating regression output
+or launching any regression app. The generator had cascaded its intended v19
+resume source through the later global v19-to-v23 output replacement. Executing
+that exact prelaunch guard confirms rejection of the old command and acceptance
+of distinct fresh v24 output with the intended v19 checkpoint source. No product,
+validator, qualification or release-clock source changed.
+
+The full failed attempt, both physical profiles/vaults/XDG/runtime states,
+original fixtures, all private synthetic bench keys, exact product build, full
+failed-unit/process receipts and raw child-failure manifest were backed up before
+resource release. GitHub size/digest and 2,313 local file comparisons verified
+`linux-native-self-resume-failure-20261112-v24.tar.gz`: 2,210,265 bytes, SHA-256
+`c8dab8cef3750c7f2d82c2c786224eeb39fcade550808cc1e1ee63fc6fd4bf6a`.
+The unit and apps had already exited; neither was resumed. The persistent
+current-user sleep/idle/lid block inhibitor remains active.
+
+Both completed context cases retain their sixteen dismissed wrong menus and
+sixteen intended renames, with two independently rechecked stopped hundred-file
+corpora. Their captures and physical bytes are pinned for explicit composition;
+the failed gate receives no credit. Captured v19 dependency locks still match.
+The normal strict checkpoint resolver rehashes each old native case and reruns
+changed inputs. Fresh v24 specifications cover the native phase, campaign-reading
+archives, admission, actual random clock, release archive, switch prerequisite,
+full qualification/archive and finalizer. All 29 completed unrelated stage
+specifications remain unchanged, including the standalone v21 awake projection.
+The worker launches no replacement full phase; the existing supervisor owns
+sequencing. Recovery evidence and the atomic decision are under
+`results/release-supervisor-20261111-v17/recovery-4bf53fda77c863faf87de7fc-1`.
+No release hours are credited; historical unknown failures remain unknown.
