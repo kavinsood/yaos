@@ -6269,3 +6269,47 @@ and the actual 24-hour clock threshold are unchanged. No failed time is credited
 The existing supervisor owns replacement phase launches; the worker supplies the
 private recovery evidence and atomic retry decision under
 `results/release-supervisor-20261111-v17/recovery-70817e497029c24769be1573-1`.
+
+## 2026-11-12 — native uncommitted-prefix coverage recovery
+
+The v28 permanent gate stopped before its third worker fault, while waiting for
+an acknowledged prefix with actual uncommitted recovery bytes. Its first two
+faults and command-palette replacements completed. Authenticated CDP proves the
+third prefix was inserted, but neither its fault suffix nor the third fault was
+sent. The native trace records that exact prefix acknowledged at version four
+and saved without pending input. Independent reconstruction from generate(1)
+and the recorded input strings matches all fifty files on both frozen peers;
+no resulting vault bytes were adopted as expected. There are no unexplained
+physical differences. This is a harness coverage-window failure, not evidence
+from a timeout message or a successful retry.
+
+The complete failed phase, every physical phase device, private bench keys,
+exact build, encrypted recordings, full unit/process receipts and raw child
+manifest were privately preserved. GitHub size/digest and 28,559 local file
+comparisons verified `linux-native-uncommitted-failure-20261112-v29.tar.gz`:
+170,681,022 bytes, SHA-256
+`c4d8373615d52b2ef11ce2721f896273dc34e6cae5c3321bdbd5cf12257e5e79`.
+All twelve frozen processes were killed without resuming apps or wrapper.
+The persistent current-user sleep/idle/lid block inhibitor remains active.
+
+Only worker-uncommitted.json changes: six preceding prefix gaps become 350 ms
+instead of 20 ms, separating earlier input from the fresh compound prefix by
+more than the 300 ms open-frame cap. The old fixture is preserved separately.
+All bytes, action checks, six faults/replacements and strict requirements remain.
+Fresh Obsidian 1.14.5 and 1.15.0 each complete thirteen native actions with zero
+violations and six risky uncommitted snapshots. All four stopped fifty-file
+vaults match. This is diagnostic proof, with no release-clock credit.
+
+The v29 candidate retains all fifteen unrelated completed stage specifications
+and both completed native context cases. A composed raw checkpoint source takes
+only passed checkpoints from v28 and v26; the normal strict resolver rehashes
+inputs, raw evidence and stopped profiles, and reruns missing or changed cases.
+The failed case receives no credit. Native gate, affected prefilters, their
+campaign-reading archives, admission, actual random clock, release archive,
+switch prerequisite, full qualification/archive and finalizer receive fresh
+immutable specifications. The standalone awake validation consumes no changed
+fixture or campaign and retains its specification. Product, dependencies,
+validators, qualification and actual 24-hour thresholds remain unchanged.
+The existing supervisor alone launches replacement full phases after the
+atomic decision under
+`results/release-supervisor-20261111-v17/recovery-ad25fe7ec30abffacf39694e-1`.

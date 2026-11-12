@@ -313,3 +313,21 @@ editor text on either side of a durable replica. Neither production state nor
 editor contents are assigned through evaluation. The original keyboard fixture
 and failed capture remain recoverable from their source commits and private
 archives.
+
+## Uncommitted worker fixture frame separation
+
+The permanent `worker-uncommitted.json` fixture gives each preceding `zqNprefix`
+input a 350 ms gap before worker discovery and the fresh compound `uqNprefix`.
+The old 20 ms gaps could overlap outstanding native framing/commit work: the
+v28 capture acknowledged the third prefix and saved its exact bytes without
+observing the required uncommitted window. Waiting longer in that prefix guard
+cannot recreate a window after durability. The old workload remains in
+`worker-uncommitted-20ms-gap.json`.
+
+This changes only those six preceding gaps, beyond the product's 300 ms open
+frame maximum. Every input byte, action/oracle boundary, native fault, engine
+replacement and continued-focus check remains. The read-only prefix guard still
+requires actual recovery bytes for all six prefixes; the strict validator still
+requires at least four uncommitted fault snapshots. Both pinned native apps
+exercise all six risky snapshots with the separated fixture. No product,
+validator or qualification threshold changes accompany this correction.
