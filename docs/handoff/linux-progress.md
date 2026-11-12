@@ -6,8 +6,8 @@ Commit `7254a67d` adds exact-build/harness admission tied to essential passing
 native evidence, while recording full qualification as pending. All existing
 random-hour, coverage, recording, model, backup and integrity-stop requirements
 remain. Both automated gates must pass on the same unchanged build before any
-owner-copy trial. The private controller plan is being updated to execute this
-order; inspect live supervisor state for the actual running phase.
+owner-copy trial. The private controller plan was activated at 08:01:55 UTC; inspect live
+supervisor state for the actual running phase.
 
 The corrected rename-binding product remains `4fedc221…`; prior-build native
 credit was invalidated after that real integrity correction. The corrected
@@ -5962,3 +5962,39 @@ and release-clock reset remain in force; no release hours are credited and the
 historical timeout remains unknown. The supervisor owns the full replacement
 launch. Recovery evidence is under
 `results/release-supervisor-20261111-v17/recovery-aae4d2cfc3773bd7d9106183-1`.
+
+## 2026-11-12 — soak-first sequencing activated
+
+The owner's explicit “Agreed.” approved the proposed order change. Commit
+`7254a67d` implements essential admission separately from full-suite preflight.
+Six admission tests reject stale or wrong-build evidence, missing checks,
+validation/qualification confusion, path escapes and shortened release clocks.
+Full lint and oracle/recording checks passed. Product source and bundle did not
+change. No existing release coverage threshold or independent oracle changed.
+
+At 08:01:55 UTC, the persistent supervisor's live plan was atomically replaced
+with the reviewed v21 sequence. All 23 completed receipts and the running final
+simulation prefilter were retained. A narrow prefilter composition refreshes
+only lint/oracle checks affected by the harness change, retaining six unaffected
+checks, including both simulations. Current-supervisor awake validation runs
+one fresh 40-group native case. Remaining essential loading and rename evidence
+then admit the actual 24-hour soak before the broad 264/96/60 matrices. Genuine
+full-suite qualification and its verified archive follow the matrices. Final
+handover requires both automated gates on the same exact build and harness,
+the original immutable admission hash, all existing suite counts, independent
+stopped models, 28 configurations, risk counts and verified private archives.
+
+Review caught and corrected an obsolete v19 awake-proof wait in the future
+switch wrapper; a fresh v21 wrapper awaits current prefilters, awake proof and
+the early soak while retaining the original broad-case labels and outputs.
+The live plan is `run/release-phase-commands-20261111-v17.json`; activation
+receipt is `run/soak-first-activation-20261112-v21.json`. The candidate campaign
+filename intentionally retains its `.pending.json` suffix as an immutable
+referenced input; it is now the active campaign, not awaiting owner approval.
+
+The full controller/campaign/queue/admission/finalizer bootstrap is privately
+backed up as `linux-soak-first-controller-20261112-v21.tar.gz`, 30,219 bytes,
+SHA-256 `f1b818ad5b36ab77f92cee0dc147267a7d5e9f56c83aefc9a5f8ddc35eec8b33`;
+remote size and digest match. The actual release clock has not started at this
+activation; no qualification or random time is fabricated. No owner action is
+pending. The persistent controller owns launch and automatic failure recovery.
