@@ -6347,3 +6347,47 @@ and unchanged prefilters keep their inputs. Product and dependency bytes and all
 release thresholds are unchanged. The existing supervisor alone launches the
 replacement phase after the atomic decision under
 `results/release-supervisor-20261111-v17/recovery-e3c1b8438b4756b53013906d-1`.
+
+## 2026-11-13 — empty destination folder-move recovery
+
+The fourth v30 random session stopped after a native folder-picker move. The
+initiating peer still had an empty `façade` directory after another peer moved
+its notes into `buffer/façade`. Both pinned Obsidian sources allocate an available
+numbered destination; the native trace records `buffer/façade` → `façade 1`.
+The action harness instead waited for unnumbered `façade`. Applying only that
+recorded path change to the pre-move independent model matches every note hash
+on all three frozen peers, with no text adopted from resulting vaults. This is
+a demonstrated harness destination-prediction fault, not a timeout classification.
+
+Before retirement, the failed phase, all existing physical phase profiles,
+vaults, XDG/runtime states, private bench keys, exact build, encrypted recordings,
+full unit/process receipts and raw child-failure manifest were privately archived.
+GitHub size/digest and 8,283 local file comparisons verified
+`linux-soak-folder-move-failure-20261113-v31.tar.gz`: 52,377,174 bytes, SHA-256
+`163bb5235f2df0d179f7c14cea09b1ee90aa7fdda9e2e00d150ef70abd8cdfec`.
+All 18 frozen processes were killed without resuming apps or wrapper. The
+persistent current-user sleep/idle/lid block inhibitor remains active.
+
+The folder-menu action now predicts the available numbered destination from
+pre-input filesystem state, including empty directories. Independent content
+and convergence checks are unchanged. The permanent replay
+`folder-move-empty-destination.json` moves a folder through one peer and back
+through the other. Obsidian 1.14.5 and 1.15.0 each perform both native moves with
+zero violations, including the numbered destination. All four stopped 50-file
+vaults match the independent model; complete recording checks pass. Its private
+archive is 15,192,454 bytes, SHA-256
+`0ca59cf39e1c0385e25b014519aa3818b202d8127a9e706ec28dfe0bc8bdc9fb`.
+Full lint and oracle/recording prefilters pass. These diagnostics add no release
+hours. Two diagnostic setup/input mistakes were separately preserved, privately
+backed up and classified before retiring their resources; their statuses stay red.
+
+The v31 campaign refreshes actual changed-action consumers, strict native and
+independent prefilter checkpoints, dependent archives, awake projection, admission,
+random clock, broad-matrix waiters, qualification and final handover. Thirteen
+unaffected completed stage specifications remain. Native context cases imported
+the changed module and run fresh; normal checkpoint resolvers decide all other
+reuse. The three old random passes consumed the changed action module and add
+no time to the fresh clock. Product/dependency bytes, qualification checks and
+the actual 24-hour minimum are unchanged. The existing supervisor alone launches
+the replacement full phases. Evidence and the atomic retry decision are under
+`results/release-supervisor-20261111-v17/recovery-94ba4cde6cb3de8da3697a79-1`.

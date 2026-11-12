@@ -211,7 +211,15 @@ async function pickFolder(d, folder) {
 
 async function move(w, d, a) {
 	const isFolder = !w.model.has(a.path);
-	const to = join2(a.to, a.path.split("/").pop());
+	let to = join2(a.to, a.path.split("/").pop());
+	// The native folder picker allocates a numbered name when even an empty
+	// directory occupies the destination. Remote file moves can leave such a
+	// directory behind. Resolve from pre-input filesystem state, never from
+	// the resulting move or note contents.
+	if (isFolder && a.via === "menu") {
+		const requested = to;
+		for (let n = 1; existsSync(join(d.vault, to)); n++) to = `${requested} ${n}`;
+	}
 	await d.front();
 	if (a.via === "drag") await d.dragRow(a.path, a.to);
 	else if (a.via === "menu") { await d.rightClickRow(a.path); await d.menuItem(isFolder ? "Move folder to" : "Move file to"); await pickFolder(d, a.to); }
