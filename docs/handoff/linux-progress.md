@@ -5769,3 +5769,45 @@ unknown. Controller admission and syntax/graph checks passed. The existing
 supervisor owns replacement launch and sequencing. Evidence and the atomic retry
 decision are under
 `results/release-supervisor-20261111-v17/recovery-0033b5d874d8770eb1cdc97d-1`.
+
+
+## 2026-11-12 — edit archive size and private asset capacity recovery
+
+The completed edit matrix retains all 96 native cases on the exact `fc1a3239…`
+build. Its archive wrapper failed after producing a complete 3,824,593,108-byte
+compressed tar, at the existing 1.9GB single-asset assertion. Every one of the
+229,359 archived files matched local bytes. Independent revalidation also
+matched all four stopped physical vaults against their final filesystem models.
+No native child failed or launched in the archive phase.
+
+The full original compressed archive is preserved as four ordered private
+assets, with concatenation SHA-256
+`9239daef69995b6d52dba4aceee86c12cd469910f314fb04c8f3b5b05e0df46a`.
+All part sizes and GitHub digests were verified. A separate complete physical
+preservation includes the four profiles/vaults/XDG/runtime/configurations,
+operator and recovery keys, exact build, full failed-unit/process receipts,
+frozen/quiesced captures and raw child-failure manifest:
+`linux-edit-archive-failure-preservation-20261112-v15.tar.gz`, 45,913,234 bytes,
+SHA-256 `6d4af64ba8ef739d11f533eb7bb997f054e650b198fb22d7f0b5f5ca9017a77d`.
+Content verification passed before retirement admission. The failed wrapper
+had already exited; no processes or apps remained, and none was resumed.
+The persistent current-user sleep/idle/lid block inhibitor remains active.
+
+Preservation encountered the old private draft's evidenced 1,000-asset limit.
+Its failed upload log remains failed. New evidence uploads use private draft
+`linux-bench-recovery-2026-11-12` (442381461); fresh readers verify assets across
+both drafts. Existing assets remain intact. The random runner uses its existing
+explicit backup-release option; no product, native harness, qualifier or clock
+source changed. Every original finalizer assertion remains in the fresh version,
+with recursive checks added for referenced multipart assets.
+
+The fresh v15 edit archive index verifies every retained input and ordered
+asset before sealing current campaign metadata. The external plan retains ten
+unchanged stage specifications and gives twelve affected archive, file-operation,
+qualification/clock and finalizer stages fresh commands and receipts. A new
+immutable campaign preserves the original campaign bytes and all completed
+native results. No replacement full phase was launched by this worker; the
+existing supervisor owns sequencing. No release hours are credited, and the
+historical timeout remains unknown. Classification, backups, graph checks and
+controller admission receipts are under
+`results/release-supervisor-20261111-v17/recovery-02731ca0cd649bd13db0c369-1`.
