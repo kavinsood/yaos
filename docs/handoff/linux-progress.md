@@ -6554,3 +6554,59 @@ The existing supervisor alone launches the replacement full phase after the
 evidenced atomic decision under
 `results/release-supervisor-20261111-v17/recovery-15c792df333d7a08792b6fbb-1`.
 This recovery does not claim completion of the release gate or owner trial.
+
+## 2026-11-13 — concurrent reconnect prefix oracle recovery
+
+The ninth v35 random session reported an unexpected 419-character editor value
+while reconnecting concurrent writers. Authentication of 62,816 original CDP
+frames proves the two complete native keyboard tokens. Two read-only observations
+capture exactly blob(139,400), the remote prefix ` zq147`, then the complete local
+token ` zq146x651279`. The captured old matcher rejects that version because it
+permits a partial token only at the end. Native transactions later extend that
+same remote prefix to its complete input. All 58 stopped files on both original
+peers match the independently constructed final model. No resulting vault text
+was adopted as expected. This establishes a harness model fault; the final
+mandatory-input and independent corruption checks remain unchanged.
+
+Before retirement, the complete failed phase, every existing physical phase
+profile/vault/XDG/runtime, private bench keys, exact build, encrypted recordings,
+full failed-unit process receipts and raw child manifest were privately preserved.
+GitHub size/digest and 21,140 local file comparisons verify
+`linux-soak-concurrent-editor-failure-20261113-v40.tar.gz`: 86,140,837 bytes,
+SHA-256 `2f083b6fdfd7c91d806fd91fd783f91dac5d0b40087c15b0e6b774970204b3b8`.
+All twelve frozen processes were killed without resuming any app or wrapper.
+The persistent current-user sleep/idle/lid block inhibitor remains active.
+
+The transient matcher now records explicitly concurrent tokens and permits each
+proper prefix once before another concurrent token. Foreign bytes, duplicates,
+interleaving and missing final mandatory tokens remain rejected. Thirteen oracle
+unit tests and lint pass. The first focused workload completed cleanly but missed
+the required sampled intermediate window; its strict coverage validator stays
+failed. Its full private archive verifies at 12,628,556 bytes, SHA-256
+`ea71c513adaa45eae674f39a17e1b5c0829b18bd23603a0c09e5dbdc6c622712`.
+A recorded read-only observer adds no input, focus change or product mutation.
+
+The fresh v41 focused proof passes on Obsidian 1.14.5 and 1.15.0: twenty groups,
+seventy native actions, twelve actual prefix-before-complete-token observations,
+zero violations, authenticated recordings and four exact stopped fifty-file
+vaults. Both proofs also authenticate and reject the original observation with
+its actual old matcher. GitHub digest/size and 8,355 local comparisons verify
+`linux-concurrent-prefix-native-regression-20261113-v41.tar.gz`: 30,312,036 bytes,
+SHA-256 `f24b0596e3b4706617d1ceae640f88eac2824e00df9c063e7a37f94baa45cb35`.
+These diagnostics provide no release hours.
+
+The v41 continuation retains seven unaffected completed stage specifications and
+refreshes thirty-six affected/dependent specifications. Drawing and tab-close
+also import the changed module and therefore receive fresh actual native runs.
+The new admitted twenty-four-hour random clock comes before broader affected
+checks, with zero failed-clock carry. Normal strict native and prefilter
+checkpoint resolvers retain only matching passed evidence. All forty-three
+mandatory stages and fifteen deferred essential obligations remain. The native
+gate includes the new focused regression on both versions; qualification and
+finalizer additionally recheck its current scoped source, recordings and stopped
+models. The finalizer's incomplete-campaign negative control creates no owner
+artifact. The exact active plan passes strict operational verification; the
+actual supervisor admission functions accept the prepared decision. Only the
+existing supervisor launches the replacement full phase after the atomic retry
+decision under `results/release-supervisor-20261111-v17/recovery-aef902d571b72b0473bde57a-1`.
+No release-gate completion or owner trial is claimed.
