@@ -1,5 +1,21 @@
 # Manual finite suite
 
+**First actual launch failed, 2026-11-14 00:35 IST.** Do not treat this runner as
+real-app validated. Run `finite-20261113T190546Z-manual` completed 21 steps
+(1 pass, 20 failures) before operator termination. Generated device labels include
+uppercase timestamp letters and version dots rejected by the recording layer.
+Additionally, actual Electron processes did not retain the environment marker
+used for cleanup; five detached app trees accumulated. The runner was terminated
+and all 30 associated app processes killed using its recorded device PIDs and
+process ancestry. No automatic retry or restart occurred; no code fix was applied
+during the run. The remaining 493 steps did not complete.
+
+Evidence: `~/yaos-bench/results/finite-20261113T190546Z-manual`, including
+`operator-stop.json`; archive:
+`~/yaos-bench/archives/finite-20261113T190546Z-manual-runner-failure.tar.gz`, SHA256
+`8305941dc476b2ad30a7a8b2a4366cfce73046f963f7551eaa6579c65f91081a`.
+All testing is stopped pending human review of these runner defects.
+
 The owner suspended randomized soaking indefinitely on 2026-11-14. The sole
 objective is this finite suite, on the same exact prebuilt plugin bundle.
 
