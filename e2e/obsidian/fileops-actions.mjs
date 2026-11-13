@@ -274,7 +274,7 @@ async function move(w, d, a) {
 		for (let n = 1; existsSync(join(d.vault, to)); n++) to = `${requested} ${n}`;
 	}
 	await d.front();
-	if (a.via === "drag") await d.dragRow(a.path, a.to);
+	if (a.via === "drag") await d.dragRow(a.path, a.to, { wheelAfterHover: a.dragWheel ?? 0 });
 	else if (a.via === "menu") { await d.rightClickRow(a.path); await d.menuItem(isFolder ? "Move folder to" : "Move file to"); await pickFolder(d, a.to); }
 	else { await onPath(d, a.path); await d.o.palette("Move current file to another folder"); await pickFolder(d, a.to); }
 	await waitPath(d, isFolder ? [...w.model.keys()].find((k) => k.startsWith(`${a.path}/`)).replace(a.path, to) : to, true);

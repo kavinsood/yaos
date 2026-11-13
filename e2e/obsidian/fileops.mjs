@@ -220,9 +220,22 @@ export class Dev {
 		await waitFor(() => this.ev(`(() => { const s = app.keymap.windowScopes.get(window)?.scope; return s?.keys.some(k => k.key === 'ArrowUp') && s.keys.some(k => k.key === 'ArrowDown') && s.keys.some(k => k.key === 'Enter'); })()`), { what: `native context menu of ${path} owns the keyboard` });
 	}
 	async menuItem(label) { await this.o.click(".menu .menu-item", label); }
-	/** Drag a row onto a folder row: the real drag starts in the app (its dragstart data); the drop is delivered at the folder. */
-	async dragRow(path, folderPath) {
+	/** Acquire the native drag source and destination; explorer coordinates can move between events. */
+	async dragRow(path, folderPath, { wheelAfterHover = 0 } = {}) {
+		if (!Number.isFinite(wheelAfterHover)) throw new Error("drag wheel delta must be finite");
 		await this.front();
+		await this.ev(`(() => {
+			if (!window.__rowDrag) {
+				window.__rowDrag = { events: [] };
+				for (const type of ['dragstart', 'dragenter', 'dragover', 'drop']) window.addEventListener(type, e => {
+					const event = { type, path: e.target.closest?.('[data-path]')?.dataset.path ?? null,
+						x: e.clientX, y: e.clientY, scrollTop: document.querySelector('.nav-files-container')?.scrollTop };
+					window.__rowDrag.events.push(event);
+					window.__yt?.rec('input.row-drag', event);
+				}, true);
+			}
+			window.__rowDrag.events = [];
+		})()`);
 		let data = null;
 		const off = this.o.c.on((m) => { if (m.method === "Input.dragIntercepted") data = m.params.data; });
 		await this.o.c.send("Input.setInterceptDrags", { enabled: true });
@@ -232,8 +245,42 @@ export class Dev {
 			await this.mouse("mousePressed", a.x, a.y, { buttons: 1 });
 			for (let i = 1; i <= 6 && !data; i++) { await this.mouse("mouseMoved", a.x + i * 3, a.y + i * 3, { buttons: 1 }); await sleep(50); }
 			if (!data) throw new Error(`no drag started on ${path}`);
-			const b = await this.rowPoint(folderPath);
-			for (const type of ["dragEnter", "dragOver", "dragOver", "drop"]) { await this.o.c.send("Input.dispatchDragEvent", { type, x: b.x, y: b.y, data }); await sleep(60); }
+			if (!(await this.ev(`window.__rowDrag.events.find(e => e.type === 'dragstart')?.path === ${JSON.stringify(path)}`))) throw new Error(`drag started on another row: ${path}`);
+			let b;
+			for (const type of ["dragEnter", "dragOver", "dragOver"]) {
+				b = await this.rowPoint(folderPath);
+				await this.o.c.send("Input.dispatchDragEvent", { type, x: b.x, y: b.y, data });
+				await sleep(60);
+				// An explicit replay input exercises a viewport change while dragging.
+				if (type === "dragOver" && wheelAfterHover) {
+					const before = await this.ev("document.querySelector('.nav-files-container').scrollTop");
+					await this.o.c.send("Input.dispatchMouseEvent", { type: "mouseWheel", x: b.x, y: b.y, deltaX: 0, deltaY: wheelAfterHover });
+					await waitFor(() => this.ev(`document.querySelector('.nav-files-container').scrollTop !== ${before}`), { what: "native wheel scroll during drag" });
+					await this.ev(`window.__yt?.rec('input.drag-wheel', { before: ${before}, after: document.querySelector('.nav-files-container').scrollTop, deltaY: ${wheelAfterHover}, point: ${JSON.stringify(b)}, pathAtOldPoint: document.elementFromPoint(${b.x}, ${b.y})?.closest('[data-path]')?.dataset.path ?? null })`);
+					wheelAfterHover = 0;
+				}
+			}
+			// Re-aim before the irreversible drop. Native hover acknowledges which
+			// folder's handler owns the drag, beyond a geometry-only hit test.
+			let acknowledged = false;
+			for (let i = 0; i < 3 && !acknowledged; i++) {
+				b = await this.rowPoint(folderPath);
+				await this.o.c.send("Input.dispatchDragEvent", { type: "dragOver", x: b.x, y: b.y, data });
+				acknowledged = await this.ev(`(() => {
+					const v = app.workspace.getLeavesOfType('file-explorer')[0].view, item = v.fileItems[${JSON.stringify(folderPath)}];
+					const actual = window.__rowDrag.events.at(-1);
+					const pointPath = document.elementFromPoint(${b.x}, ${b.y})?.closest('[data-path]')?.dataset.path;
+					const ok = actual?.type === 'dragover' && actual.path === ${JSON.stringify(folderPath)}
+						&& pointPath === ${JSON.stringify(folderPath)} && app.dragManager.hoverEl === item?.el && v.lastDropTargetEl === item?.el;
+					window.__yt?.rec('input.drag-target', { intended: ${JSON.stringify(folderPath)}, actual: actual?.path, pointPath,
+						nativeHover: app.dragManager.hoverEl === item?.el, nativeHandler: v.lastDropTargetEl === item?.el, acknowledged: ok });
+					return ok;
+				})()`);
+			}
+			if (!acknowledged) throw new Error(`native drag target never acknowledged ${folderPath}`);
+			await this.o.c.send("Input.dispatchDragEvent", { type: "drop", x: b.x, y: b.y, data });
+			const drop = await this.ev("window.__rowDrag.events.findLast(e => e.type === 'drop')");
+			if (drop?.path !== folderPath) throw new Error(`native drop missed ${folderPath}: ${drop?.path}`);
 			await this.mouse("mouseReleased", b.x, b.y, { buttons: 0 });
 		} finally {
 			off();
