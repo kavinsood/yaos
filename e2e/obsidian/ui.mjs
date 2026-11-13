@@ -2,6 +2,73 @@
 // person drives the app. Element lookup runs in the page; every action goes through Input.* (no element.click()).
 import { connect } from "./cdp.mjs";
 
+let pointerSequence = 0;
+/** Resolve an actual DOM node, measure it afresh after hover, and dispatch one native click.
+ * Coordinates are an implementation detail of CDP Input, never caller-supplied pixels.
+ * A moved/covered node or wrong pointer receiver fails; the action is never retried.
+ */
+export async function clickDomNode(c, expression, { timeoutMs = 10_000, clickCount = 1, modifiers = 0, button = "left", fractionX = .5, fractionY = .5, allowDetachOnPress = false } = {}) {
+	if (![fractionX, fractionY].every(n => Number.isFinite(n) && n > 0 && n < 1)) throw new Error("DOM click fractions must be inside the target");
+	const deadline = Date.now() + timeoutMs, token = `__yaosPointer${++pointerSequence}`;
+	let objectId;
+	try {
+		// Readiness polling sends no input and does not retry a failed action.
+		for (;;) {
+			const found = await c.send("Runtime.evaluate", { expression: `(${expression})`, returnByValue: false });
+			if (found.exceptionDetails) throw new Error(found.exceptionDetails.exception?.description ?? found.exceptionDetails.text);
+			objectId = found.result.objectId;
+			if (found.result.subtype === "node" && objectId) break;
+			if (objectId) { await c.send("Runtime.releaseObject", { objectId }); objectId = null; }
+			if (Date.now() >= deadline) throw new Error(`DOM node not found: ${expression}`);
+			await sleep(100);
+		}
+		await c.send("DOM.scrollIntoViewIfNeeded", { objectId });
+		const measure = async () => {
+			const measured = await c.send("Runtime.callFunctionOn", { objectId, returnByValue: true,
+				functionDeclaration: `function() {
+					if (!this.isConnected) throw new Error('DOM click target detached');
+					const r=this.getBoundingClientRect(), x=r.left+r.width*${fractionX}, y=r.top+r.height*${fractionY};
+					const hit=document.elementFromPoint(x,y);
+					if (!r.width || !r.height || !hit || !(hit===this || this.contains(hit))) throw new Error('DOM click target covered or outside viewport');
+					return {x,y};
+				}` });
+			if (measured.exceptionDetails) throw new Error(measured.exceptionDetails.exception?.description ?? measured.exceptionDetails.text);
+			return measured.result.value;
+		};
+		let point = await measure();
+		await c.send("Input.dispatchMouseEvent", { type: "mouseMoved", ...point, modifiers });
+		await c.evaluate("new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))");
+		point = await measure();
+		const installed = await c.send("Runtime.callFunctionOn", { objectId, returnByValue: true,
+			functionDeclaration: `function() {
+				const target=this, events=[], listener=e=>events.push({type:e.type,matched:e.target===target || target.contains(e.target)});
+				window[${JSON.stringify(token)}]={events,listener};
+				for(const kind of ['pointerdown','pointerup']) window.addEventListener(kind,listener,true);
+			}` });
+		if (installed.exceptionDetails) throw new Error("could not record DOM pointer receivers");
+		await c.send("Input.dispatchMouseEvent", { type: "mousePressed", ...point, button, clickCount, modifiers });
+		let detachedAfterPress = false;
+		if (allowDetachOnPress) {
+			const detached = await c.send("Runtime.callFunctionOn", { objectId, returnByValue: true, functionDeclaration: "function(){return !this.isConnected}" });
+			if (detached.exceptionDetails) throw new Error("could not verify DOM removal after press");
+			detachedAfterPress = detached.result.value === true;
+		}
+		await c.send("Input.dispatchMouseEvent", { type: "mouseReleased", ...point, button, clickCount, modifiers });
+		const receipt = await c.evaluate(`window[${JSON.stringify(token)}]?.events`);
+		// A right press can open the menu before release; its new DOM may receive
+		// pointerup. The press must still target the exact requested node.
+		// A known close control can remove itself on pointerdown. Only an explicitly
+		// opted-in action whose exact node actually detached may omit its release receipt.
+		const pressOnly = button === "right" || detachedAfterPress;
+		const required = pressOnly ? receipt?.filter(e => e.type === "pointerdown") : receipt;
+		if (required?.length !== (pressOnly ? 1 : 2) || required.some(e => !e.matched)) throw new Error("native click missed its DOM target; no retry");
+		return { ...point, detachedAfterPress };
+	} finally {
+		await c.evaluate(`(()=>{const r=window[${JSON.stringify(token)}];if(r)for(const kind of ['pointerdown','pointerup'])window.removeEventListener(kind,r.listener,true);delete window[${JSON.stringify(token)}]})()`).catch(() => {});
+		if (objectId) await c.send("Runtime.releaseObject", { objectId }).catch(() => {});
+	}
+}
+
 const MOD = process.platform === "darwin" ? 4 : 2; // CDP modifier bit: Meta on macOS, Ctrl elsewhere
 
 export async function obsidian(title = "", { port } = {}) {
@@ -33,15 +100,9 @@ export async function obsidian(title = "", { port } = {}) {
 			await sleep(100);
 		}
 	}
-	async function clickAt(x, y, { clickCount = 1, modifiers = 0 } = {}) {
-		await c.send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y, modifiers });
-		await c.send("Input.dispatchMouseEvent", { type: "mousePressed", x, y, button: "left", clickCount, modifiers });
-		await c.send("Input.dispatchMouseEvent", { type: "mouseReleased", x, y, button: "left", clickCount, modifiers });
-	}
+	const clickNode = (expression, opts = {}) => clickDomNode(c, expression, opts);
 	async function click(selector, text = "", opts = {}) {
-		const p = await find(selector, text, opts);
-		await clickAt(p.x, p.y, opts);
-		return p;
+		return clickNode(`Array.from(document.querySelectorAll(${JSON.stringify(selector)})).find(el=>{const b=el.getBoundingClientRect();return b.width>0&&b.height>0&&(!${JSON.stringify(text)}||(el.innerText??el.value??'').includes(${JSON.stringify(text)}))})`, opts);
 	}
 	const KEYS = {
 		",": { key: ",", code: "Comma", keyCode: 188 },
@@ -90,12 +151,14 @@ export async function obsidian(title = "", { port } = {}) {
 					const all = el.querySelector(".suggestion-title")?.innerText.trim() ?? el.innerText.trim();
 					const name = pre ? \`\${pre}: \${all.slice(pre.length).trim()}\` : all;
 					if (name !== ${JSON.stringify(query)}) continue;
-					const b = el.getBoundingClientRect();
-					return { x: b.left + b.width / 2, y: b.top + b.height / 2 };
+					return true;
 				}
 				return null;
 			})()`);
-			if (p) { await clickAt(p.x, p.y); return; }
+			if (p) {
+				await clickNode(`Array.from(document.querySelectorAll('.prompt .suggestion-item')).find(el=>{const pre=el.querySelector('.suggestion-prefix')?.innerText.trim();const all=el.querySelector('.suggestion-title')?.innerText.trim()??el.innerText.trim();return (pre?pre+': '+all.slice(pre.length).trim():all)===${JSON.stringify(query)}})`);
+				return;
+			}
 			if (Date.now() > deadline) throw new Error(`no palette command ${JSON.stringify(query)}`);
 			await sleep(100);
 		}
@@ -128,7 +191,7 @@ export async function obsidian(title = "", { port } = {}) {
 			return { path: f?.path ?? null, viewType: v?.getViewType?.(), editor, disk, status: document.querySelector(".status-bar")?.innerText ?? "" };
 		})()`);
 	}
-	return { c, ev, find, click, clickAt, press, type, insertText, palette, closeNotes, clickFile, state, MOD, close: () => c.close() };
+	return { c, ev, find, click, clickNode, press, type, insertText, palette, closeNotes, clickFile, state, MOD, close: () => c.close() };
 }
 
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

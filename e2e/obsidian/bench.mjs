@@ -14,7 +14,7 @@ import { homedir } from "node:os";
 import { randomUUID } from "node:crypto";
 import { dirname, join, resolve } from "node:path";
 import { connect } from "./cdp.mjs";
-import { obsidian, sleep } from "./ui.mjs";
+import { clickDomNode, obsidian, sleep } from "./ui.mjs";
 
 export const ROOT = join(homedir(), "yaos-bench");
 // Where Obsidian lives per platform. App versions come only from the bench's own files, never the owner's profile.
@@ -56,27 +56,16 @@ export function device(name) { return JSON.parse(readFileSync(devFile(name), "ut
 
 /** Close only the pinned plugin's informational onboarding, using its actual Close button. */
 async function dismissBenchOnboarding(c) {
-	const dismissed = [];
-	for (let attempt = 0; attempt < 3; attempt++) {
-		const point = await c.evaluate(`(async () => {
-			for (const modal of document.querySelectorAll('.modal')) {
-				if (!modal.innerText.startsWith('Welcome to Excalidraw\\n')) continue;
-				const button = [...modal.querySelectorAll('button')].find(b => b.innerText.trim() === 'Close');
-				if (!button) throw new Error('known Excalidraw welcome has no Close button');
-				button.scrollIntoView({block:'center'});await new Promise(r=>requestAnimationFrame(r));
-				const r = button.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;
-				if (!button.contains(document.elementFromPoint(x,y))) throw new Error('onboarding Close button is obscured');
-				return {x,y};
-			} return null;
-		})()`);
-		if (!point) return dismissed;
-		await c.send("Page.bringToFront");
-		for (const type of ["mouseMoved", "mousePressed", "mouseReleased"]) await c.send("Input.dispatchMouseEvent", { type, ...point, button: "left", clickCount: 1 });
-		dismissed.push("Welcome to Excalidraw");
+	const welcome = `Array.from(document.querySelectorAll('.modal')).find(modal=>modal.innerText.startsWith('Welcome to Excalidraw\\n'))`;
+	if (!(await c.evaluate(`!!(${welcome})`))) return [];
+	await c.send("Page.bringToFront");
+	await clickDomNode(c, `Array.from((${welcome})?.querySelectorAll('button')??[]).find(button=>button.innerText.trim()==='Close')`, { allowDetachOnPress: true });
+	const deadline = Date.now() + 3000;
+	while (await c.evaluate(`!!(${welcome})`)) {
+		if (Date.now() >= deadline) throw new Error('known plugin onboarding did not close after its single Close action');
 		await sleep(100);
 	}
-	if (await c.evaluate(`[...document.querySelectorAll('.modal')].some(m=>m.innerText.startsWith('Welcome to Excalidraw\\n'))`)) throw new Error("known plugin onboarding did not close after actual input");
-	return dismissed;
+	return ['Welcome to Excalidraw'];
 }
 
 function requireBenchKeyring() {
@@ -241,24 +230,36 @@ export async function up(name, { port, from, empty, build, asar = "1.14.5", prox
 	for (let i = 0; i < 50; i++) {
 		const state = await c.evaluate(`(() => {
 			const b = [...document.querySelectorAll(".modal button")].find(b => b.innerText.includes("Trust author and enable plugins"));
-			if (b) { const r = b.getBoundingClientRect(); return { trust: { x: r.left + r.width / 2, y: r.top + r.height / 2 } }; }
+			if (b) return { trust: true };
 			return { ready: !!window.app?.workspace?.layoutReady, version: window.require?.("electron")?.ipcRenderer?.sendSync?.("version") };
 		})()`).catch(() => ({}));
 		if (state.trust) {
-			for (const type of ["mousePressed", "mouseReleased"]) await c.send("Input.dispatchMouseEvent", { type, x: state.trust.x, y: state.trust.y, button: "left", clickCount: 1 });
-			trusted = true;
-			await sleep(1000);
+			if (!trusted) {
+				trusted = true;
+				await c.send("Page.bringToFront");
+				await clickDomNode(c, `Array.from(document.querySelectorAll('.modal button')).find(button=>button.innerText.trim()==='Trust author and enable plugins')`, { allowDetachOnPress: true });
+			}
+			await sleep(300);
 			continue;
 		}
 		if (state.ready) break;
 		await sleep(300);
 	}
+	if (!(await c.evaluate(`!!window.app?.workspace?.layoutReady && !Array.from(document.querySelectorAll('.modal button')).some(button=>button.innerText.trim()==='Trust author and enable plugins')`))) throw new Error('vault did not become ready after its single trust action');
 	// After the trust dialog Obsidian opens Settings (community plugins); a person closes it (Escape). Left open, it
 	// takes every key (the command palette does not open).
-	for (let i = 0; i < 20; i++) {
+	let settingsOpen = await c.evaluate(`!!document.querySelector(".modal-container .mod-settings")`);
+	for (let i = 0; trusted && !settingsOpen && i < 20; i++) {
 		await sleep(250);
-		if (!(await c.evaluate(`!!document.querySelector(".modal-container .mod-settings")`))) continue;
+		settingsOpen = await c.evaluate(`!!document.querySelector(".modal-container .mod-settings")`);
+	}
+	if (settingsOpen) {
 		for (const type of ["keyDown", "keyUp"]) await c.send("Input.dispatchKeyEvent", { type, key: "Escape", code: "Escape", windowsVirtualKeyCode: 27, nativeVirtualKeyCode: 27 });
+		const deadline = Date.now() + 3000;
+		while (await c.evaluate(`!!document.querySelector(".modal-container .mod-settings")`)) {
+			if (Date.now() >= deadline) throw new Error('Settings remained open after one Escape action');
+			await sleep(100);
+		}
 	}
 	const info = await c.evaluate(`(async () => { await new Promise(r => setTimeout(r, 1500)); return { modals: [...document.querySelectorAll(".modal-container")].map(m => m.innerText.slice(0, 80)), installer: window.require("electron").ipcRenderer.sendSync("version"), app: document.title.match(/Obsidian v?([0-9.]+)/)?.[1] ?? null, plugins: Object.keys(app.plugins.plugins), status: document.querySelector(".status-bar")?.innerText ?? "" }; })()`);
 	const enabledPath = join(vault, ".obsidian", "community-plugins.json");
@@ -453,14 +454,7 @@ export function openLink(name, link) {
 }
 
 async function setInputByName(o, settingName, value) {
-	const sel = await o.ev(`(() => {
-		const it = [...document.querySelectorAll(".modal .setting-item")].find(s => s.querySelector(".setting-item-name")?.innerText.trim() === ${JSON.stringify(settingName)});
-		const inp = it?.querySelector("input");
-		if (!inp) return null;
-		const r = inp.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
-	})()`);
-	if (!sel) throw new Error(`no input "${settingName}"`);
-	await o.clickAt(sel.x, sel.y, { clickCount: 3 });
+	await o.clickNode(`Array.from(document.querySelectorAll('.modal .setting-item')).find(s=>s.querySelector('.setting-item-name')?.innerText.trim()===${JSON.stringify(settingName)})?.querySelector('input')`, { clickCount: 3 });
 	await o.c.send("Input.dispatchKeyEvent", { type: "rawKeyDown", key: "a", code: "KeyA", modifiers: o.MOD, commands: ["selectAll"] });
 	await o.c.send("Input.dispatchKeyEvent", { type: "keyUp", key: "a", code: "KeyA", modifiers: o.MOD });
 	await o.insertText(value);

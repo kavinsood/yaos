@@ -1,0 +1,94 @@
+// Runner contract checks use stub executables, never real Obsidian/Xvfb/D-Bus.
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {mkdtempSync,mkdirSync,writeFileSync,readFileSync,existsSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join,resolve} from 'node:path';
+import {spawnSync} from 'node:child_process';
+
+const repo=resolve(new URL('../..',import.meta.url).pathname);
+const script=join(repo,'run_finite_suite.sh');
+
+test('finite plan enumerates every required cell exactly once without launching tools',()=>{
+ const result=spawnSync('bash',[script,'--list'],{cwd:repo,encoding:'utf8'});
+ assert.equal(result.status,0,result.stderr);
+ const lines=result.stdout.trim().split('\n'),names=lines.map(line=>line.split('\t')[0]);
+ assert.equal(names.length,514);assert.equal(new Set(names).size,514);
+ const counts={};for(const name of names){const family=name.split('-')[0];counts[family]=(counts[family]??0)+1}
+ assert.deepEqual(counts,{regression:40,switch:264,edit:96,fileops:60,plugin:12,lifecycle:24,tabs:4,keys:12,triple:2});
+ assert.ok(!result.stdout.includes('soak.mjs'));assert.ok(!result.stdout.includes('resume-from'));
+});
+
+function fixture(t,{timeout=false,pass=false,archiveFail=false}={}){
+ const home=mkdtempSync(join(tmpdir(),'yaos-finite-contract-'));
+ t.after(()=>rmSync(home,{recursive:true,force:true}));
+ const root=join(home,'yaos-bench'),bin=join(home,'bin'),build=join(root,'builds','fixture'),out=join(root,'results','contract');
+ mkdirSync(bin,{recursive:true});mkdirSync(build,{recursive:true});
+ writeFileSync(join(build,'main.js'),'fixture');writeFileSync(join(build,'manifest.json'),'{}');
+ const executable=(name,body)=>writeFileSync(join(bin,name),'#!/usr/bin/env bash\n'+body+'\n',{mode:0o700});
+ executable('Xvfb','echo 198 >&3\nexec sleep 60');
+ executable('openbox','exec sleep 60');
+ executable('xdpyinfo','exit 0');executable('xauth','exit 0');
+ executable('dbus-update-activation-environment','printf "%s\\n" "$DISPLAY" "$XAUTHORITY" > "$HOME/activation-display"');
+ executable('dbus-run-session','printf "%s\\n" "${DISPLAY-unset}" "${XAUTHORITY-unset}" "$XDG_CONFIG_HOME" "$XDG_DATA_HOME" > "$HOME/bus-environment"; shift; exec "$@"');
+ if(archiveFail)executable('tar','exit 2');
+ executable('kwalletd6','exit 1');executable('qdbus6','exit 1');
+ executable('fixture-node',`
+ if [[ $1 == -e ]]; then exit 0; fi
+ printf '%s\\n' "$*" >> "$HOME/invocations"
+ dir= seed=
+ while (($#)); do
+   case $1 in --out) dir=$2; shift;; --seed) seed=$2; shift;; esac
+   shift
+ done
+ if [[ -n $dir ]]; then mkdir -p "$dir"; echo evidence > "$dir/evidence.txt"; fi
+ if [[ $seed == 1 ]]; then
+   sleep 60 &
+   printf '%s\\n' "$!" > "$dir/detached-child.pid"
+   ${pass?'exit 0':timeout?'exec sleep 60':'exit 7'}
+ fi
+ exit 0`);
+ const env={...process.env,HOME:home,DISPLAY:':999',XAUTHORITY:'/owner/Xauthority',PATH:bin+':'+process.env.PATH,NODE:join(bin,'fixture-node'),CASE_TIMEOUT:timeout?'1':'20'};
+ return {home,out,run:()=>spawnSync('bash',[script,'--build',build,'--relay','https://synthetic.invalid','--out',out,'--only','keys-1.14.5-basic-s[12]'],{cwd:repo,env,encoding:'utf8',timeout:30000})};
+}
+
+test('failure is archived once, next independent case runs, overall exit is 1',t=>{
+ const f=fixture(t),r=f.run();assert.equal(r.status,1,r.stderr+'\n'+r.stdout);
+ const rows=readFileSync(join(f.out,'results.tsv'),'utf8').trim().split('\n');
+ assert.equal(rows.length,3);assert.match(rows[1],/^keys-1\.14\.5-basic-s1\t7\t0\t0$/);
+ assert.match(rows[2],/^keys-1\.14\.5-basic-s2\t0\t0\t0$/);
+ const archive=join(f.out,'failures','keys-1.14.5-basic-s1.logs.tar.gz');
+ assert.ok(existsSync(archive));
+ const tar=spawnSync('tar',['-tzf',archive],{encoding:'utf8'});assert.equal(tar.status,0);assert.match(tar.stdout,/evidence.txt/);
+ const commands=readFileSync(join(f.home,'invocations'),'utf8').trim().split('\n');
+ assert.equal(commands.filter(s=>s.includes('--seed 1')).length,1);
+ assert.equal(commands.filter(s=>s.includes('--seed 2')).length,1);
+ assert.match(readFileSync(join(f.out,'status.txt'),'utf8'),/full_suite=false/);
+ const bus=readFileSync(join(f.home,'bus-environment'),'utf8').trim().split('\n');
+ assert.deepEqual(bus.slice(0,2),['unset','unset']);
+ assert.ok(bus.slice(2).every(p=>p.startsWith(join(f.home,'yaos-bench/keyrings/finite-'))));
+ const activation=readFileSync(join(f.home,'activation-display'),'utf8').trim().split('\n');
+ assert.deepEqual(activation,[':198',join(f.out,'Xauthority')]);
+ const pid=Number(readFileSync(join(f.out,'keys-1.14.5-basic-s1/detached-child.pid'),'utf8'));
+ if(existsSync('/proc/'+pid+'/stat'))assert.match(readFileSync('/proc/'+pid+'/stat','utf8'),/\) Z /,'detached child must have exited before continuing');
+});
+
+test('a timed-out case fails and the next case still executes',t=>{
+ const f=fixture(t,{timeout:true}),r=f.run();assert.equal(r.status,1,r.stderr+'\n'+r.stdout);
+ const rows=readFileSync(join(f.out,'results.tsv'),'utf8');
+ assert.match(rows,/keys-1\.14\.5-basic-s1\t124\t0\t0/);
+ assert.match(rows,/keys-1\.14\.5-basic-s2\t0\t0\t0/);
+});
+
+test('all selected cases passing exits zero without failure archives',t=>{
+ const f=fixture(t,{pass:true}),r=f.run();assert.equal(r.status,0,r.stderr+'\n'+r.stdout);
+ assert.match(readFileSync(join(f.out,'status.txt'),'utf8'),/failed=0/);
+ assert.ok(!existsSync(join(f.out,'failures','keys-1.14.5-basic-s1.logs.tar.gz')));
+});
+
+test('archive errors remain failures and do not prevent the next test',t=>{
+ const f=fixture(t,{archiveFail:true}),r=f.run();assert.equal(r.status,1,r.stderr+'\n'+r.stdout);
+ const rows=readFileSync(join(f.out,'results.tsv'),'utf8');
+ assert.match(rows,/keys-1\.14\.5-basic-s1\t7\t0\t1/);
+ assert.match(rows,/keys-1\.14\.5-basic-s2\t0\t0\t0/);
+});

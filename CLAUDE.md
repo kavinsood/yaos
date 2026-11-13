@@ -1,5 +1,12 @@
 # YAOS: rules for agents
 
+**Owner amendment, 2026-11-14: finite suite only.** The 24-hour randomized soak
+is suspended indefinitely. Use `run_finite_suite.sh`: sequential cases, no
+retries or recovery, archive each failure and continue independent cases, then
+exit nonzero if anything failed. UI input must target actual DOM nodes. This
+amendment overrides older release-gate/recovery instructions below. Writing
+the runner does not authorize starting the tests; testing remains stopped.
+
 **Owner STOP, 2026-11-14: automatic recovery is revoked.** All testing is stopped.
 Do not recreate the supervisor, queue wrappers, timers or automatic retry workers.
 A failed test must preserve its logs/raw evidence, exit nonzero, and wait for a

@@ -54,7 +54,7 @@ for(const version of versions)for(const set of sets){
  await down(name+'-a');await down(name+'-b');
 }
 assert.equal(rows.length,versions.length*sets.length);
-for(const version of versions){
+for(const version of process.argv.includes('--compatibility-only') ? [] : versions){
  while(loadavg()[0]>=7.5)await sleep(30000);
  const name=label+'-workflows-'+version.replaceAll('.','');
  const child=spawnSync(process.execPath,[new URL('./exp-plugin-workflows.mjs',import.meta.url).pathname,

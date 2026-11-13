@@ -31,6 +31,8 @@ const fullScenarios = ["concurrent", "solo-other", "solo-idle", "solo-open", "pa
 const scenarios = arg("--scenarios", fullScenarios.join(",")).split(",");
 if (new Set(scenarios).size !== scenarios.length || scenarios.some(s => ![...fullScenarios, "first-save"].includes(s))) throw new Error("invalid or duplicate editing scenarios");
 const seedOverride = arg("--seeds", null);
+const firstSeed = Number(arg('--seed-start', '1'));
+if (!Number.isSafeInteger(firstSeed) || firstSeed < 1) throw new Error('editing first seed must be a positive integer');
 if (seedOverride !== null && (!Number.isSafeInteger(Number(seedOverride)) || Number(seedOverride) < 1 || Number(seedOverride) > 100)) throw new Error("editing seed count must be an integer from 1 to 100");
 const rows = [];
 mkdirSync(out, { recursive: true });
@@ -47,7 +49,7 @@ try {
 	await pair(a, b);
 	matrix: for (const scenario of scenarios) {
 		const seeds = seedOverride === null ? (scenario === "big" ? 16 : ["folder", "pauses"].includes(scenario) ? 6 : 2) : Number(seedOverride);
-		for (let seed = 1; seed <= seeds; seed++) {
+		for (let seed = firstSeed; seed < firstSeed + seeds; seed++) {
 			while (loadavg()[0] >= 7.5 - stress) { console.log(`waiting for machine load <${7.5 - stress}`); await sleep(30_000); }
 			const dir = join(out, `${scenario}-s${seed}`);
 			mkdirSync(dir, { recursive: true });

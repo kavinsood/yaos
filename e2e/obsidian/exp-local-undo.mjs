@@ -66,15 +66,7 @@ try {
  const before = new Set(readNotes(devs.a.vault).keys());
  await devs.a.front();
  await devs.a.o.palette("YAOS: Browse local recovery copies");
- const point = await waitFor(() => devs.a.ev(`(() => {
-  for (const row of document.querySelectorAll(".modal .setting-item")) {
-   if (row.querySelector(".setting-item-name")?.textContent !== ${JSON.stringify(path)}) continue;
-   const button = row.querySelector("button");
-   button.scrollIntoView({block:"center"}); const r = button.getBoundingClientRect();
-   return {x:r.left+r.width/2,y:r.top+r.height/2};
-  } return null;
- })()`), { what: "recovery entry and its real button" });
- await devs.a.o.clickAt(point.x, point.y);
+ await devs.a.o.clickNode(`Array.from(document.querySelectorAll('.modal .setting-item')).find(row=>row.querySelector('.setting-item-name')?.textContent===${JSON.stringify(path)})?.querySelector('button')`);
  const recovered = await waitFor(() => [...readNotes(devs.a.vault).keys()].find((p) => !before.has(p)), { timeoutMs: 20_000, what: "recovered sibling on disk" });
  assert.deepEqual(readFileSync(join(devs.a.vault, recovered)), candidate.bytes);
  assert.equal(readFileSync(join(devs.a.vault, path), "utf8"), full);

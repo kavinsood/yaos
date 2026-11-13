@@ -155,24 +155,16 @@ class Dev {
 	}
 	async open(path) {
 		act({ dev: this.name, a: "click", path });
-		for (let attempt = 0; attempt < 3; attempt++) {
-			try { await this.click(path); } catch (e) {
-				if (attempt === 2 || !String(e?.message).startsWith("not found: .nav-file-title")) throw e;
-				act({ dev: this.name, a: "explorer-row-retry", path });
-				continue;
-			}
-			for (let i = 0; i < 50; i++) {
-				const s = await this.current();
-				if (s.path === path && s.editor !== null && allowed(path, s.editor)) { await this.ensureTracer(); return s; }
-				await sleep(100);
-			}
+		await this.click(path);
+		for (let i = 0; i < 50; i++) {
 			const s = await this.current();
-			// The click did not open it (another agent's investigation) or opened it with wrong text (a violation).
-			if (s.path === path) { problem({ kind: "editor-wrong-text", dev: this.name, path, editorIsOrigOf: whose(s.editor), len: s.editor?.length }); return s; }
-			act({ dev: this.name, a: "did-not-open", path, view: s.path });
-			notes.didNotOpen++;
+			if (s.path === path && s.editor !== null && allowed(path, s.editor)) { await this.ensureTracer(); return s; }
+			await sleep(100);
 		}
-		return this.current();
+		const s = await this.current();
+		if (s.path === path) problem({ kind: "editor-wrong-text", dev: this.name, path, editorIsOrigOf: whose(s.editor), len: s.editor?.length });
+		else { act({ dev: this.name, a: "did-not-open", path, view: s.path }); notes.didNotOpen++; throw new Error(`native click did not open ${path}; no retry`); }
+		return s;
 	}
 	async ensureTracer() {
 		if (OUT && !this.traceBindingInstalled) {

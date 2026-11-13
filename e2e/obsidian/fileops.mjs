@@ -166,7 +166,7 @@ export class Dev {
 	async mouse(type, x, y, extra = {}) { return this.o.c.send("Input.dispatchMouseEvent", { type, x, y, button: "left", clickCount: 1, ...extra }); }
 	/**
 	 * A click on an explorer row. The page records which row each click really landed on (a sync can re-render the list
-	 * between the hit test and the press); a click that landed elsewhere is repeated: it is the harness's miss, not the app's.
+	 * between the hit test and the press); a click that lands elsewhere fails immediately, without retrying the action.
 	 */
 	async clickRow(path, modifiers = 0) {
 		await this.front();
@@ -178,10 +178,10 @@ export class Dev {
 			window.addEventListener("pointerup", (e) => { window.__rowClick.up = path(e); }, true);
 			window.addEventListener("click", (e) => { window.__rowClick.path = path(e); }, true);
 		})()`);
-		for (let i = 0; i < 3; i++) {
+		{
 			await this.ev(`Object.assign(window.__rowClick, { path: "<none>", down: "<none>", up: "<none>" })`);
-			const p = await this.rowPoint(path);
-			await this.o.clickAt(p.x, p.y, { modifiers });
+			await this.reveal(path);
+			await this.o.clickNode(`document.querySelector('.nav-file-title[data-path='+JSON.stringify(${JSON.stringify(path)})+'], .nav-folder-title[data-path='+JSON.stringify(${JSON.stringify(path)})+']')`, { modifiers });
 			const landed = await this.ev(`window.__rowClick`);
 			// Folder-notes can consume the ordinary click. Both actual pointer targets must still be this row;
 			// a rerender moving either press or release to another row remains a harness miss.
@@ -201,18 +201,14 @@ export class Dev {
 			}, true);
 		})()`);
 		let landed = false;
-		for (let i = 0; i < 3; i++) {
+		{
 			await this.ev('window.__rowContext.path = null');
-			const p = await this.rowPoint(path);
-			await this.mouse("mouseMoved", p.x, p.y);
-			await this.mouse("mousePressed", p.x, p.y, { button: "right" });
-			await this.mouse("mouseReleased", p.x, p.y, { button: "right" });
+			await this.reveal(path);
+			await this.o.clickNode(`document.querySelector('.nav-file-title[data-path='+JSON.stringify(${JSON.stringify(path)})+'], .nav-folder-title[data-path='+JSON.stringify(${JSON.stringify(path)})+']')`, { button: "right" });
 			await waitFor(() => this.ev(`!!document.querySelector(".menu .menu-item")`), { what: `context menu of ${path}` });
 			const actual = await this.ev('window.__rowContext.path');
-			if (actual === path) { landed = true; break; }
-			this.misclicks = (this.misclicks ?? 0) + 1;
-			await this.o.press('Escape');
-			await waitFor(() => this.ev('!document.querySelector(".menu .menu-item")'), { what: 'dismiss wrong-row context menu before retrying input' });
+			if (actual === path) landed = true;
+			else this.misclicks = (this.misclicks ?? 0) + 1;
 		}
 		if (!landed) throw new Error(`explorer context menu never landed on ${path}`);
 		// The menu DOM appears before its deferred keyboard scope. Selecting an
@@ -263,7 +259,7 @@ export class Dev {
 			// Re-aim before the irreversible drop. Native hover acknowledges which
 			// folder's handler owns the drag, beyond a geometry-only hit test.
 			let acknowledged = false;
-			for (let i = 0; i < 3 && !acknowledged; i++) {
+			{
 				b = await this.rowPoint(folderPath);
 				await this.o.c.send("Input.dispatchDragEvent", { type: "dragOver", x: b.x, y: b.y, data });
 				acknowledged = await this.ev(`(() => {

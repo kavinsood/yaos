@@ -1,5 +1,12 @@
 # Real-app testing charter
 
+**2026-11-14 owner amendment:** the only current objective is the finite suite
+(regressions, switching, editing, file operations, plugins and lifecycle).
+The 24-hour randomized soak is suspended indefinitely. The manual
+[`run_finite_suite.sh`](../run_finite_suite.sh) executes each case once, archives
+failures, continues independent cases, and fails overall if any case fails.
+This supersedes the historical release gate and automatic-recovery rules below.
+
 Approved by the owner on 2026-10-23, after the first real use of YAOS (client-remake @ 9c4a0b55) corrupted a vault.
 A plain click from one note to another in the file explorer bound the new note to an editor that still held the
 previous note's text. YAOS then wrote that text into the new note and synced it. Weeks of simulation had passed,

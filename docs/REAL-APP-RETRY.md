@@ -1,5 +1,12 @@
 # Owner STOP: manual failure review only
 
+**Subsequent 2026-11-14 amendment:** only the finite suite is in scope. The
+randomized soak is suspended indefinitely. The owner requested a single manual
+Bash runner: archive a failed case, continue the next independent case without
+retry/recovery, and exit 1 overall if any failed. See [the finite plan](FINITE-SUITE.md).
+The historical wait-for-human rule below applies to investigating/fixing failed
+cases, not to halting this newly requested finite runner's independent cases.
+
 **2026-11-14:** the owner stopped all testing and revoked automatic recovery.
 The supervisor and queue wrappers are removed; automatic services are stopped
 and disabled. A failed test must preserve logs/raw evidence, exit nonzero and

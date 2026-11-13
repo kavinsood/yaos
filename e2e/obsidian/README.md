@@ -1,5 +1,11 @@
 # Real Obsidian bench
 
+**Current manual runner:** [`run_finite_suite.sh`](../../run_finite_suite.sh).
+Read [the finite plan](../../docs/FINITE-SUITE.md) for the 514 steps and usage.
+The randomized soak is suspended indefinitely. The former systemd display
+launcher has been deleted. Queue/supervisor/display commands below are historical
+and must not be used. The runner starts its own isolated display and private bus.
+
 Read [the charter](../../docs/REAL-APP-TESTING.md) and
 [the Linux progress record](../../docs/handoff/linux-progress.md) first.
 Use synthetic vaults and isolated profiles under `~/yaos-bench`. Never point

@@ -30,15 +30,7 @@ async function open(w, d, a) {
 		await d.o.press("o", d.o.MOD);
 		await d.o.find(".prompt-input");
 		await d.o.insertText(base(a.path));
-		const p = await waitFor(() => d.ev(`(() => {
-			for (const el of document.querySelectorAll(".prompt .suggestion-item")) {
-				// The switcher shows a note as its path without the extension.
-				if (el.querySelector(".suggestion-title")?.innerText.trim() !== ${JSON.stringify(a.path.replace(/\.md$/, ""))}) continue;
-				const b = el.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 };
-			}
-			return null;
-		})()`), { what: `switcher suggestion ${a.path}` });
-		await d.o.clickAt(p.x, p.y);
+		await d.o.clickNode(`Array.from(document.querySelectorAll('.prompt .suggestion-item')).find(el=>el.querySelector('.suggestion-title')?.innerText.trim()===${JSON.stringify(a.path.replace(/\.md$/, ""))})`);
 	} else await d.clickRow(rowOf(a.path), a.newtab ? d.o.MOD : 0);
 	await loaded(w, d, a.path, "open");
 }
@@ -164,58 +156,22 @@ async function typeName(d, name) {
 
 /** A notice can cover the scrolled title. Observe the actual pointer receiver before typing. */
 async function focusInlineTitle(w, d, path) {
-	let blockedPolls = 0, noticePolls = 0;
-	for (let attempt = 0; attempt < 3; attempt++) {
-		const point = await waitFor(async () => {
-			const p = await d.ev(`(async () => {
-				const leaf = app.workspace.getMostRecentLeaf(), el = leaf?.view.containerEl.querySelector('.inline-title');
-				if (leaf?.view.file?.path !== ${JSON.stringify(path)} || !el?.isContentEditable) return null;
-				const scroller = leaf.view.containerEl.querySelector('.cm-scroller'), scrollTopBefore = scroller?.scrollTop;
-				el.scrollIntoView({ block: 'center' });
-				await new Promise(resolve => requestAnimationFrame(() => resolve()));
-				const b = el.getBoundingClientRect(), x = b.left + Math.min(b.width / 2, 100), y = b.top + b.height / 2;
-				const hit = document.elementFromPoint(x, y);
-				if (hit?.closest('.inline-title') !== el) return { blocked: true, notice: !!hit?.closest('.notice'), dismissibleNotice: !!hit?.closest('.notice') && !hit.closest('a,button,.notice-cta'), hit: hit?.className, x, y };
-				if (!window.__titleRenameListener) {
-					window.__titleRenameListener = true;
-					for (const type of ['pointerdown', 'pointerup']) window.addEventListener(type, event => {
-						const current = app.workspace.getMostRecentLeaf(), title = current?.view.containerEl.querySelector('.inline-title');
-						const record = { path: current?.view.file?.path, title: event.target.closest?.('.inline-title') === title, x: event.clientX, y: event.clientY };
-						window.__titleRenamePointer[type] = record;
-						window.__yt?.rec('input.title-pointer', { type, ...record });
-					}, true);
-				}
-				window.__titleRenamePointer = {};
-				return { x, y, scrollTopBefore };
-			})()`);
-			if (!p || p.blocked) {
-				blockedPolls++; if (p?.notice) noticePolls++;
-				appendFileSync(join(w.out, 'title-focus-blocked.ndjson'), `${JSON.stringify({ device: d.name, path, attempt, point: p })}\n`);
-				// Native notices pause their timeout while hovered. Dismiss the
-				// plain notice body with real input, then acquire the title anew.
-				// Never activate a notice button/link or send rename text here.
-				if (p?.dismissibleNotice) {
-					await d.o.clickAt(p.x, p.y);
-					w.cover('rename.title.noticeDismissed');
-				}
-				return null;
-			}
-			return p;
-		}, { what: `unobstructed native title for ${path}` });
-		await d.o.clickAt(point.x, point.y);
-		const receipt = await d.ev(`(() => {
-			const leaf = app.workspace.getMostRecentLeaf(), title = leaf?.view.containerEl.querySelector('.inline-title');
-			return { path: leaf?.view.file?.path, focused: document.activeElement === title, events: window.__titleRenamePointer };
-		})()`);
-		appendFileSync(join(w.out, 'title-focus.ndjson'), `${JSON.stringify({ device: d.name, path, attempt, point, receipt, blockedPolls, noticePolls })}\n`);
-		if (receipt.path === path && receipt.focused && ['pointerdown', 'pointerup'].every(type => receipt.events?.[type]?.title && receipt.events[type].path === path)) {
-			w.cover('rename.title.nativePointer');
-			if (noticePolls) w.cover('rename.title.noticeBlocked');
-			if (attempt) w.cover('rename.title.focusRetry');
-			return;
+	await d.ev(`(() => {
+		window.__titleRenamePointer = {};
+		if (!window.__titleRenameListener) {
+			window.__titleRenameListener = true;
+			for (const type of ['pointerdown', 'pointerup']) window.addEventListener(type, event => {
+				const leaf = app.workspace.getMostRecentLeaf(), title = leaf?.view.containerEl.querySelector('.inline-title');
+				const record = {path:leaf?.view.file?.path,title:event.target.closest?.('.inline-title')===title,x:event.clientX,y:event.clientY};
+				window.__titleRenamePointer[type]=record;window.__yt?.rec('input.title-pointer',{type,...record});
+			},true);
 		}
-	}
-	throw new HarnessError(`${d.name}: native title pointer/focus was not acknowledged for ${path}`);
+	})()`);
+	const point=await d.o.clickNode(`(()=>{const leaf=app.workspace.getMostRecentLeaf();if(leaf?.view.file?.path!==${JSON.stringify(path)})return null;const el=leaf.view.containerEl.querySelector('.inline-title');return el?.isContentEditable?el:null})()`);
+	const receipt=await d.ev(`(()=>{const leaf=app.workspace.getMostRecentLeaf(),title=leaf?.view.containerEl.querySelector('.inline-title');return{path:leaf?.view.file?.path,focused:document.activeElement===title,events:window.__titleRenamePointer}})()`);
+	appendFileSync(join(w.out,'title-focus.ndjson'),`${JSON.stringify({device:d.name,path,point,receipt})}\n`);
+	if(receipt.path!==path||!receipt.focused||!['pointerdown','pointerup'].every(type=>receipt.events?.[type]?.title&&receipt.events[type].path===path))throw new HarnessError(`${d.name}: native title pointer/focus was not acknowledged for ${path}`);
+	w.cover('rename.title.nativePointer');
 }
 
 async function rename(w, d, a) {
@@ -253,15 +209,7 @@ async function rename(w, d, a) {
 async function pickFolder(d, folder) {
 	await d.o.find(".prompt-input");
 	await d.o.insertText(folder || "/");
-	const p = await waitFor(() => d.ev(`(() => {
-		for (const el of document.querySelectorAll(".prompt .suggestion-item")) {
-			const t = el.innerText.trim();
-			if (t !== ${JSON.stringify(folder || "/")}) continue;
-			const b = el.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 };
-		}
-		return null;
-	})()`), { what: `folder suggestion ${folder || "/"}` });
-	await d.o.clickAt(p.x, p.y);
+	await d.o.clickNode(`Array.from(document.querySelectorAll('.prompt .suggestion-item')).find(el=>el.innerText.trim()===${JSON.stringify(folder || "/")})`);
 }
 
 async function move(w, d, a) {
@@ -452,7 +400,7 @@ async function external(w, d, a) {
 	else throw new HarnessError(`external: ${a.kind}`);
 }
 
-/** Select the intended root pane with a native click on non-interactive space. */
+/** Select the intended root pane through its actual tab title or the focus command. */
 async function focusRoot(w, d) {
 	await d.front();
 	const target = await d.ev(`(() => {
@@ -461,20 +409,12 @@ async function focusRoot(w, d) {
 		if (app.workspace.activeLeaf === leaf) return { id: leaf.id, already: true };
 		const info = { id: leaf.id, type: leaf.view.getViewType(), mode: leaf.view.getMode?.(), fromSidebar: !!app.workspace.activeLeaf && app.workspace.isInSidebar(app.workspace.activeLeaf) };
 		if (info.type === 'markdown' && info.mode === 'source') return { ...info, command: 'Focus on last note' };
-		const el = leaf.view.contentEl ?? leaf.view.containerEl, b = el.getBoundingClientRect();
-		const safe = '.view-content,.cm-scroller,.cm-editor,.cm-sizer,.markdown-preview-view,.markdown-reading-view,.markdown-source-view,.markdown-preview-sizer,.empty-state,.empty-state-container';
-		for (const x of [b.left + 4, b.right - 4, b.left + b.width / 2]) for (const y of [b.top + 4, b.bottom - 4, b.top + b.height / 2]) {
-			const top = document.elementFromPoint(x, y);
-			if (top && el.contains(top) && top.matches(safe) && !top.closest('a,button,input,textarea,select,[role="button"],.clickable-icon')) {
-				return { ...info, x, y };
-			}
-		}
-		return null;
+		return { ...info, pointer: true };
 	})()`);
-	if (!target) throw new HarnessError("no non-interactive root-pane point to focus");
+	if (!target) throw new HarnessError("no root-pane DOM node to focus");
 	if (target.already) return target;
 	if (target.command) await d.o.palette(target.command);
-	else await d.o.clickAt(target.x, target.y);
+	else await d.o.clickNode(`(()=>{const leaf=app.workspace.getMostRecentLeaf();if(leaf?.id!==${JSON.stringify(target.id)})return null;return leaf.tabHeaderEl?.querySelector('.workspace-tab-header-inner-title')??leaf.tabHeaderEl})()`);
 	await waitFor(() => d.ev(`app.workspace.activeLeaf?.id === ${JSON.stringify(target.id)} && !app.workspace.isInSidebar(app.workspace.activeLeaf)`), { what: "native input selects the intended root pane" });
 	w.cover(target.command ? "view.nativeRootCommandFocus" : "view.nativeRootPointerFocus");
 	if (target.fromSidebar) w.cover("view.rootFocusFromSidebar");
@@ -625,8 +565,7 @@ async function pluginCycle(w, d, a) {
 	})()`) : null;
 	await openSettings();
 	const toggle = async () => {
-		const p = await waitFor(() => d.ev(`(() => { for (const it of document.querySelectorAll(".setting-item.mod-toggle")) { if (!/^YAOS v/.test(it.querySelector(".setting-item-name")?.innerText.trim() ?? "")) continue; const c = it.querySelector(".checkbox-container"); c.scrollIntoView({ block: "center" }); const b = c.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; } return null; })()`), { what: "YAOS in the plugin list" });
-		await d.o.clickAt(p.x, p.y);
+		await d.o.clickNode(`Array.from(document.querySelectorAll('.setting-item.mod-toggle')).find(it=>/^YAOS v/.test(it.querySelector('.setting-item-name')?.innerText.trim()??''))?.querySelector('.checkbox-container')`);
 	};
 	await toggle();
 	await waitFor(() => d.ev(`!app.plugins.plugins.yaos`), { what: "YAOS disabled" });

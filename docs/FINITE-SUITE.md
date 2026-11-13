@@ -1,0 +1,67 @@
+# Manual finite suite
+
+The owner suspended randomized soaking indefinitely on 2026-11-14. The sole
+objective is this finite suite, on the same exact prebuilt plugin bundle.
+
+```bash
+NODE="$HOME/yaos-bench/tools/node-v24.22.2-linux-x64/bin/node" \
+  ./run_finite_suite.sh \
+  --build "$HOME/yaos-bench/builds/rename-binding-v18" \
+  --relay https://yaos-relay2-obsidian-bench.kavinsood.workers.dev
+```
+
+`--list` prints the complete case/command list without starting anything.
+`--only 'switch-1.14.5-small-*'` runs a diagnostic subset; its status explicitly
+says `full_suite=false`. `--out` must name a fresh directory under
+`~/yaos-bench/results`. No results are resumed or credited from prior runs.
+
+The Bash script invokes these existing files sequentially:
+
+| Runner | Finite steps across Obsidian 1.14.5 and 1.15.0 |
+| --- | --- |
+| `fast-regressions.mjs` | 38: 19 named regressions on each version |
+| `exp-fileops.mjs` + `check-rename-binding.mjs` | 2: native large-note rename with a self-link, the latest product regression |
+| `matrix.mjs` | 264: small, 2M-character hub, CPU stress, vault-seed 3, dirty and dirty-2M switching |
+| `edit-matrix.mjs` | 96: 13 scenarios, prescribed seed counts |
+| `exp-fileops.mjs` | 60: 10 profiles, seeds 1–3, 30 action groups each |
+| `exp-plugin-matrix.mjs` | 12: five extra plugins individually and all together |
+| `exp-plugin-workflows.mjs`, `exp-excalidraw.mjs` | 4: actual plugin commands and drawing workflows |
+| `exp-excalidraw.mjs` | 2: concurrent ordinary Markdown drawing, complementing the compound/conversion regressions |
+| `exp-fileops.mjs` + `check-dirty-reload.mjs` | 12: fixed dirty-reload replay across two/three devices and seeds 1–3 |
+| `exp-local-undo.mjs`, `exp-binary-undo.mjs`, `exp-offline-history.mjs` | 6: text/binary recovery and history beyond 512 versions |
+| `exp-tab-close.mjs` | 4 runs containing 72 tab-close attempts, vanilla and YAOS |
+| `exp-fileops.mjs` + `check-first-session.mjs` | 12: first-session key survival, two storage backends, three seeds |
+| `exp-fileops.mjs` with `three-peer-offline.json` | 2: three-device offline synchronization |
+
+Total: **514 Bash steps**. Some steps contain several assertions/actions. A failed
+step is never rerun. There is no soak, time-based success gate, Python worker,
+systemd unit, recovery state machine or background successor. A 45-minute per-step
+deadline (override `CASE_TIMEOUT`, seconds) converts hangs into failed steps.
+
+Every step gets a fresh label, profile/vault pair and result directory. The
+script records the exact command and exit code, stops that step's processes
+(including detached/frozen apps), archives failed logs and physical device
+evidence, and advances to the next step. `results.tsv` includes execution,
+cleanup and archive outcomes. Any such failure makes the script exit 1.
+Interruptions exit 130/143 and terminate the current test; they never continue
+running the suite. No desktop process is killed by application name.
+
+Display setup uses Xvfb's allocated display, Xauthority, Openbox and a private
+D-Bus session. KWallet setup copies only the existing synthetic fixture under
+`~/yaos-bench/keyrings/session`. An unavailable or locked wallet explicitly fails
+the six encrypted-backend steps; it is never replaced with basic storage.
+No blind native-dialog password entry is attempted. Accepted historical negative
+controls are read from `~/yaos-bench/results`; missing captures fail their steps.
+`FINITE_CONTROLS_ROOT` can point to a restored copy of those controls.
+
+Selectors/DOM-node expressions identify click targets. The driver measures and
+hit-tests the retained node immediately before CDP native mouse input, then
+checks actual pointer receivers. A missed action fails without retrying. Canvas
+actions use fresh canvas geometry and relative positions, since drawing surfaces
+have no DOM nodes for individual marks.
+
+Fixed seeds and case inputs give a finite reproducible selection. Existing
+file-operation planners also inspect live app state; this is not a promise of
+identical Electron scheduling or byte-identical action plans. Recorded action
+inputs remain the evidence for replay. The new runner and DOM driver require
+real-app validation before anyone can claim this suite has passed.

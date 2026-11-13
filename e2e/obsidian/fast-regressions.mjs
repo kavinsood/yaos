@@ -45,7 +45,10 @@ const cases = [
  { name: "worker-quit-uncommitted", replay: "worker-quit-uncommitted.json", negative: arg("--negative-worker-quit"), validator: "check-worker-quit.mjs", mode: "uncommitted", quitAfterFault: true },
  { name: "worker-quit-siblings", replay: "worker-quit-siblings-atomic.json", negative: arg("--negative-sibling-quit"), validator: "check-sibling-quit.mjs", candidateFirst: true, stopBeforeValidation: true },
 ];
-for (const test of cases) { assert.ok(test.negative, `a failing control is required for ${test.name}`); if (test.name === "external-merge") assert.ok(test.negativeLarge, "the measured large-note bounded control is required"); }
+const selectedNames = arg('--cases', cases.map(test => test.name).join(',')).split(',');
+assert.ok(selectedNames.length && new Set(selectedNames).size === selectedNames.length && selectedNames.every(name => cases.some(test => test.name === name)), 'unknown or duplicate regression case');
+const selectedCases = cases.filter(test => selectedNames.includes(test.name));
+for (const test of selectedCases) { assert.ok(test.negative, `a failing control is required for ${test.name}`); if (test.name === "external-merge") assert.ok(test.negativeLarge, "the measured large-note bounded control is required"); }
 mkdirSync(out, { recursive: true });
 function run(file, args, log, env) {
  const child = spawnSync(process.execPath, [new URL(file, import.meta.url).pathname, ...args], {
@@ -55,7 +58,7 @@ function run(file, args, log, env) {
  assert.equal(child.status, 0, `${file} failed: ${log}; bench devices preserved`);
  return child.stdout;
 }
-for (const version of versions) for (const test of cases) {
+for (const version of versions) for (const test of selectedCases) {
  while (loadavg()[0] >= 7.5) { console.log("waiting for load <7.5"); await sleep(30_000); }
  const name = `${label}-${version.replaceAll(".", "")}-${test.name}`;
  const dir = join(out, `${version}-${test.name}`);

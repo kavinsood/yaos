@@ -40,8 +40,7 @@ try{
  const b=devs.b;assert.ok(entries(b).some(e=>e.bytes.equals(versions[2])));
  b.o.close();await kill9(b.name);result.processKills++;await relaunch(b.name);await b.connect();await b.ensureTracer(readFileSync(new URL('./tracer.js',import.meta.url),'utf8'));await settle();
  await b.front();await b.o.palette('YAOS: Browse local recovery copies');
- const point=await waitFor(()=>b.ev(`(()=>{for(const row of document.querySelectorAll('.modal .setting-item')){if(row.querySelector('.setting-item-name')?.textContent!==${JSON.stringify(file)})continue;const el=row.querySelector('button');el.scrollIntoView({block:'center'});const r=el.getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height/2}}return null})()`),{what:'native binary recovery button'});
- await b.o.clickAt(point.x,point.y);
+ await b.o.clickNode(`Array.from(document.querySelectorAll('.modal .setting-item')).find(row=>row.querySelector('.setting-item-name')?.textContent===${JSON.stringify(file)})?.querySelector('button')`);
  const recovered=await waitFor(()=>[...raw(b.vault)].find(([p,bytes])=>!expected.has(p)&&p.startsWith('assets/recovery-raw (YAOS recovery ')&&p.endsWith('.png')&&bytes.equals(versions[2]))?.[0],{what:'exact predetermined raw bytes in a recovered sibling'});
  assert.ok(readFileSync(join(b.vault,file)).equals(versions[3]));expected.set(recovered,versions[2]);result.recoveredCopies++;await b.o.press('Escape');await settle();result.status='passed';
 }catch(e){result.status='failed';result.violations.push({kind:'binary-recovery',message:String(e.message??e),stack:e.stack});process.exitCode=1}
