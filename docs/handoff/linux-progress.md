@@ -6610,3 +6610,11 @@ actual supervisor admission functions accept the prepared decision. Only the
 existing supervisor launches the replacement full phase after the atomic retry
 decision under `results/release-supervisor-20261111-v17/recovery-aef902d571b72b0473bde57a-1`.
 No release-gate completion or owner trial is claimed.
+
+Final operational review replaces only the unstarted qualifier helper/wrapper
+with v42 specifications. Its recheck authenticates the actual recorded prefix
+windows and compares current stopped files read-only, preserving every native
+capture byte, including the archived post-stop timestamp. Positive controls on
+both focused captures verify twelve windows and unchanged complete evidence
+trees. The v41 campaign, native proofs, admission and release-soak specification
+remain unchanged; the actual supervisor accepts the final v42 plan receipt.
