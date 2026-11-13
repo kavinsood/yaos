@@ -6618,3 +6618,74 @@ capture byte, including the archived post-stop timestamp. Positive controls on
 both focused captures verify twelve windows and unchanged complete evidence
 trees. The v41 campaign, native proofs, admission and release-soak specification
 remain unchanged; the actual supervisor accepts the final v42 plan receipt.
+
+## 2026-11-13 — native drag destination acknowledgment recovery
+
+The ninth v41 randomized session stopped on its group-196 drag from
+`answer/loss's déjà-vu/environment benchmark.md` to `nd27 harbor`. Authentication
+of 76,554 original CDP frames shows the source drag and the same destination
+point reused for 210 ms through enter, hover and drop. The initiating trace
+records native Obsidian moving the note into the preceding `essay` folder;
+the peer separately records YAOS applying that remote move. All 62 files on
+both frozen peers match independently modeled hashes after accounting for
+that native move. No resulting content was adopted as expected. The original
+capture lacks per-drag DOM receivers and does not establish the exact scheduling
+of its row displacement; a successful retry is not used to explain it.
+
+Before retirement, all existing physical phase profiles, vaults, XDG/runtime
+state, bench keys, exact build, encrypted recordings, full failed-unit/process
+receipts and raw child-failure manifest were preserved. GitHub digest/size and
+25,086 local file comparisons verify
+`linux-soak-drag-move-failure-20261113-v43.tar.gz`: 98,090,515 bytes, SHA-256
+`bf1258db9b59d52c570ef3224dd5558248691a9e18ce396399aa2bc76d17acce`.
+All twelve original processes were killed without resuming an app or wrapper.
+The persistent current-user sleep/idle/lid block inhibitor remains active.
+
+Three reduced layout/collapse diagnostics passed without reproducing the wrong
+drop; their private physical archive is verified. A partial full-workload replay
+was intentionally stopped, frozen, fully privately preserved and retired before
+switching to a controlled native input experiment. Neither supplies release
+credit or an explanation based on a passing retry.
+
+The focused negative control sends a real wheel event during a drag. A measured
+27-pixel viewport change makes the old cached point hit `essay`; authenticated
+native events show the old driver dropping there and reproducing the same wrong
+native destination. Its complete verified physical archive is
+`linux-drag-wheel-negative-20261113-v47b.tar.gz`, 21,321,291 bytes, SHA-256
+`94e6033ba35a874e277ac634444998445bd6fb6ca153bc17e9d6bec414cd9403`.
+The earlier preservation snapshot omitted later append-only network tails and
+is superseded. The second preservation quiesced the two isolated proxy writers,
+verified every file before retiring apps, then restored the proxies.
+
+The corrected driver reacquires destination geometry for each drag event,
+requires the actual source row, checks the native hover and folder handler
+before dropping, and confirms the actual drop receiver. The explicit wheel
+input is replayable. Product code, final mandatory-input checks, independent
+corruption checks and release-hour requirements are unchanged. An initial proof
+fixture omitted an explicit open before its palette restore; the active-note
+guard stopped it before sending restore input. Its failed raw capture and full
+private archive remain failed. The fixture now opens the moved note natively
+before the palette action; no guard was relaxed.
+
+On source `f6eafae6`, Obsidian 1.14.5 and 1.15.0 each pass thirteen groups and
+ninety native actions, including three actual stale destination points, three
+acknowledged correct drops and peer edits. There are zero violations, complete
+recordings and four exact stopped 62-file vaults. The strict validator also
+authenticates the original and negative captures. GitHub digest/size and 5,612
+local comparisons verify
+`linux-drag-target-native-regression-20261113-v51.tar.gz`: 25,247,252 bytes,
+SHA-256 `c0beeddcdaef1559326c4219240d59eabb0a50bb7e3fccfbd8ba45eda0f5f8dc`.
+These diagnostics receive zero release hours.
+
+The v51 continuation retains seven unaffected stage specifications and refreshes
+thirty-six affected/dependent specifications. Its fresh admitted 24-hour clock
+comes first, with zero failed-clock carry. All forty-three mandatory stages and
+fifteen deferred essential obligations remain. The native gate includes the
+new drag regression on both versions, and final qualification/finalizer guards
+reauthenticate its current modules, recordings and stopped models read-only.
+Normal strict checkpoint resolvers retain only matching valid passes. Strict
+operational verification passes, and the finalizer rejects the incomplete
+campaign without creating an owner artifact. Only the existing supervisor
+launches the replacement phase after the evidenced atomic decision under
+`results/release-supervisor-20261111-v17/recovery-69285fe8f46db17b31c94970-1`.
+No release-gate completion or owner trial is claimed.
