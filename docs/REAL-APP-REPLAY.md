@@ -373,3 +373,22 @@ folder" command also exercises ordinary native notifications. The strict
 three acknowledged native title renames, complete expected input, and matching
 independent stopped vaults. Its negative control authenticates the original
 failed session's click, failed focus polls and absence of rename input.
+
+## Concurrent reconnect prefixes
+
+Native reconnect can apply a remote keyboard token in several frames before a
+complete token already typed on the receiving peer. The transient file-operation
+model records explicitly concurrent tokens and permits each token's proper
+prefix once in that ordering. It still rejects foreign bytes, duplicates,
+interleaving within tokens and partial sequential input before later tokens.
+The final oracle continues to require every complete mandatory concurrent token;
+a partial transient version can never satisfy convergence or the stopped model.
+
+`replays/concurrent-prefix-reconnect.json` exercises both reconnect directions.
+`observe-concurrent-prefix.mjs` samples editor values read-only through recorded
+CDP, without changing focus, input, product state or network timing. The strict
+`check-concurrent-prefix.mjs` validator requires an actual observed partial
+remote token before another complete token, authenticates the original native
+false positive against its captured old matcher, and verifies both stopped
+vaults. A clean workload without that observed window remains a failed coverage
+proof and receives no release-clock credit.
