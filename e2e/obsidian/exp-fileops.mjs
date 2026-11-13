@@ -6,6 +6,7 @@ import {prepareNetworkRecording} from "./recording-session.mjs";
 import {validateRecording} from "./check-recording.mjs";
 import {snapshotHarness} from "./source-snapshot.mjs";
 import {activeElapsedMs} from './linux-awake.mjs';
+import {observeNativeSaveReads} from './native-delete.mjs';
 // Experiment: a seeded session of file operations and lifecycle events on two or three paired bench devices (real Obsidian, folder
 // notes and the owner's other plugins), checked by a node-fs oracle after every action and after every settle
 // (fileops.mjs). Each failure saves the action list, both devices' tracer traces, screenshots and disk diffs.
@@ -320,7 +321,7 @@ async function main() {
 	if (!(await settle(w, { settleMs: 3000 }))) { log("start: devices never settled"); await saveEvidence(w, { start: true, violations: w.violations }, OUT); process.exit(3); }
 	// A note open on each device, so the tracer can be installed from the first action (setup, as the other experiments do).
 	const smallest = [...orig].filter(([x]) => !isFolderNote(x)).sort((x, y) => x[1].length - y[1].length)[0][0];
-	for (const d of Object.values(devs)) { if (!(await d.leaves()).some((l) => l.type === "markdown")) await d.clickRow(rowOf(smallest)); await sleep(1500); await d.ensureTracer(traceSrc); }
+	for (const d of Object.values(devs)) { if (!(await d.leaves()).some((l) => l.type === "markdown")) await d.clickRow(rowOf(smallest)); await sleep(1500); await d.ensureTracer(traceSrc); await observeNativeSaveReads(d); }
 	const result = { clockBasis:'monotonic', devices: DEVICE_COUNT, vaultName: sessionVaultName, label: LABEL, seed: SEED, profile: PROFILE, obsidianVersion: ASAR, vaultSeed: VSEED, steps: 0, groups: [], violations: w.violations, harnessError: null };
 	const next = planner(w);
 	const groups = [];
@@ -335,7 +336,7 @@ async function main() {
 			let slow = false;
 			for (const [stepId,step] of g.steps.entries()) {
 				journal.append("step.begin",{groupId:i,stepId,actions:step.length});
-				for (const d of Object.values(devs)) await d.ensureTracer(traceSrc);
+				for (const d of Object.values(devs)) { await d.ensureTracer(traceSrc); await observeNativeSaveReads(d); }
 				const outcomes = await Promise.allSettled(step.map((a,actionIndex) => {
      const actionId = `${i}:${stepId}:${actionIndex}`;
      return withCdpContext({phase:"action",actionId,group:i,step:stepId,device:a.dev},async()=>{

@@ -4,6 +4,8 @@ import { existsSync, appendFileSync, writeFileSync, rmSync, renameSync, mkdirSyn
 import { join, relative } from "node:path";
 import { acceptable, dirOf, isFolderNote, rowOf, sleep, waitFor } from "./fileops.mjs";
 import { kill9, relaunch, device } from "./bench.mjs";
+import { beginNativeDelete, finishNativeDelete, nativeDeleteRecreation } from "./native-delete.mjs";
+import { holdNativeIo } from "./native-delete-scheduling.mjs";
 
 export class HarnessError extends Error {}
 const base = (p) => p.split("/").pop().replace(/\.md$/, "");
@@ -305,10 +307,34 @@ async function mkdir(w, d, a) {
 
 async function del(w, d, a) {
 	const isFolder = !w.model.has(a.path);
-	await d.front();
 	const gone = [...w.model.keys()].filter((k) => k === a.path || k.startsWith(`${a.path}/`));
-	if (a.via === "menu") { await d.rightClickRow(a.path); await d.menuItem("Delete"); }
-	else { await onPath(d, a.path); await d.o.palette("Delete current file"); }
+	// The native save and trash share an asynchronous adapter queue. Observe the
+	// actual input ordering; never infer a re-creation from resulting disk bytes.
+	if (!isFolder) await beginNativeDelete(d, a.path);
+	await d.front();
+	let release;
+	try {
+		if (a.nativeQueue) {
+			if (isFolder || typeof a.typed?.text !== "string") throw new HarnessError("native queue control requires declared typing into one note");
+			release = holdNativeIo(d, w.out);
+			// A real sidebar command schedules Obsidian's own layout write.
+			// Its private configuration FIFO keeps the native I/O pending;
+			// no app API or adapter promise is replaced by the harness.
+			await d.o.palette("Toggle left sidebar");
+			await waitFor(() => d.ev(`window.__nativeDeleteObservation.events.some(e => e.kind === 'queue.write' && !window.__nativeDeleteObservation.events.some(c => c.kind === 'queue.write.complete' && c.start === e.seq))`), { what: "pending native workspace write before typing and delete" });
+			await typeText(w, d, { ...a.typed, path: a.path });
+			await d.o.press("s", d.o.MOD);
+			await waitFor(() => d.ev("window.__nativeDeleteObservation.events.some(e => e.kind === 'read' && (/\\.save\\b.*app\\.js:/.test(e.stack) || e.stack.includes('app://obsidian.md/app.js:1:2808553')))"), { what: "native save read before queued deletion" });
+			w.cover("delete.native-queue-control");
+		}
+		if (a.via === "menu") { await d.rightClickRow(a.path); await d.menuItem("Delete"); }
+		else { await onPath(d, a.path); await d.o.palette("Delete current file"); }
+		if (release) await waitFor(() => d.ev("window.__nativeDeleteObservation.events.some(e => e.kind === 'trashLocal')"), { what: "native trash enqueued before releasing filesystem workers" });
+	} finally { if (release) await release(); }
+	const nativeEvents = isFolder ? [] : await finishNativeDelete(d);
+	const expected = w.model.get(a.path);
+	const recreated = expected && !expected.par.size && !expected.may.length && nativeDeleteRecreation(nativeEvents, expected.text);
+	if (!isFolder) appendFileSync(join(w.out, "native-delete-windows.ndjson"), `${JSON.stringify({ device: d.name, path: a.path, events: nativeEvents, recreated })}\n`);
 	// The file in Obsidian's trash is the lasting sign of the delete (the path itself may be re-created at once, which is
 	// for the oracle's settle to judge: polling for its absence would miss a short gap).
 	// The deleted notes are in Obsidian's trash (.trash), their last text intact.
@@ -321,7 +347,9 @@ async function del(w, d, a) {
 		try { await waitFor(() => (have().get(name) ?? []).some((t) => acceptable(t, w.lineage.get(k))), { timeoutMs: 8000, what: `${k} in the trash` }); }
 		catch { w.violate({ kind: "trash-missing-or-wrong", dev: d.name, path: k, trashHolds: (have().get(name) ?? []).map((t) => ({ len: t.length, isTextOf: w.whose(t) })) }); }
 	}
-	if (a.expectRestore) w.cover("delete.restore-expected"); else w.remove(a.path);
+	if (a.expectRestore) w.cover("delete.restore-expected");
+	else if (recreated) w.cover("delete.native-save-recreated");
+	else w.remove(a.path);
 }
 
 async function undoRedo(w, d, a) {

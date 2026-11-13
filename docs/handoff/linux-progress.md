@@ -6689,3 +6689,54 @@ campaign without creating an owner artifact. Only the existing supervisor
 launches the replacement phase after the evidenced atomic decision under
 `results/release-supervisor-20261111-v17/recovery-69285fe8f46db17b31c94970-1`.
 No release-gate completion or owner trial is claimed.
+
+## 2026-11-13 — native pending-save/delete input model recovery
+
+The v51 release soak stopped when `rollout/rd103 willow.md` reappeared after
+native palette deletion. Authentication of 69,313 original CDP frames identifies
+Obsidian's native save reading the exact independently modeled 13,259-character
+text before trash was enqueued, followed by the host's native write. All three
+original stopped vaults match the independently reconstructed model including
+that native re-creation. The source of both pinned hosts confirms that a save
+reads editor bytes before awaiting the adapter queue, then writes without a
+post-await deleted check. This is a harness input-model omission, not a product
+change. No resulting note bytes were adopted as expected.
+
+The original complete failed phase, all thirty physical phase devices, keys,
+exact build, recordings, full unit/process receipts and raw child manifest remain
+in `linux-soak-delete-palette-failure-20261113-v52.tar.gz`: 100,033,296 bytes,
+SHA-256 `14bdbb60be0751a8e1656de706d39a023e4fd417733bcf7c701130dd1b69130b`.
+The fifth recovery turn reverified this and nineteen accumulated backup receipts
+against local bytes and private GitHub asset digests. The original processes were
+retired without resuming any app or wrapper. The persistent bench inhibitor is
+active. Earlier unsuccessful diagnostics and their strict failed validators
+remain failed; their verified private preservation receipts are retained.
+
+The correction observes native save reads, trash/write invocation and completion
+without issuing those operations. A re-creation is modeled only when native
+origin, exact independent text hashes and ordered successful completions prove
+it. Ordinary deletions still require absence. Foreign bytes, engine-origin
+writes and incomplete operation receipts do not authorize a re-creation. Fifteen
+focused oracle unit tests pass; touched modules pass Node syntax checks.
+
+The v85 focused proof passes on Obsidian 1.14.5 and 1.15.0: each exercises three
+actual native save-after-trash re-creations and three ordinary deletions, with
+zero violations, authenticated complete recordings and three independently
+checked stopped 47-file vaults. A Linux FIFO temporarily holds only the private
+workspace configuration write while real keyboard input queues save and delete;
+no application method, adapter promise, note bytes or product code is replaced.
+The FIFO is removed and the actual emitted workspace configuration restored.
+The old unconditional-delete model rejects all six stopped re-creations. These
+controlled diagnostics receive no release-clock credit.
+
+The v86 candidate retains seven unaffected stage specifications and refreshes
+thirty-six affected or dependent stages. It keeps all forty-three stages and
+all fifteen deferred essential obligations. The fresh recovery-admitted random
+24-hour clock comes first, with no failed-clock carry; broader affected current
+native, plugin, prefilter and matrix checks follow. The native gate includes
+this fixture on both pinned hosts, and qualification/finalizer guards authenticate
+its current modules, recordings and stopped models. Existing strict checkpoint
+resolvers retain only matching valid cases. The existing supervisor alone
+launches the replacement full phase after the evidenced atomic retry decision
+under `results/release-supervisor-20261111-v17/recovery-040d96dd0649a9c5784a0ce8-5`.
+This recovery does not claim a completed release gate or owner trial.
