@@ -9,6 +9,16 @@ rewrite argv, without relying on environment searches or killing unrelated apps.
 The owner explicitly authorized these fixes and a fresh finite run; the first
 attempt below remains failed and its evidence is preserved.
 
+Fresh full run: `finite-20261113-191452-manual2`, started 2026-11-14 00:44:52 IST
+on harness commit `ed60913a`, unchanged product build `rename-binding-v18`.
+Results: `~/yaos-bench/results/finite-20261113-191452-manual2/results.tsv`;
+launcher log: `~/yaos-bench/run/finite-20261113-191452-manual2.log`.
+All 12 focused runner/DOM checks passed before launch. The first real drawing
+case failed waiting for the native pairing Device name modal. Both app mains
+and the pairing handoff process exited during cleanup; log/device archives were
+created and the drawing-conversion case started. The overall build is failed;
+remaining independent cases continue once each. No case is automatically retried.
+
 **First actual launch failed, 2026-11-14 00:35 IST.** Do not treat this runner as
 real-app validated. Run `finite-20261113T190546Z-manual` completed 21 steps
 (1 pass, 20 failures) before operator termination. Generated device labels include
