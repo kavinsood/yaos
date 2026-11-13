@@ -793,6 +793,19 @@
     ]
   },
   {
+    "op": "open-before-palette-move",
+    "steps": [
+      [
+        {
+          "dev": "a",
+          "op": "open",
+          "path": "nd27 harbor/environment benchmark.md",
+          "via": "explorer"
+        }
+      ]
+    ]
+  },
+  {
     "op": "restore-source",
     "steps": [
       [
@@ -830,6 +843,19 @@
           "op": "type",
           "path": "nd27 harbor/environment benchmark.md",
           "text": " zq-drag-2"
+        }
+      ]
+    ]
+  },
+  {
+    "op": "open-before-palette-move",
+    "steps": [
+      [
+        {
+          "dev": "a",
+          "op": "open",
+          "path": "nd27 harbor/environment benchmark.md",
+          "via": "explorer"
         }
       ]
     ]
