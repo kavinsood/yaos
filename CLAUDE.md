@@ -1,5 +1,11 @@
 # YAOS: rules for agents
 
+**Owner STOP, 2026-11-14: automatic recovery is revoked.** All testing is stopped.
+Do not recreate the supervisor, queue wrappers, timers or automatic retry workers.
+A failed test must preserve its logs/raw evidence, exit nonzero, and wait for a
+human. Do not restart testing without a new explicit owner instruction. This
+policy overrides the historical scheduling and recovery amendments below.
+
 Taking over on the Linux machine? Start with [docs/handoff/HANDOFF.md](docs/handoff/HANDOFF.md): the premise, what is solved,
 what is left, and where everything is.
 

@@ -1,5 +1,14 @@
 # Linux real-app testing progress
 
+**STOPPED by the owner, 2026-11-14.** Automatic recovery is revoked. All YAOS
+services and bench processes were killed/stopped; persistent launchers disabled,
+supervisor masked/deleted, and generated queue wrappers deleted. No test is
+running or authorized to resume. Preserve raw evidence; failures exit nonzero
+and wait for a human. Older running-status entries below are historical.
+
+Runtime cleanup is recorded in `~/yaos-bench/run/operator-stop-20261114.json`.
+Live owner desktop endpoints are excluded from bench cleanup.
+
 **Current execution, 2026-11-13 02:29 IST onward:** the actual v34 randomized
 release soak is running under `yaos-release-supervisor-20261111.service` using
 explicit `soak-first-recovery` admission. It started at 20:59:55 UTC Nov 12.

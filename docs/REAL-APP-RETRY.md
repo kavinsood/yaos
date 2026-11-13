@@ -1,3 +1,15 @@
+# Owner STOP: manual failure review only
+
+**2026-11-14:** the owner stopped all testing and revoked automatic recovery.
+The supervisor and queue wrappers are removed; automatic services are stopped
+and disabled. A failed test must preserve logs/raw evidence, exit nonzero and
+wait for a human. Do not recreate or restart the old execution machinery.
+No testing may resume without a new explicit owner instruction.
+
+Everything below is historical context, not current execution authorization.
+
+---
+
 # Preserve, classify, selectively continue
 
 Owner-approved strategy, 2026-11-08. This amends the scheduling rule in the

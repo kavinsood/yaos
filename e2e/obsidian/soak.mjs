@@ -202,6 +202,5 @@ try {
  state.status = "failed"; state.qualifies24h = false; state.clockResetRequired = true;
  state.error = String(e?.stack ?? e); save(); console.error(state.error); process.exitCode = 1;
  if(process.platform==='linux'&&activeDevices.length){try{freezeDevices(activeDevices,join(out,'frozen-failure-processes.json'))}catch(error){writeFileSync(join(out,'freeze-error.json'),JSON.stringify({error:String(error)}))}}
- // Failed devices and raw captures remain intact. Stop them explicitly before stopping the systemd service.
- if (process.env.INVOCATION_ID) for (;;) await sleep(60_000);
+ // Fail closed: retain raw evidence and exit nonzero. A human decides what happens next.
 }

@@ -1,3 +1,9 @@
+> **OWNER STOP — 2026-11-14:** all testing is stopped and automatic recovery
+> is revoked. The supervisor and queue wrappers are deleted; launchers are
+> disabled/masked. Failures preserve logs, exit nonzero and wait for a human.
+> Do not resume or recreate this machinery without a new owner instruction.
+> Older execution directives below are historical.
+
 # YAOS real-app testing: handoff to the Linux machine
 
 Written 2026-11-05 on the owner's MacBook, for the Claude Code session that takes this over on the owner's Arch
