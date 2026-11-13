@@ -43,6 +43,23 @@ test('stopped oracle rejects shutdown edits, extra files, missing files and raw-
 
 const model = () => new World({ devs: {}, orig: new Map([["note.md", "original\n"]]), rng: () => 0, out: "", traceSrc: null, label: "oracle" });
 
+test("reconnecting concurrent prefixes can precede complete local input, but never satisfy convergence", () => {
+	const w = model(), remote = " zq147x589707", local = " zq146x651279";
+	w.typed("note.md", local, "par"); w.typed("note.md", remote, "par");
+	const lin = w.lineage.get("note.md"), e = w.model.get("note.md");
+	for (let n = 1; n < remote.length; n++) {
+		const text = "original\n" + remote.slice(0, n) + local;
+		assert.equal(acceptable(text, lin), true);
+		assert.equal(finalOk(e, text), false, "partial remote input cannot pass the final oracle");
+	}
+	for (const suffix of [remote + local, local + remote]) assert.equal(finalOk(e, "original\n" + suffix), true);
+	for (const text of ["", "another note\n" + remote + local, "original\n zq147ALIEN" + local,
+		"original\n zq147" + local + remote, "original\n zq147" + local + "x589707",
+		"original\n" + local + local, "original\n zq147" + local.slice(1)]) assert.equal(acceptable(text, lin), false);
+	const sequential = model(); sequential.typed("note.md", remote); sequential.typed("note.md", local);
+	assert.equal(acceptable("original\n zq147" + local, sequential.lineage.get("note.md")), false);
+});
+
 test("native link rewrites of an offline peer's earlier version are transient, never final", () => {
 	const w = new World({ devs: {}, orig: new Map([["system.md", "[[system]] [[system|alias]] [[system#heading]]\n"]]), out: "", traceSrc: null });
 	w.typed("system.md", " mandatory", "must");

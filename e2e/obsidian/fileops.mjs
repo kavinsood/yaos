@@ -269,7 +269,8 @@ export const dirOf = (p) => p.split("/").slice(0, -1).join("/");
 
 /**
  * Could `t` be a version of a file with these lineage entries ({ base, tokens }): an entry's base text followed by any
- * of its typed tokens in any order, the last token possibly partial (typing in progress).
+ * of its typed tokens in any order. The last token can be partial; a concurrent
+ * token can also arrive as a prefix before another device's complete token.
  */
 // Link updates are optional for historical transient versions. Materializing
 // every subset copies a large note exponentially. Keep the ordered choices
@@ -325,15 +326,27 @@ export function acceptable(t, lineage) {
 		if (t === e.base) return true;
 		const end = renamedPrefix(t, e);
 		if (end < 0) continue;
-		let rest = t.slice(end);
-		const left = [...e.tokens];
-		for (;;) {
-			if (!rest) return true;
-			const i = left.findIndex((k) => rest.startsWith(k));
-			if (i >= 0) { rest = rest.slice(left[i].length); left.splice(i, 1); continue; }
-			if (left.some((k) => k.startsWith(rest))) return true;
-			break;
+		const tokens = [...e.tokens], failed = new Set();
+		function matches(pos, left) {
+			if (pos === t.length) return true;
+			const key = `${pos}:${left.join(",")}`;
+			if (failed.has(key)) return false;
+			for (const i of left) {
+				const token = tokens[i], rest = t.slice(pos);
+				if (token.startsWith(rest)) return true;
+				const next = left.filter(j => j !== i);
+				if (t.startsWith(token, pos) && matches(pos + token.length, next)) return true;
+				// Reconnect can deliver a remote prefix ahead of a local token.
+				// Each input is consumed once; arbitrary edits/interleaving remain invalid.
+				if (e.concurrentTokens?.has(token)) {
+					for (let n = 1; n < token.length && t[pos + n - 1] === token[n - 1]; n++) {
+						if (matches(pos + n, next)) return true;
+					}
+				}
+			}
+			failed.add(key); return false;
 		}
+		if (matches(end, tokens.map((_, i) => i))) return true;
 	}
 	return false;
 }
@@ -400,8 +413,9 @@ export class World {
 		const lin = this.lineage.get(p);
 		// New input extends the current branch, never every historical rewrite
 		// alternative. Freeze that family's token choices before adding input.
-		if (lin.at(-1).linkRenames?.length) lin.push({ base: e.text, tokens: new Set([...e.par, ...e.may]) });
+		if (lin.at(-1).linkRenames?.length) lin.push({ base: e.text, tokens: new Set([...e.par, ...e.may]), concurrentTokens: new Set(e.par) });
 		lin[lin.length - 1].tokens.add(token);
+		if (how === "par") (lin.at(-1).concurrentTokens ??= new Set()).add(token);
 		if (how === "must") {
 			if (e.par.size || e.may.length) e.par.add(token); // order is unknown, but survival is still mandatory
 			else e.text += token;
