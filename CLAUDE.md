@@ -4,8 +4,9 @@
 is suspended indefinitely. Use `run_finite_suite.sh`: sequential cases, no
 retries or recovery, archive each failure and continue independent cases, then
 exit nonzero if anything failed. UI input must target actual DOM nodes. This
-amendment overrides older release-gate/recovery instructions below. Writing
-the runner does not authorize starting the tests; testing remains stopped.
+amendment overrides older release-gate/recovery instructions below. After the
+first runner failure, the owner explicitly authorized label/cleanup corrections
+and a fresh run. Each case still runs once; no automatic retry or recovery.
 
 **Owner STOP, 2026-11-14: automatic recovery is revoked.** All testing is stopped.
 Do not recreate the supervisor, queue wrappers, timers or automatic retry workers.

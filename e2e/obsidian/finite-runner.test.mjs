@@ -17,9 +17,11 @@ test('finite plan enumerates every required cell exactly once without launching 
  const counts={};for(const name of names){const family=name.split('-')[0];counts[family]=(counts[family]??0)+1}
  assert.deepEqual(counts,{regression:40,switch:264,edit:96,fileops:60,plugin:12,lifecycle:24,tabs:4,keys:12,triple:2});
  assert.ok(!result.stdout.includes('soak.mjs'));assert.ok(!result.stdout.includes('resume-from'));
+ const labels=lines.flatMap(line=>[...line.matchAll(/--label ([^ ]+)/g)].map(m=>m[1]));
+ assert.ok(labels.length>400);assert.ok(labels.every(label=>/^[a-z0-9][a-z0-9-]*$/.test(label)));
 });
 
-function fixture(t,{timeout=false,pass=false,archiveFail=false}={}){
+function fixture(t,{timeout=false,pass=false,archiveFail=false,rewrite=false}={}){
  const home=mkdtempSync(join(tmpdir(),'yaos-finite-contract-'));
  t.after(()=>rmSync(home,{recursive:true,force:true}));
  const root=join(home,'yaos-bench'),bin=join(home,'bin'),build=join(root,'builds','fixture'),out=join(root,'results','contract');
@@ -33,6 +35,7 @@ function fixture(t,{timeout=false,pass=false,archiveFail=false}={}){
  executable('dbus-run-session','printf "%s\\n" "${DISPLAY-unset}" "${XAUTHORITY-unset}" "$XDG_CONFIG_HOME" "$XDG_DATA_HOME" > "$HOME/bus-environment"; shift; exec "$@"');
  if(archiveFail)executable('tar','exit 2');
  executable('kwalletd6','exit 1');executable('qdbus6','exit 1');
+ executable('mock-app',rewrite?'exec sleep 60':'sleep 60 &\nprintf "%s\\n" "$!" > "$2"\nwait');
  executable('fixture-node',`
  if [[ $1 == -e ]]; then exit 0; fi
  printf '%s\\n' "$*" >> "$HOME/invocations"
@@ -43,8 +46,11 @@ function fixture(t,{timeout=false,pass=false,archiveFail=false}={}){
  done
  if [[ -n $dir ]]; then mkdir -p "$dir"; echo evidence > "$dir/evidence.txt"; fi
  if [[ $seed == 1 ]]; then
-   sleep 60 &
-   printf '%s\\n' "$!" > "$dir/detached-child.pid"
+   marker=$YAOS_FINITE_CASE
+   env -i PATH="$PATH" mock-app "--yaos-finite-marker=$marker" "$dir/renderer.pid" &
+   app_pid=$!
+   printf '%s\\n' "$app_pid" > "$dir/detached-child.pid"
+   printf '%s\\t%s\\t%s-a\\n' "$app_pid" "$(awk '{print $22}' /proc/$app_pid/stat)" "$marker" >> "$YAOS_FINITE_PID_FILE"
    ${pass?'exit 0':timeout?'exec sleep 60':'exit 7'}
  fi
  exit 0`);
@@ -71,6 +77,8 @@ test('failure is archived once, next independent case runs, overall exit is 1',t
  assert.deepEqual(activation,[':198',join(f.out,'Xauthority')]);
  const pid=Number(readFileSync(join(f.out,'keys-1.14.5-basic-s1/detached-child.pid'),'utf8'));
  if(existsSync('/proc/'+pid+'/stat'))assert.match(readFileSync('/proc/'+pid+'/stat','utf8'),/\) Z /,'detached child must have exited before continuing');
+ const renderer=Number(readFileSync(join(f.out,'keys-1.14.5-basic-s1/renderer.pid'),'utf8'));
+ if(existsSync('/proc/'+renderer+'/stat'))assert.match(readFileSync('/proc/'+renderer+'/stat','utf8'),/\) Z /,'unmarked environment-scrubbed renderer must have exited');
 });
 
 test('a timed-out case fails and the next case still executes',t=>{
@@ -91,4 +99,11 @@ test('archive errors remain failures and do not prevent the next test',t=>{
  const rows=readFileSync(join(f.out,'results.tsv'),'utf8');
  assert.match(rows,/keys-1\.14\.5-basic-s1\t7\t0\t1/);
  assert.match(rows,/keys-1\.14\.5-basic-s2\t0\t0\t0/);
+});
+
+test('PID/start-time receipt also contains an app that rewrites its command line',t=>{
+ const f=fixture(t,{rewrite:true}),r=f.run();assert.equal(r.status,1,r.stderr+'\n'+r.stdout);
+ const pid=Number(readFileSync(join(f.out,'keys-1.14.5-basic-s1/detached-child.pid'),'utf8'));
+ if(existsSync('/proc/'+pid+'/stat'))assert.match(readFileSync('/proc/'+pid+'/stat','utf8'),/\) Z /);
+ assert.match(readFileSync(join(f.out,'results.tsv'),'utf8'),/keys-1\.14\.5-basic-s2\t0\t0\t0/);
 });

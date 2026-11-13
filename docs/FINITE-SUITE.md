@@ -1,5 +1,14 @@
 # Manual finite suite
 
+**Authorized correction and fresh run, 2026-11-14:** labels now normalize both
+run IDs and version strings to `[a-z0-9-]`. Native launch and pairing commands
+include `--yaos-finite-marker=LABEL`. Cleanup matches that exact argv entry,
+freezes its process tree, and includes descendants even if they did not inherit
+the flag or environment. PID/start-time launch receipts also cover mains that
+rewrite argv, without relying on environment searches or killing unrelated apps.
+The owner explicitly authorized these fixes and a fresh finite run; the first
+attempt below remains failed and its evidence is preserved.
+
 **First actual launch failed, 2026-11-14 00:35 IST.** Do not treat this runner as
 real-app validated. Run `finite-20261113T190546Z-manual` completed 21 steps
 (1 pass, 20 failures) before operator termination. Generated device labels include
@@ -14,7 +23,7 @@ Evidence: `~/yaos-bench/results/finite-20261113T190546Z-manual`, including
 `operator-stop.json`; archive:
 `~/yaos-bench/archives/finite-20261113T190546Z-manual-runner-failure.tar.gz`, SHA256
 `8305941dc476b2ad30a7a8b2a4366cfce73046f963f7551eaa6579c65f91081a`.
-All testing is stopped pending human review of these runner defects.
+That attempt was stopped for human review; it was not automatically retried.
 
 The owner suspended randomized soaking indefinitely on 2026-11-14. The sole
 objective is this finite suite, on the same exact prebuilt plugin bundle.

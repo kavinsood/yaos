@@ -24,30 +24,61 @@ while (($#)); do
     *) printf 'Unknown argument: %s\n' "$1" >&2; exit 2;;
   esac
 done
-RUN_ID=${FINITE_RUN_ID:-$(date -u +%Y%m%dT%H%M%SZ)-$$}
+RUN_ID=$(printf '%s' "${FINITE_RUN_ID:-$(date -u +%Y%m%dT%H%M%SZ)-$$}" | tr '[:upper:]' '[:lower:]' | tr -cd 'a-z0-9-')
+[[ -n $RUN_ID ]] || { echo 'Empty sanitized run ID' >&2; exit 2; }
 PREFIX="finite-$RUN_ID"
 OUT=${OUT:-$ROOT/results/$PREFIX}
 export REPO ROOT NODE BUILD RELAY OUT CASE_TIMEOUT
 failed=0 total=0 active_pid= xvfb_pid= wm_pid= wallet_pid=
 
-# Obsidian deliberately detaches. Kill only processes bearing this case's exact
-# inherited marker, including frozen failure processes. Never kill by app name.
+# CDP/device labels permit lowercase ASCII letters, digits and hyphens only.
+label_for() { printf '%s' "$PREFIX-$1" | tr '[:upper:]' '[:lower:]' | tr -cd 'a-z0-9-'; }
+
+# Match an exact command-line argument, then include all descendants. Chromium
+# need not forward arbitrary switches to its children. Launch receipts also
+# identify mains that rewrite argv; start ticks protect against PID reuse.
 stop_case_processes() {
-  local marker=$1 envfile pid rc=0 stat rest state pending i
-  local -a pids=()
-  for envfile in /proc/[0-9]*/environ; do
-    [[ -r $envfile ]] || continue
-    if grep -zFxq -- "YAOS_FINITE_CASE=$marker" "$envfile" 2>/dev/null; then
-      pid=${envfile#/proc/}; pid=${pid%/environ}
-      kill -STOP "$pid" 2>/dev/null || true
-      pids+=("$pid")
-    fi
+  local marker=$1 receipt=${2:-} procfile pid rc=0 stat rest state pending i parent tick name changed
+  local -a fields
+  local -A parents=() starts=() selected=()
+  for procfile in /proc/[0-9]*/stat; do
+    read -r stat < "$procfile" 2>/dev/null || continue
+    pid=${procfile#/proc/}; pid=${pid%/stat}; rest=${stat##*) }
+    read -ra fields <<< "$rest"
+    parents[$pid]=${fields[1]}; starts[$pid]=${fields[19]}
+    if grep -zFxq -- "--yaos-finite-marker=$marker" "/proc/$pid/cmdline" 2>/dev/null; then selected[$pid]=1; fi
   done
-  for pid in "${pids[@]}"; do kill -KILL "$pid" 2>/dev/null || [[ ! -d /proc/$pid ]] || rc=1; done
+  if [[ -n $receipt && -f $receipt ]]; then
+    while IFS=$'\t' read -r pid tick name; do
+      [[ $pid =~ ^[1-9][0-9]*$ && $name == "$marker"* && ${starts[$pid]:-} == "$tick" ]] || continue
+      selected[$pid]=1
+    done < "$receipt"
+  fi
+  # Freeze roots first so their process trees cannot keep growing during cleanup.
+  for pid in "${!selected[@]}"; do kill -STOP "$pid" 2>/dev/null || true; done
+  changed=1
+  while ((changed)); do
+    changed=0
+    # Re-snapshot after freezing: catch children born during the initial scan.
+    parents=()
+    for procfile in /proc/[0-9]*/stat; do
+      read -r stat < "$procfile" 2>/dev/null || continue
+      pid=${procfile#/proc/}; pid=${pid%/stat}; rest=${stat##*) }
+      read -ra fields <<< "$rest"
+      parents[$pid]=${fields[1]}
+    done
+    for pid in "${!parents[@]}"; do
+      parent=${parents[$pid]}
+      if [[ -n ${selected[$parent]:-} && -z ${selected[$pid]:-} ]]; then
+        selected[$pid]=1; changed=1; kill -STOP "$pid" 2>/dev/null || true
+      fi
+    done
+  done
+  for pid in "${!selected[@]}"; do kill -KILL "$pid" 2>/dev/null || [[ ! -d /proc/$pid ]] || rc=1; done
   # Detached apps must actually release their listeners before the next case.
   for ((i=0; i<100; i++)); do
     pending=0
-    for pid in "${pids[@]}"; do
+    for pid in "${!selected[@]}"; do
       if [[ -r /proc/$pid/stat ]]; then
         read -r stat < "/proc/$pid/stat" || continue
         rest=${stat##*) }; state=${rest%% *}
@@ -63,12 +94,12 @@ stop_case_processes() {
 
 cleanup() {
   trap - EXIT INT TERM
-  if [[ -n ${current_marker:-} ]]; then stop_case_processes "$current_marker" || true; fi
+  if [[ -n ${current_marker:-} ]]; then stop_case_processes "$current_marker" "${current_pid_file:-}" || true; fi
   [[ -z $active_pid ]] || { kill -KILL -- "-$active_pid" 2>/dev/null || true; wait "$active_pid" 2>/dev/null || true; }
   [[ -z $wm_pid ]] || { kill "$wm_pid" 2>/dev/null || true; wait "$wm_pid" 2>/dev/null || true; }
   [[ -z $wallet_pid ]] || { kill "$wallet_pid" 2>/dev/null || true; wait "$wallet_pid" 2>/dev/null || true; }
   [[ -z $xvfb_pid ]] || { kill "$xvfb_pid" 2>/dev/null || true; wait "$xvfb_pid" 2>/dev/null || true; }
-  stop_case_processes "$PREFIX-services" || true
+  stop_case_processes "$PREFIX-services" "$OUT/service-processes.tsv" || true
 }
 
 archive_failure() {
@@ -96,16 +127,17 @@ run_case() {
   printf '\n[%s] %s\n' "$(date -u +%FT%TZ)" "$id"
   printf '%q ' "$@" > "$dir/command.txt"; printf '\n' >> "$dir/command.txt"
   current_marker=$label
+  current_pid_file="$dir/processes.tsv"
   # One invocation, with a hard deadline. Readiness polling inside a scenario
   # does not rerun a failed test. setsid also contains ordinary child processes.
-  YAOS_FINITE_CASE=$label setsid timeout --foreground --signal=TERM --kill-after=10s \
-    "${CASE_TIMEOUT}s" bash -c '"$@"' finite-case "$@" > "$dir/output.log" 2>&1 &
+  YAOS_FINITE_CASE=$label YAOS_FINITE_PID_FILE=$current_pid_file setsid timeout --foreground --signal=TERM --kill-after=10s \
+    "${CASE_TIMEOUT}s" bash -c '"$@"' "--yaos-finite-marker=$label" "$@" > "$dir/output.log" 2>&1 &
   active_pid=$!
   wait "$active_pid"; rc=$?
   # Preserve bytes by killing failure-frozen apps rather than asking them to save.
-  stop_case_processes "$label" || cleanup_rc=1
+  stop_case_processes "$label" "$current_pid_file" || cleanup_rc=1
   kill -KILL -- "-$active_pid" 2>/dev/null || true
-  active_pid= current_marker=
+  active_pid= current_marker= current_pid_file=
   ((cleanup_rc == 0)) || { printf 'Case process cleanup failed\n' >> "$dir/output.log"; failed=1; }
   printf '%s\n' "$rc" > "$dir/exit-code"
   if ((rc != 0 || cleanup_rc != 0)); then
@@ -220,8 +252,20 @@ if ((!LIST)); then
   trap cleanup EXIT
   trap 'printf "Interrupted; suite incomplete\n" >&2; exit 130' INT
   trap 'printf "Terminated; suite incomplete\n" >&2; exit 143' TERM
-  # Also tag services activated by this private D-Bus session for final cleanup.
-  export YAOS_FINITE_CASE="$PREFIX-services"
+  # Record our private bus and its descendants for final service cleanup.
+  # This is a launch receipt, not an environment-variable process search.
+  read -r shell_stat < "/proc/$$/stat"
+  shell_fields=${shell_stat##*) }; read -ra shell_fields <<< "$shell_fields"
+  bus_parent=${shell_fields[1]}
+  if [[ -r /proc/$bus_parent/task/$bus_parent/children ]]; then
+    read -ra bus_children < "/proc/$bus_parent/task/$bus_parent/children" || true
+    for bus_pid in "${bus_children[@]}"; do
+      [[ $(readlink "/proc/$bus_pid/exe" 2>/dev/null) == */dbus-daemon ]] || continue
+      read -r bus_stat < "/proc/$bus_pid/stat" || continue
+      bus_fields=${bus_stat##*) }; read -ra bus_fields <<< "$bus_fields"
+      printf '%s\t%s\t%s-bus\n' "$bus_pid" "${bus_fields[19]}" "$PREFIX-services" >> "$OUT/service-processes.tsv"
+    done
+  fi
   printf 'case\texit_code\tcleanup_failed\tarchive_failed\n' > "$OUT/results.tsv"
   git rev-parse HEAD > "$OUT/source-commit.txt"
   git diff --binary HEAD > "$OUT/worktree.patch"
@@ -244,7 +288,7 @@ if ((!LIST)); then
   xauth -f "$XAUTHORITY" add "$DISPLAY" . "$cookie" || exit 1
   unset cookie
   xdpyinfo > "$OUT/display-info.txt" 2>&1 || exit 1
-  dbus-update-activation-environment DISPLAY XAUTHORITY YAOS_FINITE_CASE || exit 1
+  dbus-update-activation-environment DISPLAY XAUTHORITY || exit 1
   openbox --sm-disable > "$OUT/openbox.log" 2>&1 &
   wm_pid=$!
   # This is setup once, never recovery. Locked/unavailable encrypted wallets
@@ -296,12 +340,12 @@ for version in 1.14.5 1.15.0; do
   export OBSIDIAN_APP="$ROOT/apps/$version/obsidian"
   export YAOS_TEST_JOBS=1 YAOS_SIM_JOBS=1
   for test in "${regressions[@]}"; do
-    id="regression-$version-$test"; label="$PREFIX-$id"
+    id="regression-$version-$test"; label=$(label_for "$id")
     run_case "$id" "$label" "$NODE" e2e/obsidian/fast-regressions.mjs \
       --label "$label" --build "$BUILD" --relay "$RELAY" --out "$OUT/$id" \
       --versions "$version" --cases "$test" "${negative_args[@]}"
   done
-  id="regression-$version-large-rename"; label="$PREFIX-$id"
+  id="regression-$version-large-rename"; label=$(label_for "$id")
   run_case "$id" "$label" native_proof rename "$label" "$version" 2 3 "$OUT/$id"
   for family in small h2m stress hub3 dirty dirty-h2m; do
     seeds=20; gaps=(150); extra=(--exp switch)
@@ -314,7 +358,7 @@ for version in 1.14.5 1.15.0; do
       dirty-h2m) seeds=6; gaps=(0); extra=(--exp dirty --hub-chars 2000000);;
     esac
     for ((seed=1; seed<=seeds; seed++)); do for gap in "${gaps[@]}"; do
-      id="switch-$version-$family-s$seed-g$gap"; label="$PREFIX-$id"
+      id="switch-$version-$family-s$seed-g$gap"; label=$(label_for "$id")
       run_case "$id" "$label" "$NODE" e2e/obsidian/matrix.mjs --label "$label" \
         --build "$BUILD" --relay "$RELAY" --asar "$version" --out "$OUT/$id" \
         --peer --seeds "$seed" --gaps "$gap" "${extra[@]}"
@@ -324,7 +368,7 @@ for version in 1.14.5 1.15.0; do
     seeds=2; [[ $scenario != big ]] || seeds=16
     [[ $scenario != folder && $scenario != pauses ]] || seeds=6
     for ((seed=1; seed<=seeds; seed++)); do
-      id="edit-$version-$scenario-s$seed"; label="$PREFIX-$id"
+      id="edit-$version-$scenario-s$seed"; label=$(label_for "$id")
       run_case "$id" "$label" "$NODE" e2e/obsidian/edit-matrix.mjs --label "$label" \
         --build "$BUILD" --relay "$RELAY" --out "$OUT/$id" --asar "$version" \
         --scenarios "$scenario" --seed-start "$seed" --seeds 1
@@ -332,40 +376,40 @@ for version in 1.14.5 1.15.0; do
   done
   for profile in mixed rename move tabs edit dirty disrupt net external extoverlap; do
     for seed in 1 2 3; do
-      id="fileops-$version-$profile-s$seed"; label="$PREFIX-$id"
+      id="fileops-$version-$profile-s$seed"; label=$(label_for "$id")
       run_case "$id" "$label" "$NODE" e2e/obsidian/exp-fileops.mjs --label "$label" \
         --build "$BUILD" --relay "$RELAY" --out "$OUT/$id" --asar "$version" \
         --profile "$profile" --seed "$seed" --vault-seed 1 --steps 30 --devices 2
     done
   done
   for plugin in "${plugins[@]}"; do
-    id="plugin-$version-$plugin"; label="$PREFIX-$id"
+    id="plugin-$version-$plugin"; label=$(label_for "$id")
     run_case "$id" "$label" "$NODE" e2e/obsidian/exp-plugin-matrix.mjs --label "$label" \
       --build "$BUILD" --relay "$RELAY" --out "$OUT/$id" --versions "$version" \
       --plugin-sets "$plugin" --compatibility-only
   done
   for entry in exp-plugin-workflows exp-excalidraw exp-local-undo exp-binary-undo exp-offline-history; do
-    id="lifecycle-$version-$entry"; label="$PREFIX-$id"
+    id="lifecycle-$version-$entry"; label=$(label_for "$id")
     run_case "$id" "$label" "$NODE" "e2e/obsidian/$entry.mjs" --label "$label" \
       --build "$BUILD" --relay "$RELAY" --out "$OUT/$id" --asar "$version"
   done
-  id="lifecycle-$version-concurrent-ordinary-drawing"; label="$PREFIX-$id"
+  id="lifecycle-$version-concurrent-ordinary-drawing"; label=$(label_for "$id")
   run_case "$id" "$label" "$NODE" e2e/obsidian/exp-excalidraw.mjs --label "$label" \
     --build "$BUILD" --relay "$RELAY" --out "$OUT/$id" --asar "$version" \
     --drawing-name 'qa drawing.md' --concurrent
   for devices in 2 3; do for seed in 1 2 3; do
-    id="lifecycle-$version-reload-d$devices-s$seed"; label="$PREFIX-$id"
+    id="lifecycle-$version-reload-d$devices-s$seed"; label=$(label_for "$id")
     run_case "$id" "$label" native_proof reload "$label" "$version" "$devices" "$seed" "$OUT/$id"
   done; done
   for mode in vanilla yaos; do
-    id="tabs-$version-$mode"; label="$PREFIX-$id"
+    id="tabs-$version-$mode"; label=$(label_for "$id")
     run_case "$id" "$label" tab_close "$label" "$version" "$mode" "$OUT/$id"
   done
   for backend in basic kwallet6; do for seed in 1 2 3; do
-    id="keys-$version-$backend-s$seed"; label="$PREFIX-$id"
+    id="keys-$version-$backend-s$seed"; label=$(label_for "$id")
     run_case "$id" "$label" key_survival "$label" "$version" "$backend" "$seed" "$OUT/$id"
   done; done
-  id="triple-$version"; label="$PREFIX-$id"
+  id="triple-$version"; label=$(label_for "$id")
   run_case "$id" "$label" "$NODE" e2e/obsidian/exp-fileops.mjs --label "$label" \
     --build "$BUILD" --relay "$RELAY" --out "$OUT/$id" --asar "$version" --devices 3 \
     --profile net --seed 1 --vault-seed 1 --replay e2e/obsidian/replays/three-peer-offline.json

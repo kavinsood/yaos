@@ -8,7 +8,7 @@
 //   node e2e/obsidian/bench.mjs pair <from> <to>                                      (setup link from `from`, opened on `to`)
 //
 // macOS (the laptop) and Linux (the bench boxes: Xvfb on :99 unless DISPLAY is set). OBSIDIAN_APP overrides the app.
-import { cpSync, existsSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync, chmodSync, closeSync, fsyncSync, lstatSync } from "node:fs";
+import { appendFileSync, cpSync, existsSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync, chmodSync, closeSync, fsyncSync, lstatSync } from "node:fs";
 import { execFileSync, spawn } from "node:child_process";
 import { homedir } from "node:os";
 import { randomUUID } from "node:crypto";
@@ -295,10 +295,26 @@ export async function up(name, { port, from, empty, build, asar = "1.14.5", prox
 }
 
 /** Starts the device's app on its existing profile and vault (up's first launch, and relaunch after a quit or kill). */
+function finiteMarkerArgs() {
+	const marker = process.env.YAOS_FINITE_CASE;
+	if (!marker) return [];
+	if (!/^[a-z0-9][a-z0-9-]*$/.test(marker)) throw new Error('invalid finite case marker');
+	return [`--yaos-finite-marker=${marker}`];
+}
+function recordFiniteLaunch(child, name) {
+	const file = process.env.YAOS_FINITE_PID_FILE;
+	if (!file) return;
+	if (!resolve(file).startsWith(join(ROOT, 'results') + '/') || !name.startsWith(process.env.YAOS_FINITE_CASE + '-')) throw new Error('finite PID receipt escaped its case');
+	try {
+		const stat = readFileSync(`/proc/${child.pid}/stat`, 'utf8');
+		const startTicks = stat.slice(stat.lastIndexOf(')') + 2).trim().split(/\s+/)[19];
+		appendFileSync(file, `${child.pid}\t${startTicks}\t${name}\n`, { mode: 0o600 });
+	} catch (error) { if (error.code !== 'ENOENT') throw error; }
+}
 export function launch(name) {
 	const d = device(name);
 	const nativeNetLog = prepareNativeNetLog(name);
-	const args = [...PLATFORM.args, `--user-data-dir=${d.profile}`, `--remote-debugging-port=${d.port}`];
+	const args = [...PLATFORM.args, ...finiteMarkerArgs(), `--user-data-dir=${d.profile}`, `--remote-debugging-port=${d.port}`];
 	if (process.platform === "linux") {
 		if (!["basic", "kwallet6"].includes(d.passwordStore)) throw new Error("legacy bench profile lacks an explicit password store; create a fresh isolated profile");
 		if (d.passwordStore === "kwallet6") requireBenchKeyring();
@@ -309,6 +325,7 @@ export function launch(name) {
 	if (nativeNetLog) args.push(`--log-net-log=${nativeNetLog.bootstrapLogPath}`);
 	if (nativeNetLog) writeFileSync(nativeNetLog.logPath + ".launch.json", JSON.stringify({ ...nativeNetLog, device: name, app: OB_APP, args }, null, 2), { mode: 0o600 });
 	const child = spawn(OB_APP, args, { detached: true, stdio: ["ignore", openSync(d.log, "a"), openSync(d.log, "a")], env: deviceEnv(name) });
+	recordFiniteLaunch(child, name);
 	child.unref();
 	writeFileSync(devFile(name), JSON.stringify({ ...d, pid: child.pid, nativeNetLog }, null, 1));
 }
@@ -449,7 +466,8 @@ export async function pair(from, to) {
  */
 export function openLink(name, link) {
 	const d = device(name);
-	const child = spawn(OB_APP, [...PLATFORM.args, `--user-data-dir=${d.profile}`, link], { detached: true, stdio: "ignore", env: deviceEnv(name) });
+	const child = spawn(OB_APP, [...PLATFORM.args, ...finiteMarkerArgs(), `--user-data-dir=${d.profile}`, link], { detached: true, stdio: "ignore", env: deviceEnv(name) });
+	recordFiniteLaunch(child, name);
 	child.unref();
 }
 
