@@ -43,15 +43,22 @@ export async function queueFirstSaveKeys(c,chars,mod,onCharacter){
   if(!primaryError&&releases.some(result=>!result.ok))throw new Error('native first-save key release failed');
  }
 }
-export function assertFirstSaveReceipts(receipts,updates){
- assert.deepEqual(receipts.map(r=>r.stage),['first','save','continued'],'native first-save keydown order was not observed');
+export function assertFirstSaveReceipts(receipts,updates,trace,path){
+ assert.deepEqual(receipts.map(r=>r.stage),['first','continued'],'native first-save typing keydown order was not observed');
  assert.ok(receipts.every(r=>r.trusted&&r.target&&r.path&&r.focus&&r.cursor),'native first-save keydown receiver/focus mismatch');
  assert.equal(updates.length,2,'native first-save did not produce exactly two CM input updates on the intended path');
  assert.ok(updates.every(e=>e.after===e.before+1),'native first-save CM input did not insert one character');
+ const inputs=trace.map((e,index)=>({e,index})).filter(({e})=>e.kind==='cm.update'&&e.ue?.startsWith('input')&&e.view?.endsWith(':'+path));
+ assert.equal(inputs.length,2,'native first-save needs exactly two matching traced editor inputs');
+ const between=trace.slice(inputs[0].index+1,inputs[1].index);
+ const save=between.findIndex(e=>e.kind==='save'&&e.file===path);
+ assert.ok(save>=0,'actual native save must occur between first and continued CM input');
+ // The caller retains the unchanged firstSaveWindows pending/version gate and
+ // its existing bounded probes; a genuine save is not itself a window pass.
 }
 export async function nativeFirstSaveBurst({c,ev,path,chars,mod,onCharacter}){
  const name='__yaosFirstSave'+randomUUID().replaceAll('-','');
- const cleanup=name+'Cleanup',receipts=[],updates=[];
+ const cleanup=name+'Cleanup',receipts=[],updates=[],trace=[];
  let wake;const tick=()=>wake?.();
  const off=c.on(message=>{
   try{
@@ -59,7 +66,9 @@ export async function nativeFirstSaveBurst({c,ev,path,chars,mod,onCharacter}){
    if(message.params.name===name){receipts.push(JSON.parse(message.params.payload));tick();}
    if(message.params.name==='__yaosTrace'){
     const e=JSON.parse(message.params.payload);
-    if(e.kind==='cm.update'&&e.ue?.startsWith('input')&&typeof e.view==='string'&&e.view.endsWith(':'+path)){updates.push({before:e.before,after:e.after});tick();}
+    const input=e.kind==='cm.update'&&e.ue?.startsWith('input')&&typeof e.view==='string'&&e.view.endsWith(':'+path);
+    if(input||(e.file===path&&['save','getViewData'].includes(e.kind))||(e.kind==='yaos.post'&&e.view===path&&['bodyPush','bodySaveMark'].includes(e.msg)))trace.push(e);
+    if(input){updates.push({before:e.before,after:e.after});tick();}
    }
   }catch{/* A malformed receipt fails validation below; listeners must not throw. */}
  });
@@ -70,27 +79,27 @@ export async function nativeFirstSaveBurst({c,ev,path,chars,mod,onCharacter}){
    const path=${JSON.stringify(path)},chars=${JSON.stringify(chars)},name=${JSON.stringify(name)};
    let index=0;
    const listener=e=>{
-    const expected=[chars[0],'s',chars[1]][index];
-    const save=index===1;
-    if(!expected||(save?e.key.toLowerCase()!=='s':e.key!==expected))return;
-    const modified=${mod}===4?e.metaKey:e.ctrlKey;
+    // Native accelerators may consume Ctrl+S before a renderer keydown.
+    // Only actual typing keys advance this passive receiver proof.
+    const expected=chars[index];
+    if(!expected||e.key!==expected)return;
     const leaf=app.workspace.getMostRecentLeaf(),view=leaf?.view;
     const content=view?.containerEl?.querySelector('.cm-content');
     const from=view?.editor?.getCursor('from'),to=view?.editor?.getCursor('to'),ch=index===0?0:1;
     const cursor=from?.line===0&&to?.line===0&&from.ch===ch&&to.ch===ch;
-    window[name](JSON.stringify({stage:['first','save','continued'][index++],trusted:e.isTrusted,target:!!content&&(e.target===content||content.contains(e.target)),path:view?.file?.path===path,cursor,focus:document.hasFocus()&&window.electron.remote.getCurrentWindow().isFocused(),modifier:save?modified:!e.ctrlKey&&!e.metaKey}));
+    window[name](JSON.stringify({stage:['first','continued'][index++],trusted:e.isTrusted,target:!!content&&(e.target===content||content.contains(e.target)),path:view?.file?.path===path,cursor,focus:document.hasFocus()&&window.electron.remote.getCurrentWindow().isFocused(),modifier:!e.ctrlKey&&!e.metaKey}));
    };
    document.addEventListener('keydown',listener,true);
    window[${JSON.stringify(cleanup)}]=()=>document.removeEventListener('keydown',listener,true);
   })()`);
   await queueFirstSaveKeys(c,chars,mod,onCharacter);
-  if(receipts.length<3||updates.length<2)await new Promise((resolve,reject)=>{
-   wake=()=>{if(receipts.length>=3&&updates.length>=2)resolve();};
+  if(receipts.length<2||updates.length<2)await new Promise((resolve,reject)=>{
+   wake=()=>{if(receipts.length>=2&&updates.length>=2)resolve();};
    timer=setTimeout(()=>reject(new Error('native first-save receipt/CM input observation timed out')),5000);wake();
   });
-  assertFirstSaveReceipts(receipts,updates);
+  assertFirstSaveReceipts(receipts,updates,trace,path);
   assert.ok(receipts.every(r=>r.modifier),'native first-save modifier mismatch');
-  return {nativeSaveBurst:true,keyReceipts:receipts.length,cmInputs:updates.length};
+  return {nativeSaveBurst:true,keyReceipts:receipts.length,cmInputs:updates.length,nativeSaveBetweenInputs:true};
  }finally{
   clearTimeout(timer);wake=null;off();
   try{await c.send('Runtime.evaluate',{expression:`window[${JSON.stringify(cleanup)}]?.();delete window[${JSON.stringify(cleanup)}]`,returnByValue:true,timeout:1000},undefined,{timeoutMs:1000});}catch{}
