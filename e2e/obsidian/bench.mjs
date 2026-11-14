@@ -15,6 +15,7 @@ import { randomUUID } from "node:crypto";
 import { dirname, join, resolve } from "node:path";
 import { connect } from "./cdp.mjs";
 import { clickDomNode, obsidian, sleep } from "./ui.mjs";
+import { deviceRuntimeDirectory } from './bench-runtime.mjs';
 
 export const ROOT = join(homedir(), "yaos-bench");
 // Where Obsidian lives per platform. App versions come only from the bench's own files, never the owner's profile.
@@ -39,8 +40,7 @@ function deviceEnv(name) {
 	const env = { ...process.env, ...PLATFORM.env };
 	for (const key of ["GH_TOKEN", "GITHUB_TOKEN", "GH_ENTERPRISE_TOKEN", "GITHUB_ENTERPRISE_TOKEN", "YAOS_GITHUB_DBUS_ADDRESS"]) delete env[key];
 	if (process.platform === "linux") {
-		env.XDG_RUNTIME_DIR = join(ROOT, "run", name);
-		mkdirSync(env.XDG_RUNTIME_DIR, { recursive: true, mode: 0o700 });
+		env.XDG_RUNTIME_DIR = deviceRuntimeDirectory(name,{benchRoot:ROOT});
 		for (const [key, dir] of Object.entries({ XDG_DATA_HOME: "data", XDG_CONFIG_HOME: "config", XDG_CACHE_HOME: "cache" })) {
 			env[key] = join(ROOT, "xdg", name, dir);
 			mkdirSync(env[key], { recursive: true, mode: 0o700 });
@@ -54,18 +54,67 @@ const KEYS = join(ROOT, "keys");
 const devFile = (name) => join(ROOT, "devices", `${name}.json`);
 export function device(name) { return JSON.parse(readFileSync(devFile(name), "utf8")); }
 
-/** Close only the pinned plugin's informational onboarding, using its actual Close button. */
-async function dismissBenchOnboarding(c) {
-	const welcome = `Array.from(document.querySelectorAll('.modal')).find(modal=>modal.innerText.startsWith('Welcome to Excalidraw\\n'))`;
-	if (!(await c.evaluate(`!!(${welcome})`))) return [];
-	await c.send("Page.bringToFront");
-	await clickDomNode(c, `Array.from((${welcome})?.querySelectorAll('button')??[]).find(button=>button.innerText.trim()==='Close')`, { allowDetachOnPress: true });
-	const deadline = Date.now() + 3000;
-	while (await c.evaluate(`!!(${welcome})`)) {
-		if (Date.now() >= deadline) throw new Error('known plugin onboarding did not close after its single Close action');
-		await sleep(100);
+function setupOutputDirectory(){
+	const index=process.argv.indexOf('--out');
+	const output=process.env.YAOS_FINITE_PID_FILE?dirname(process.env.YAOS_FINITE_PID_FILE):index>=0?process.argv[index+1]:null;
+	return output&&resolve(output).startsWith(join(ROOT,'results')+'/')?resolve(output):null;
+}
+function setupRecordDirectory(){
+	if(process.env.YAOS_RECORD_DIR)return process.env.YAOS_RECORD_DIR;
+	const output=setupOutputDirectory();
+	if(!output)return undefined;
+	const directory=join(output,'recordings');mkdirSync(directory,{recursive:true,mode:0o700});return directory;
+}
+async function captureSetupFailure(name,c,error){
+	const output=setupOutputDirectory();if(!output)return;
+	const directory=join(output,'setup-failures');mkdirSync(directory,{recursive:true,mode:0o700});
+	const report={name,error:String(error?.message??error),at:new Date().toISOString()};
+	try{report.dom=await c.evaluate(`(()=>({focused:document.hasFocus(),active:{tag:document.activeElement?.tagName,classes:document.activeElement?.className},modals:[...document.querySelectorAll('.modal')].map(el=>{const r=el.getBoundingClientRect(),s=getComputedStyle(el);return{classes:el.className,role:el.getAttribute('role'),rect:{x:r.x,y:r.y,width:r.width,height:r.height},display:s.display,visibility:s.visibility,zIndex:s.zIndex}})}))()`,{timeoutMs:1000});}catch{report.domUnavailable=true}
+	try{const png=await c.send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false},undefined,{timeoutMs:3000});writeFileSync(join(directory,name+'.png'),Buffer.from(png.data,'base64'),{mode:0o600});}catch{report.screenshotUnavailable=true}
+	writeFileSync(join(directory,name+'.json'),JSON.stringify(report,null,2),{mode:0o600});
+}
+export async function withSetupConnection(name,c,action){
+	try{return await action();}
+	catch(error){try{await captureSetupFailure(name,c,error)}catch{/* retain the original failure */}throw error;}
+	finally{c.close();}
+}
+
+// Observe modal order rather than sending Escape to an unknown keyboard scope.
+// Each recognized modal receives one native action, then only passive polling.
+export async function settleSetupModals(c,{onlyWelcome=false,trustOnly=false,timeoutMs=15000,click=clickDomNode}={}){
+	const deadline=Date.now()+timeoutMs,closed=[];
+	for(;;){
+		const state=await c.evaluate(`(()=>{
+			const visible=el=>{const r=el.getBoundingClientRect(),s=getComputedStyle(el);return r.width>0&&r.height>0&&s.display!=='none'&&s.visibility!=='hidden'};
+			const modals=[...document.querySelectorAll('.modal')].filter(visible).map((el,index)=>({el,index,z:parseInt(getComputedStyle(el.closest('.modal-container')??el).zIndex)||0})).sort((a,b)=>a.z-b.z||a.index-b.index);
+			const el=modals.at(-1)?.el;if(!el)return{ready:!!window.app?.workspace?.layoutReady};
+			const trust=[...el.querySelectorAll('button')].some(b=>b.innerText.trim()==='Trust author and enable plugins');
+			const kind=trust?'trust':el.matches('.mod-settings')||!!el.querySelector('.mod-settings')?'settings':el.innerText.startsWith('Welcome to Excalidraw')?'welcome':'unknown';
+			window.__yaosSetupModalSequence??=0;
+			if(!el.dataset.yaosSetupModal)el.dataset.yaosSetupModal=String(++window.__yaosSetupModalSequence);
+			return{kind,id:el.dataset.yaosSetupModal,ready:!!window.app?.workspace?.layoutReady};
+		})()`);
+		if(!state.kind){if(onlyWelcome||state.ready)return closed;if(Date.now()>deadline)throw new Error('workspace did not become ready during native setup');await sleep(100);continue;}
+		if(onlyWelcome&&state.kind!=='welcome')return closed;
+		if(state.kind==='unknown')throw new Error('unrecognized topmost setup modal');
+		if(trustOnly&&state.kind!=='trust'){
+			if(state.ready)return closed;
+			if(Date.now()>deadline)throw new Error('workspace did not become ready behind recognized setup modal');
+			await sleep(100);continue;
+		}
+		await c.send('Page.bringToFront');
+		const modal=`document.querySelector('.modal[data-yaos-setup-modal="${state.id}"]')`;
+		const target=state.kind==='trust'?`Array.from((${modal})?.querySelectorAll('button')??[]).find(b=>b.innerText.trim()==='Trust author and enable plugins')`:state.kind==='welcome'?`Array.from((${modal})?.querySelectorAll('button')??[]).find(b=>b.innerText.trim()==='Close')`:`(${modal})?.querySelector('.modal-close-button')`;
+		await click(c,target,{allowDetachOnPress:true});
+		const closeDeadline=Date.now()+5000;
+		while(await c.evaluate(`!!(${modal})`)){if(Date.now()>closeDeadline)throw new Error('setup '+state.kind+' modal remained after its single native close action');await sleep(100);}
+		closed.push(state.kind);
+		if(Date.now()>deadline)throw new Error('native setup modal sequence exceeded its deadline');
 	}
-	return ['Welcome to Excalidraw'];
+}
+async function dismissBenchOnboarding(c){
+	const closed=await settleSetupModals(c,{onlyWelcome:true});
+	return closed.map(()=>'Welcome to Excalidraw');
 }
 
 function requireBenchKeyring() {
@@ -182,9 +231,9 @@ export async function configureNativeNetwork(name, c, { fresh = false } = {}) {
 
 /** Connects the ui driver to a bench device (by its port). */
 export async function drive(name) {
-	const o = await obsidian("", { port: device(name).port });
-	await dismissBenchOnboarding(o.c);
-	return o;
+	const o = await obsidian("", { port: device(name).port, recordDir: setupRecordDirectory() });
+	try{await dismissBenchOnboarding(o.c);return o;}
+	catch(error){try{await captureSetupFailure(name,o.c,error)}catch{/* retain the original failure */}finally{o.close()}throw error;}
 }
 
 export async function up(name, { port, from, empty, build, asar = "1.14.5", proxy = null, passwordStore = "basic" }) {
@@ -224,43 +273,9 @@ export async function up(name, { port, from, empty, build, asar = "1.14.5", prox
 	writeFileSync(devFile(name), JSON.stringify({ name, port, profile, vault, log, pid: 0, build: build ?? null, asar, proxy, passwordStore }, null, 1));
 	launch(name);
 	await waitPage(port);
-	const c = await connect({ port });
-	// First open of a vault that has plugins: Obsidian asks whether to trust its author.
-	let trusted = false;
-	for (let i = 0; i < 50; i++) {
-		const state = await c.evaluate(`(() => {
-			const b = [...document.querySelectorAll(".modal button")].find(b => b.innerText.includes("Trust author and enable plugins"));
-			if (b) return { trust: true };
-			return { ready: !!window.app?.workspace?.layoutReady, version: window.require?.("electron")?.ipcRenderer?.sendSync?.("version") };
-		})()`).catch(() => ({}));
-		if (state.trust) {
-			if (!trusted) {
-				trusted = true;
-				await c.send("Page.bringToFront");
-				await clickDomNode(c, `Array.from(document.querySelectorAll('.modal button')).find(button=>button.innerText.trim()==='Trust author and enable plugins')`, { allowDetachOnPress: true });
-			}
-			await sleep(300);
-			continue;
-		}
-		if (state.ready) break;
-		await sleep(300);
-	}
-	if (!(await c.evaluate(`!!window.app?.workspace?.layoutReady && !Array.from(document.querySelectorAll('.modal button')).some(button=>button.innerText.trim()==='Trust author and enable plugins')`))) throw new Error('vault did not become ready after its single trust action');
-	// After the trust dialog Obsidian opens Settings (community plugins); a person closes it (Escape). Left open, it
-	// takes every key (the command palette does not open).
-	let settingsOpen = await c.evaluate(`!!document.querySelector(".modal-container .mod-settings")`);
-	for (let i = 0; trusted && !settingsOpen && i < 20; i++) {
-		await sleep(250);
-		settingsOpen = await c.evaluate(`!!document.querySelector(".modal-container .mod-settings")`);
-	}
-	if (settingsOpen) {
-		for (const type of ["keyDown", "keyUp"]) await c.send("Input.dispatchKeyEvent", { type, key: "Escape", code: "Escape", windowsVirtualKeyCode: 27, nativeVirtualKeyCode: 27 });
-		const deadline = Date.now() + 3000;
-		while (await c.evaluate(`!!document.querySelector(".modal-container .mod-settings")`)) {
-			if (Date.now() >= deadline) throw new Error('Settings remained open after one Escape action');
-			await sleep(100);
-		}
-	}
+	const c = await connect({ port, recordDir: setupRecordDirectory() });
+	return withSetupConnection(name,c,async()=>{
+	const closedSetupModals=await settleSetupModals(c,{trustOnly:true});
 	const info = await c.evaluate(`(async () => { await new Promise(r => setTimeout(r, 1500)); return { modals: [...document.querySelectorAll(".modal-container")].map(m => m.innerText.slice(0, 80)), installer: window.require("electron").ipcRenderer.sendSync("version"), app: document.title.match(/Obsidian v?([0-9.]+)/)?.[1] ?? null, plugins: Object.keys(app.plugins.plugins), status: document.querySelector(".status-bar")?.innerText ?? "" }; })()`);
 	const enabledPath = join(vault, ".obsidian", "community-plugins.json");
 	const expectedPlugins = existsSync(enabledPath) ? JSON.parse(readFileSync(enabledPath, "utf8")) : [];
@@ -269,7 +284,8 @@ export async function up(name, { port, from, empty, build, asar = "1.14.5", prox
 		info.plugins = await c.evaluate("Object.keys(app.plugins.plugins)");
 	}
 	const missingPlugins = expectedPlugins.filter((id) => !info.plugins.includes(id));
-	info.dismissedOnboarding = await dismissBenchOnboarding(c);
+	closedSetupModals.push(...await settleSetupModals(c));
+	info.dismissedOnboarding = closedSetupModals.filter(kind=>kind==='welcome').map(()=>'Welcome to Excalidraw');
 	info.modals = await c.evaluate('[...document.querySelectorAll(".modal-container")].map(m => m.innerText.slice(0, 80))');
 	info.pluginVersions = await c.evaluate("Object.fromEntries(Object.entries(app.plugins.plugins).map(([id, plugin]) => [id, plugin.manifest.version]))");
 	await configureNativeNetwork(name, c, { fresh: true });
@@ -281,17 +297,17 @@ export async function up(name, { port, from, empty, build, asar = "1.14.5", prox
 		if (passwordStore === "kwallet6" && info.encryptionAvailable !== true) throw new Error(`${name}: encrypted wallet storage is unavailable`);
 		info.xdgPaths = await c.evaluate("Object.fromEntries(['XDG_DATA_HOME','XDG_CONFIG_HOME','XDG_CACHE_HOME','XDG_RUNTIME_DIR'].map(k => [k, window.require('electron').remote.process.env[k]]))");
 		for (const [key, dir] of Object.entries({ XDG_DATA_HOME: "data", XDG_CONFIG_HOME: "config", XDG_CACHE_HOME: "cache", XDG_RUNTIME_DIR: null })) {
-			const expected = dir === null ? join(ROOT, "run", name) : join(ROOT, "xdg", name, dir);
+			const expected = dir === null ? deviceRuntimeDirectory(name,{benchRoot:ROOT}) : join(ROOT, "xdg", name, dir);
 			if (info.xdgPaths[key] !== expected) throw new Error(`${name}: ${key} escaped bench isolation`);
 		}
 	}
-	c.close();
 	if (missingPlugins.length) throw new Error(`${name}: requested plugins did not load: ${missingPlugins.join(", ")}`);
 	// The matrix needs the version it asked for, not whatever the installer ships.
 	if (asar && info.app !== asar) throw new Error(`${name}: asked for Obsidian ${asar}, running ${info.app} (no obsidian-${asar}.asar found)`);
-	info.trustDialog = trusted;
+	info.trustDialog = closedSetupModals.includes('trust');
 	console.log(JSON.stringify({ name, port, vault, ...info }));
 	return info;
+	});
 }
 
 /** Starts the device's app on its existing profile and vault (up's first launch, and relaunch after a quit or kill). */
@@ -327,7 +343,7 @@ export function launch(name) {
 	const child = spawn(OB_APP, args, { detached: true, stdio: ["ignore", openSync(d.log, "a"), openSync(d.log, "a")], env: deviceEnv(name) });
 	recordFiniteLaunch(child, name);
 	child.unref();
-	writeFileSync(devFile(name), JSON.stringify({ ...d, pid: child.pid, nativeNetLog }, null, 1));
+	writeFileSync(devFile(name), JSON.stringify({ ...d, pid: child.pid, nativeNetLog, runtimeDir:process.platform==='linux'?deviceRuntimeDirectory(name,{benchRoot:ROOT}):null }, null, 1));
 }
 
 /** The pids of every process of the device's profile. */
@@ -354,8 +370,8 @@ export async function relaunch(name) {
 	launch(name);
 	const port = device(name).port;
 	await waitPage(port);
-	const c = await connect({ port });
-	try {
+	const c = await connect({ port, recordDir: setupRecordDirectory() });
+	return withSetupConnection(name,c,async()=>{
 		await configureNativeNetwork(name, c);
 		let ready = false;
 		for (let i = 0; i < 100; i++) {
@@ -363,7 +379,7 @@ export async function relaunch(name) {
 			await sleep(300);
 		}
 		if (!ready) throw new Error(`${name}: workspace did not become ready after relaunch`);
-	} finally { c.close(); }
+	});
 }
 
 export async function down(name) {
@@ -451,8 +467,9 @@ export async function pair(from, to) {
 	// The link opened on `to` the way the OS opens it (openLink), with `to`'s window in front (drive).
 	const b = await drive(to);
 	try {
-		openLink(to, link);
-		await b.find(".modal", "Device name", { timeoutMs: 15_000 });
+		await waitCliSocket(to);
+		const handoff=openLink(to, link);
+		await Promise.race([b.find(".modal", "Device name", { timeoutMs: 15_000 }),handoff.failure]);
 		await setInputByName(b, "Device name", to);
 		await b.click(".modal button.mod-cta");
 		await waitStatus(b, (s) => /YAOS: synced/.test(s), 300_000);
@@ -466,9 +483,31 @@ export async function pair(from, to) {
  */
 export function openLink(name, link) {
 	const d = device(name);
-	const child = spawn(OB_APP, [...PLATFORM.args, ...finiteMarkerArgs(), `--user-data-dir=${d.profile}`, link], { detached: true, stdio: "ignore", env: deviceEnv(name) });
+	const output=setupOutputDirectory(),directory=output?join(output,'handoffs'):join(ROOT,'run','handoffs');
+	mkdirSync(directory,{recursive:true,mode:0o700});
+	const stem=join(directory,name+'-'+Date.now()),stderr=stem+'.stderr.log';
+	const errorFd=openSync(stderr,'a',0o600);
+	let child;
+	try{child=spawn(OB_APP, [...PLATFORM.args, ...finiteMarkerArgs(), `--user-data-dir=${d.profile}`, link], { detached: true, stdio: ['ignore','ignore',errorFd], env: deviceEnv(name) });}
+	finally{closeSync(errorFd)}
 	recordFiniteLaunch(child, name);
 	child.unref();
+	const receipt={name,pid:child.pid,startedAt:new Date().toISOString(),stderr};
+	const failure=new Promise((_,reject)=>{
+		child.once('error',error=>{receipt.spawnError=error.code??'unknown';writeFileSync(stem+'.json',JSON.stringify(receipt,null,2),{mode:0o600});reject(new Error('native pairing handoff could not start ('+receipt.spawnError+'); see private handoff evidence'));});
+		child.once('exit',(code,signal)=>{Object.assign(receipt,{exitCode:code,signal,finishedAt:new Date().toISOString()});writeFileSync(stem+'.json',JSON.stringify(receipt,null,2),{mode:0o600});if(code!==0)reject(new Error('native pairing handoff exited '+code+' ('+(signal??'no signal')+'); see private handoff evidence'));});
+	});
+	return {failure};
+}
+
+async function waitCliSocket(name,timeoutMs=5000){
+	if(process.platform!=='linux')return;
+	const socket=join(deviceRuntimeDirectory(name,{benchRoot:ROOT}),'.obsidian-cli.sock'),deadline=Date.now()+timeoutMs;
+	for(;;){
+		if(existsSync(socket)){const stat=lstatSync(socket);if(!stat.isSocket()||stat.uid!==process.getuid())throw new Error('native pairing socket is not an owned Unix socket');return;}
+		if(Date.now()>deadline)throw new Error('native pairing CLI listener did not create its isolated socket');
+		await sleep(50);
+	}
 }
 
 async function setInputByName(o, settingName, value) {

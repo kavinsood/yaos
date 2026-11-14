@@ -1,16 +1,99 @@
 // Real input for Obsidian over raw CDP: mouse presses at element centres, key events and text insertion, the way a
 // person drives the app. Element lookup runs in the page; every action goes through Input.* (no element.click()).
 import { connect } from "./cdp.mjs";
+import { randomUUID } from 'node:crypto';
+import { closeSync, fsyncSync, openSync, writeSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 
 let pointerSequence = 0;
+const pointerBridges = new WeakMap();
+
+function persistDomObservation(c, type, data) {
+	const source = c.recordingPath ?? process.env.YAOS_FINITE_PID_FILE;
+	if (!source) return; // Protocol-only checks have no evidence directory.
+	const fd = openSync(join(dirname(source), 'dom-input.ndjson'), 'a', 0o600);
+	try {
+		const bytes = Buffer.from(JSON.stringify({ atUtc: new Date().toISOString(), type, ...data }) + '\n');
+		for (let offset = 0; offset < bytes.length;) { const size = writeSync(fd, bytes, offset, bytes.length - offset); if (size <= 0) throw new Error('DOM receipt write made no progress'); offset += size; }
+		fsyncSync(fd);
+	}
+	finally { closeSync(fd); }
+}
+
+async function pointerBridge(c) {
+	if (pointerBridges.has(c)) return pointerBridges.get(c);
+	const state = { name: '__yaosPointer' + randomUUID().replaceAll('-', ''), pending: new Map(), closed: false };
+	const unlisten = c.on(message => {
+		if (message.method !== 'Runtime.bindingCalled' || message.params?.name !== state.name) return;
+		let receipt;
+		try { receipt = JSON.parse(message.params.payload); } catch { return; }
+		if (!receipt || typeof receipt !== 'object') return;
+		const action = state.pending.get(receipt.token);
+		if (!action || !['pointerdown', 'pointerup'].includes(receipt.type)) return;
+		try {
+			if (typeof receipt.matched !== 'boolean' || receipt.trusted !== true) throw new Error('invalid native pointer acknowledgement');
+			const record = { token: receipt.token, type: receipt.type, matched: receipt.matched, trusted: receipt.trusted, contextId: message.params.executionContextId };
+			persistDomObservation(c, 'pointer.receipt', record);
+			action.receipts.push(record);
+		} catch (error) { action.error = error; }
+	});
+	try { await c.send('Runtime.enable'); await c.send('Runtime.addBinding', { name: state.name }); }
+	catch (error) { unlisten(); throw error; }
+	c.closed?.then(() => { state.closed = true; unlisten(); pointerBridges.delete(c); });
+	pointerBridges.set(c, state);
+	return state;
+}
+
+// This function executes in the page against the retained target. Only structural
+// diagnostics leave the page: never input values, note contents or modal text.
+function measureDomTarget(fractionX, fractionY) {
+	const describe = e => e ? { tag: e.tagName, class: String(e.className?.baseVal ?? e.className ?? '').slice(0, 240), role: e.getAttribute?.('role') } : null;
+	const rect = r => ({ left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height });
+	const raw = this.getBoundingClientRect(), style = getComputedStyle(this);
+	const diagnostic = { target: describe(this), rect: rect(raw), viewport: { width: window.innerWidth, height: window.innerHeight }, style: { display: style.display, visibility: style.visibility, opacity: style.opacity, pointerEvents: style.pointerEvents }, clips: [], focused: document.hasFocus(), active: describe(document.activeElement) };
+	if (!this.isConnected) return { ok: false, reason: 'detached', diagnostic };
+	let left = Math.max(0, raw.left), right = Math.min(window.innerWidth, raw.right), top = Math.max(0, raw.top), bottom = Math.min(window.innerHeight, raw.bottom), hidden = false;
+	for (let ancestor = this; ancestor; ancestor = ancestor.parentElement) {
+		const css = getComputedStyle(ancestor), b = ancestor.getBoundingClientRect();
+		if (css.display === 'none' || css.visibility === 'hidden' || css.visibility === 'collapse' || Number(css.opacity) < .01) hidden = true;
+		if (ancestor !== this && (css.overflowX !== 'visible' || css.overflowY !== 'visible')) {
+			const clip = { left: b.left + ancestor.clientLeft, top: b.top + ancestor.clientTop, right: b.left + ancestor.clientLeft + ancestor.clientWidth, bottom: b.top + ancestor.clientTop + ancestor.clientHeight };
+			if (css.overflowX !== 'visible') { left = Math.max(left, clip.left); right = Math.min(right, clip.right); }
+			if (css.overflowY !== 'visible') { top = Math.max(top, clip.top); bottom = Math.min(bottom, clip.bottom); }
+			diagnostic.clips.push({ node: describe(ancestor), ...clip });
+		}
+	}
+	const x = left + (right - left) * fractionX, y = top + (bottom - top) * fractionY;
+	const hit = right > left && bottom > top ? document.elementFromPoint(x, y) : null;
+	diagnostic.visibleRect = { left, right, top, bottom }; diagnostic.point = { x, y }; diagnostic.hit = describe(hit);
+	return { ok: !hidden && style.pointerEvents !== 'none' && raw.width > 0 && raw.height > 0 && right > left && bottom > top && !!hit && (hit === this || this.contains(hit)), reason: hidden ? 'hidden' : 'covered or outside viewport', point: { x, y }, diagnostic };
+}
+
+// Minimal's collapsed strip owns a real hoverable ::before region. Derive its
+// dimensions from that CSS and verify its DOM owner before moving the pointer.
+function tabRevealPoint() {
+	const header = this.closest?.('.workspace-tab-header-container');
+	if (!header || !document.body.classList.contains('minimal-focus-mode')) return null;
+	const spacer = header.querySelector('.workspace-tab-header-spacer');
+	if (!spacer) return null;
+	const pseudo = getComputedStyle(spacer, '::before');
+	if (pseudo.content === 'none' || pseudo.position !== 'absolute') return null;
+	let anchor = spacer;
+	while (anchor.parentElement && getComputedStyle(anchor).position === 'static') anchor = anchor.parentElement;
+	const b = anchor.getBoundingClientRect(), width = parseFloat(pseudo.width), height = parseFloat(pseudo.height), left = parseFloat(pseudo.left), top = parseFloat(pseudo.top);
+	if (![width, height, left, top].every(Number.isFinite) || width <= 0 || height <= 0) return null;
+	const point = { x: b.left + left + width / 2, y: b.top + top + height / 2 }, hit = document.elementFromPoint(point.x, point.y);
+	return hit && header.contains(hit) ? point : null;
+}
 /** Resolve an actual DOM node, measure it afresh after hover, and dispatch one native click.
  * Coordinates are an implementation detail of CDP Input, never caller-supplied pixels.
  * A moved/covered node or wrong pointer receiver fails; the action is never retried.
  */
-export async function clickDomNode(c, expression, { timeoutMs = 10_000, clickCount = 1, modifiers = 0, button = "left", fractionX = .5, fractionY = .5, allowDetachOnPress = false } = {}) {
+export async function clickDomNode(c, expression, { timeoutMs = 10_000, clickCount = 1, modifiers = 0, button = "left", fractionX = .5, fractionY = .5, allowDetachOnPress = false, navigation = false } = {}) {
 	if (![fractionX, fractionY].every(n => Number.isFinite(n) && n > 0 && n < 1)) throw new Error("DOM click fractions must be inside the target");
-	const deadline = Date.now() + timeoutMs, token = `__yaosPointer${++pointerSequence}`;
-	let objectId;
+	const deadline = Date.now() + timeoutMs, token = `pointer-${++pointerSequence}-${randomUUID()}`;
+	let objectId, bridge, stopNavigation, lastDiagnostic;
+	const action = { receipts: [], error: null }, transition = { cleared: false, created: false, navigated: false };
 	try {
 		// Readiness polling sends no input and does not retry a failed action.
 		for (;;) {
@@ -25,24 +108,44 @@ export async function clickDomNode(c, expression, { timeoutMs = 10_000, clickCou
 		await c.send("DOM.scrollIntoViewIfNeeded", { objectId });
 		const measure = async () => {
 			const measured = await c.send("Runtime.callFunctionOn", { objectId, returnByValue: true,
-				functionDeclaration: `function() {
-					if (!this.isConnected) throw new Error('DOM click target detached');
-					const r=this.getBoundingClientRect(), x=r.left+r.width*${fractionX}, y=r.top+r.height*${fractionY};
-					const hit=document.elementFromPoint(x,y);
-					if (!r.width || !r.height || !hit || !(hit===this || this.contains(hit))) throw new Error('DOM click target covered or outside viewport');
-					return {x,y};
-				}` });
+				functionDeclaration: `function(){return (${measureDomTarget.toString()}).call(this,${fractionX},${fractionY})}` });
 			if (measured.exceptionDetails) throw new Error(measured.exceptionDetails.exception?.description ?? measured.exceptionDetails.text);
 			return measured.result.value;
 		};
-		let point = await measure();
+		let revealed = false;
+		const actionable = async () => {
+			let previous;
+			for (;;) {
+				const measured = await measure(); lastDiagnostic = measured.diagnostic;
+				if (measured.reason === 'detached') throw new Error('DOM click target detached before dispatch');
+				if (measured.ok && previous && Math.abs(previous.x - measured.point.x) < .5 && Math.abs(previous.y - measured.point.y) < .5) return measured.point;
+				previous = measured.ok ? measured.point : null;
+				if (!measured.ok && !revealed) {
+					const hover = await c.send('Runtime.callFunctionOn', { objectId, returnByValue: true, functionDeclaration: tabRevealPoint.toString() });
+					if (hover.exceptionDetails) throw new Error('cannot inspect DOM hover affordance');
+					if (hover.result.value) { await c.send('Input.dispatchMouseEvent', { type: 'mouseMoved', ...hover.result.value, modifiers }); revealed = true; persistDomObservation(c, 'hover.reveal', { token, point: hover.result.value }); }
+				}
+				if (Date.now() >= deadline) { const error = new Error(`DOM click target ${measured.reason}; actionability deadline`); error.domDiagnostics = lastDiagnostic; throw error; }
+				await sleep(25);
+			}
+		};
+		let point = await actionable();
 		await c.send("Input.dispatchMouseEvent", { type: "mouseMoved", ...point, modifiers });
-		await c.evaluate("new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))");
-		point = await measure();
+		point = await actionable();
+		bridge = await pointerBridge(c); bridge.pending.set(token, action);
+		if (navigation) {
+			await c.send('Page.enable');
+			const frameId = (await c.send('Page.getFrameTree')).frameTree.frame.id;
+			stopNavigation = c.on(message => {
+				if (message.method === 'Runtime.executionContextsCleared') transition.cleared = true;
+				if (message.method === 'Runtime.executionContextCreated' && message.params?.context?.auxData?.isDefault && message.params.context.auxData.frameId === frameId) transition.created = true;
+				if (message.method === 'Page.frameNavigated' && message.params?.frame?.id === frameId && !message.params.frame.parentId) transition.navigated = true;
+			});
+		}
 		const installed = await c.send("Runtime.callFunctionOn", { objectId, returnByValue: true,
 			functionDeclaration: `function() {
-				const target=this, events=[], listener=e=>events.push({type:e.type,matched:e.target===target || target.contains(e.target)});
-				window[${JSON.stringify(token)}]={events,listener};
+				const target=this, listener=e=>window[${JSON.stringify(bridge.name)}](JSON.stringify({token:${JSON.stringify(token)},type:e.type,matched:e.target===target || target.contains(e.target),trusted:e.isTrusted}));
+				window[${JSON.stringify(token)}]={listener};
 				for(const kind of ['pointerdown','pointerup']) window.addEventListener(kind,listener,true);
 			}` });
 		if (installed.exceptionDetails) throw new Error("could not record DOM pointer receivers");
@@ -54,28 +157,40 @@ export async function clickDomNode(c, expression, { timeoutMs = 10_000, clickCou
 			detachedAfterPress = detached.result.value === true;
 		}
 		await c.send("Input.dispatchMouseEvent", { type: "mouseReleased", ...point, button, clickCount, modifiers });
-		const receipt = await c.evaluate(`window[${JSON.stringify(token)}]?.events`);
 		// A right press can open the menu before release; its new DOM may receive
 		// pointerup. The press must still target the exact requested node.
 		// A known close control can remove itself on pointerdown. Only an explicitly
 		// opted-in action whose exact node actually detached may omit its release receipt.
 		const pressOnly = button === "right" || detachedAfterPress;
-		const required = pressOnly ? receipt?.filter(e => e.type === "pointerdown") : receipt;
-		if (required?.length !== (pressOnly ? 1 : 2) || required.some(e => !e.matched)) throw new Error("native click missed its DOM target; no retry");
-		return { ...point, detachedAfterPress };
+		for (;;) {
+			if (action.error) throw action.error;
+			const required = pressOnly ? action.receipts.filter(e => e.type === 'pointerdown') : action.receipts;
+			if (required.some(e => !e.matched) || required.length > (pressOnly ? 1 : 2)) throw new Error('native click missed its DOM target; no retry');
+			if (required.length === (pressOnly ? 1 : 2) && (!navigation || Object.values(transition).every(Boolean))) break;
+			if (bridge.closed || Date.now() >= deadline) throw new Error('native click acknowledgement or navigation effect missing; no retry');
+			await sleep(10);
+		}
+		if (navigation) persistDomObservation(c, 'navigation.confirmed', { token, ...transition });
+		return { ...point, detachedAfterPress, receipts: action.receipts, navigation: navigation ? transition : null };
+	} catch (error) {
+		error.domDiagnostics ??= lastDiagnostic;
+		persistDomObservation(c, 'target.failure', { token, message: error.message, diagnostics: error.domDiagnostics ?? null });
+		throw error;
 	} finally {
-		await c.evaluate(`(()=>{const r=window[${JSON.stringify(token)}];if(r)for(const kind of ['pointerdown','pointerup'])window.removeEventListener(kind,r.listener,true);delete window[${JSON.stringify(token)}]})()`).catch(() => {});
-		if (objectId) await c.send("Runtime.releaseObject", { objectId }).catch(() => {});
+		stopNavigation?.(); bridge?.pending.delete(token);
+		await c.send('Runtime.evaluate', { expression: `(()=>{const r=window[${JSON.stringify(token)}];if(r)for(const kind of ['pointerdown','pointerup'])window.removeEventListener(kind,r.listener,true);delete window[${JSON.stringify(token)}]})()`, returnByValue: true, timeout: 1000 }, undefined, { timeoutMs: 1000 }).catch(() => {});
+		if (objectId) await c.send("Runtime.releaseObject", { objectId }, undefined, { timeoutMs: 1000 }).catch(() => {});
 	}
 }
 
 const MOD = process.platform === "darwin" ? 4 : 2; // CDP modifier bit: Meta on macOS, Ctrl elsewhere
 
-export async function obsidian(title = "", { port } = {}) {
-	const c = await connect({ title, port });
+export async function obsidian(title = "", { port, recordDir } = {}) {
+	const c = await connect({ title, port, recordDir });
 	// Each device is its own real window. Linux uses Openbox on the bench display; focus must come from the window
 	// manager, so document.hasFocus() remains an observation rather than CDP focus emulation.
-	await c.send("Page.bringToFront");
+	try { await c.send("Page.bringToFront"); }
+	catch (error) { c.close(); throw error; }
 	const ev = (js) => c.evaluate(js);
 
 	/** Centre of the first visible element matching `selector` whose innerText includes `text` (or any). */
@@ -156,7 +271,7 @@ export async function obsidian(title = "", { port } = {}) {
 				return null;
 			})()`);
 			if (p) {
-				await clickNode(`Array.from(document.querySelectorAll('.prompt .suggestion-item')).find(el=>{const pre=el.querySelector('.suggestion-prefix')?.innerText.trim();const all=el.querySelector('.suggestion-title')?.innerText.trim()??el.innerText.trim();return (pre?pre+': '+all.slice(pre.length).trim():all)===${JSON.stringify(query)}})`);
+				await clickNode(`Array.from(document.querySelectorAll('.prompt .suggestion-item')).find(el=>{const pre=el.querySelector('.suggestion-prefix')?.innerText.trim();const all=el.querySelector('.suggestion-title')?.innerText.trim()??el.innerText.trim();return (pre?pre+': '+all.slice(pre.length).trim():all)===${JSON.stringify(query)}})`, { navigation: query === 'Reload app without saving' });
 				return;
 			}
 			if (Date.now() > deadline) throw new Error(`no palette command ${JSON.stringify(query)}`);

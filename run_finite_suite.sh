@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Finite real-Obsidian suite. No supervisor, systemd, retries, resume, or soak.
-# Usage: ./run_finite_suite.sh --build DIR --relay URL [--out DIR]
+# Usage: ./run_finite_suite.sh --build DIR --relay URL [--out DIR] [--case-list FILE]
 #        ./run_finite_suite.sh --list
 # --only GLOB selects a diagnostic subset; its result is never a full-suite pass.
 set -uo pipefail
@@ -9,14 +9,14 @@ REPO=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 cd -- "$REPO" || exit 2
 ROOT="$HOME/yaos-bench"
 NODE=${NODE:-node}
-BUILD= RELAY= OUT= ONLY='*' LIST=0 INSIDE=0
+BUILD= RELAY= OUT= CASE_FILE= ONLY='*' LIST=0 INSIDE=0
 CASE_TIMEOUT=${CASE_TIMEOUT:-2700}
 usage() { sed -n '2,6p' "$REPO/run_finite_suite.sh"; }
 while (($#)); do
   case $1 in
-    --build|--relay|--out|--only)
+    --build|--relay|--out|--only|--case-list)
       (($# >= 2)) || { usage >&2; exit 2; }
-      case $1 in --build) BUILD=$2;; --relay) RELAY=$2;; --out) OUT=$2;; --only) ONLY=$2;; esac
+      case $1 in --build) BUILD=$2;; --relay) RELAY=$2;; --out) OUT=$2;; --only) ONLY=$2;; --case-list) CASE_FILE=$2;; esac
       shift 2;;
     --list) LIST=1; shift;;
     --inside) INSIDE=1; shift;;
@@ -24,11 +24,27 @@ while (($#)); do
     *) printf 'Unknown argument: %s\n' "$1" >&2; exit 2;;
   esac
 done
+declare -A selected_cases=() unknown_cases=()
+if [[ -n $CASE_FILE ]]; then
+  CASE_FILE=$(realpath -e -- "$CASE_FILE") || exit 2
+  while IFS= read -r requested || [[ -n $requested ]]; do
+    [[ -z $requested || $requested == '#'* ]] && continue
+    [[ $requested =~ ^[a-z0-9][a-z0-9.-]*$ && -z ${selected_cases[$requested]:-} ]] || { echo 'Invalid or duplicate case-list entry' >&2; exit 2; }
+    selected_cases[$requested]=1; unknown_cases[$requested]=1
+  done < "$CASE_FILE"
+  ((${#selected_cases[@]})) || { echo 'Case list is empty' >&2; exit 2; }
+  # Validate the entire static selection before starting a display or any test.
+  all_cases=$(bash "$REPO/run_finite_suite.sh" --list) || exit 2
+  while IFS=$'\t' read -r known _; do unset 'unknown_cases[$known]'; done <<< "$all_cases"
+  ((${#unknown_cases[@]} == 0)) || { printf 'Unknown case: %s\n' "${!unknown_cases[@]}" >&2; exit 2; }
+fi
 RUN_ID=$(printf '%s' "${FINITE_RUN_ID:-$(date -u +%Y%m%dT%H%M%SZ)-$$}" | tr '[:upper:]' '[:lower:]' | tr -cd 'a-z0-9-')
 [[ -n $RUN_ID ]] || { echo 'Empty sanitized run ID' >&2; exit 2; }
 PREFIX="finite-$RUN_ID"
 OUT=${OUT:-$ROOT/results/$PREFIX}
 export REPO ROOT NODE BUILD RELAY OUT CASE_TIMEOUT
+source "$REPO/e2e/obsidian/finite-wallet.sh"
+export -f finite_wallet_verify
 failed=0 total=0 active_pid= xvfb_pid= wm_pid= wallet_pid=
 
 # CDP/device labels permit lowercase ASCII letters, digits and hyphens only.
@@ -121,6 +137,7 @@ run_case() {
   local id=$1 label=$2 rc cleanup_rc=0 archive_rc=0 dir
   shift 2
   [[ $id == $ONLY ]] || return 0
+  [[ -z $CASE_FILE || -n ${selected_cases[$id]:-} ]] || return 0
   if ((LIST)); then printf '%s\t' "$id"; printf '%q ' "$@"; printf '\n'; return 0; fi
   total=$((total + 1)); dir="$OUT/$id"
   mkdir -p "$dir" || { failed=1; return; }
@@ -155,7 +172,7 @@ key_survival() {
   if [[ $backend == kwallet6 ]]; then
     # This daemon setup is isolated on this script's private D-Bus bus. A missing
     # wallet prerequisite fails this case; it is never silently downgraded.
-    [[ ${YAOS_BENCH_KEYRING_ISOLATED:-0} == 1 ]] || { echo 'Isolated KWallet setup unavailable'; return 1; }
+    finite_wallet_verify "$dir/wallet-preflight.json" || { echo 'Isolated KWallet prerequisite failed; see preflight receipt'; return 1; }
   fi
   "$NODE" e2e/obsidian/exp-fileops.mjs --label "$label" --build "$BUILD" --relay "$RELAY" \
     --out "$dir" --asar "$version" --port 9461 --profile disrupt --seed "$seed" \
@@ -168,7 +185,8 @@ export -f key_survival
 tab_close() {
   local label=$1 version=$2 mode=$3 dir=$4
   local -a extra=()
-  [[ $mode != vanilla ]] || extra+=(--vanilla)
+  [[ $mode == yaos ]] || extra+=(--vanilla)
+  [[ $mode != owner ]] || extra+=(--owner-plugins)
   "$NODE" e2e/obsidian/exp-tab-close.mjs --label "$label" --build "$BUILD" --relay "$RELAY" \
     --out "$dir" --asar "$version" "${extra[@]}" || return $?
   if [[ $mode == yaos ]]; then
@@ -176,13 +194,14 @@ tab_close() {
       import assert from "node:assert/strict";
       import {readFileSync} from "node:fs";
       const read=p=>JSON.parse(readFileSync(p,"utf8"));
-      const [vanilla,yaos]=process.argv.slice(1).map(read);
+      const [vanilla,owner,yaos]=process.argv.slice(1).map(read);
       assert.equal(vanilla.harnessError,null);assert.equal(yaos.harnessError,null);
-      assert.equal(vanilla.rows.length,18);assert.equal(yaos.rows.length,18);
+      assert.equal(owner.harnessError,null);assert.equal(owner.ownerPlugins,true);
+      assert.equal(vanilla.rows.length,18);assert.equal(owner.rows.length,18);assert.equal(yaos.rows.length,18);
       for(const mode of ["mod-w","x","palette"]){
         const stuck=r=>r.rows.filter(row=>row.mode===mode&&!row.reopened).length;
-        assert.ok(stuck(yaos)<=stuck(vanilla),"YAOS worsened native tab-close behavior: "+mode);
-      }' "$OUT/tabs-$version-vanilla/result.json" "$dir/result.json"
+        assert.ok(stuck(yaos)<=stuck(owner),"YAOS worsened theme-matched tab-close behavior: "+mode);
+      }' "$OUT/tabs-$version-vanilla/result.json" "$OUT/tabs-$version-owner/result.json" "$dir/result.json"
   fi
 }
 export -f tab_close
@@ -245,8 +264,10 @@ if ((!LIST)); then
     fi
     unset DISPLAY XAUTHORITY DBUS_SESSION_BUS_ADDRESS WAYLAND_DISPLAY SESSION_MANAGER
     export FINITE_RUN_ID=$RUN_ID
+    selection_args=(--only "$ONLY")
+    [[ -z $CASE_FILE ]] || selection_args+=(--case-list "$CASE_FILE")
     exec dbus-run-session -- bash "$REPO/run_finite_suite.sh" --inside \
-      --build "$BUILD" --relay "$RELAY" --out "$OUT" --only "$ONLY"
+      --build "$BUILD" --relay "$RELAY" --out "$OUT" "${selection_args[@]}"
   fi
   mkdir -p "$OUT/failures" || exit 2
   trap cleanup EXIT
@@ -267,6 +288,7 @@ if ((!LIST)); then
     done
   fi
   printf 'case\texit_code\tcleanup_failed\tarchive_failed\n' > "$OUT/results.tsv"
+  [[ -z $CASE_FILE ]] || cp -- "$CASE_FILE" "$OUT/case-list.txt"
   git rev-parse HEAD > "$OUT/source-commit.txt"
   git diff --binary HEAD > "$OUT/worktree.patch"
   sha256sum "$BUILD/main.js" "$BUILD/manifest.json" > "$OUT/build.sha256"
@@ -291,20 +313,16 @@ if ((!LIST)); then
   dbus-update-activation-environment DISPLAY XAUTHORITY || exit 1
   openbox --sm-disable > "$OUT/openbox.log" 2>&1 &
   wm_pid=$!
-  # This is setup once, never recovery. Locked/unavailable encrypted wallets
-  # fail their cases; no password injection or blind native dialog clicking.
+  # One supported private-bus activation/unlock, before the selected cases.
+  # Each encrypted case subsequently verifies the same isolated wallet backend.
   export YAOS_BENCH_KEYRING_ISOLATED=0
-  if command -v kwalletd6 >/dev/null && command -v qdbus6 >/dev/null; then
-    kwalletd6 > "$OUT/wallet.log" 2>&1 &
-    wallet_pid=$!
-    for ((i=0; i<100; i++)); do
-      if qdbus6 org.kde.kwalletd6 /modules/kwalletd6 org.kde.KWallet.isEnabled >/dev/null 2>&1; then break; fi
-      kill -0 "$wallet_pid" 2>/dev/null || break
-      sleep 0.1
-    done
-    if [[ $(qdbus6 org.kde.kwalletd6 /modules/kwalletd6 org.kde.KWallet.isOpen kdewallet 2>/dev/null) == true ]]; then
-      export YAOS_BENCH_KEYRING_ISOLATED=1
-    fi
+  needs_wallet=0
+  for version in 1.14.5 1.15.0; do for seed in 1 2 3; do
+    wallet_case="keys-$version-kwallet6-s$seed"
+    if [[ $wallet_case == $ONLY && ( -z $CASE_FILE || -n ${selected_cases[$wallet_case]:-} ) ]]; then needs_wallet=1; fi
+  done; done
+  if ((needs_wallet)); then
+    finite_wallet_setup "$ROOT" "$OUT" > "$OUT/wallet.log" 2>&1 || echo 'Wallet preflight failed; encrypted cases will report failure' >&2
   fi
 fi
 
@@ -401,7 +419,7 @@ for version in 1.14.5 1.15.0; do
     id="lifecycle-$version-reload-d$devices-s$seed"; label=$(label_for "$id")
     run_case "$id" "$label" native_proof reload "$label" "$version" "$devices" "$seed" "$OUT/$id"
   done; done
-  for mode in vanilla yaos; do
+  for mode in vanilla owner yaos; do
     id="tabs-$version-$mode"; label=$(label_for "$id")
     run_case "$id" "$label" tab_close "$label" "$version" "$mode" "$OUT/$id"
   done
@@ -417,6 +435,7 @@ done
 if ((LIST)); then exit 0; fi
 if ((total == 0)); then echo 'No cases selected' >&2; exit 1; fi
 printf 'cases=%s\nfailed=%s\nselection=%s\nfull_suite=%s\n' "$total" "$failed" "$ONLY" \
-  "$([[ $ONLY == '*' ]] && echo true || echo false)" > "$OUT/status.txt"
+  "$([[ $ONLY == '*' && -z $CASE_FILE ]] && echo true || echo false)" > "$OUT/status.txt"
+[[ -z $CASE_FILE ]] || printf 'case_list=%s\n' "$CASE_FILE" >> "$OUT/status.txt"
 printf '\nFinished %s cases; any failure=%s. Results: %s\n' "$total" "$failed" "$OUT/results.tsv"
 exit "$failed"

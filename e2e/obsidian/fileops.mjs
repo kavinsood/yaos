@@ -61,6 +61,7 @@ export class Dev {
 	async connect() {
 		this.o?.close?.();
 		this.o = await obsidian("", { port: this.port });
+		try {
 		const c = this.o.c;
 		const session = this.traceSession = (this.traceSession ?? 0) + 1;
 		const sources = new Map();
@@ -86,6 +87,7 @@ export class Dev {
 		await this.o.c.send("Target.setAutoAttach", { autoAttach: true, waitForDebuggerOnStart: false, flatten: true });
 		if (this.traceFile) appendFileSync(this.traceFile, `${JSON.stringify({ kind: "trace.session", session: this.traceSession })}\n`);
 		return this;
+		} catch (error) { this.o.close(); throw error; }
 	}
 	ev(js) { return this.o.ev(js); }
 	async front() {

@@ -10,15 +10,16 @@ import {Dev,World,settle,transientCheck,saveEvidence,waitFor} from './fileops.mj
 import {readNotes} from './restore.mjs';
 const arg=(n,d)=>{const i=process.argv.indexOf(n);return i<0?d:process.argv[i+1]};
 const label=arg('--label'),out=arg('--out'),asar=arg('--asar','1.14.5'),port=Number(arg('--port','9461'));
-const vanilla=process.argv.includes('--vanilla'),build=arg('--build'),relay=arg('--relay');
+const vanilla=process.argv.includes('--vanilla'),ownerPlugins=process.argv.includes('--owner-plugins'),build=arg('--build'),relay=arg('--relay');
+assert.ok(!ownerPlugins||vanilla,'owner-plugin baseline must exclude YAOS');
 assert.ok(label&&out&&(vanilla||(build&&relay)));
 assert.ok(/^[a-z0-9-]+$/.test(label)&&out.startsWith(ROOT+'/results/'));
 const a=label+'-a',b=label+'-b',orig=join(ROOT,'originals',label),empty=join(ROOT,'originals',label+'-empty');
 mkdirSync(out,{recursive:true});
-const result={label,obsidianVersion:asar,vanilla,rows:[],violations:[],harnessError:null};
+const result={label,obsidianVersion:asar,vanilla,ownerPlugins,rows:[],violations:[],harnessError:null};
 let w;
 try {
- await writeVault(orig,1,{plugins:!vanilla});
+ await writeVault(orig,1,{plugins:!vanilla||ownerPlugins});
  const expected=readNotes(orig),paths=['déjà-vu question.md','merge note.md'];
  for(const p of paths)assert.ok(expected.has(p));
  await up(a,{port,from:orig,build:vanilla?undefined:build,asar});

@@ -13,12 +13,33 @@ test('finite plan enumerates every required cell exactly once without launching 
  const result=spawnSync('bash',[script,'--list'],{cwd:repo,encoding:'utf8'});
  assert.equal(result.status,0,result.stderr);
  const lines=result.stdout.trim().split('\n'),names=lines.map(line=>line.split('\t')[0]);
- assert.equal(names.length,514);assert.equal(new Set(names).size,514);
+ assert.equal(names.length,516);assert.equal(new Set(names).size,516);
  const counts={};for(const name of names){const family=name.split('-')[0];counts[family]=(counts[family]??0)+1}
- assert.deepEqual(counts,{regression:40,switch:264,edit:96,fileops:60,plugin:12,lifecycle:24,tabs:4,keys:12,triple:2});
+ assert.deepEqual(counts,{regression:40,switch:264,edit:96,fileops:60,plugin:12,lifecycle:24,tabs:6,keys:12,triple:2});
  assert.ok(!result.stdout.includes('soak.mjs'));assert.ok(!result.stdout.includes('resume-from'));
  const labels=lines.flatMap(line=>[...line.matchAll(/--label ([^ ]+)/g)].map(m=>m[1]));
  assert.ok(labels.length>400);assert.ok(labels.every(label=>/^[a-z0-9][a-z0-9-]*$/.test(label)));
+});
+
+test('targeted manifest selects all88failures plus12explicitcontrols, without the other passes',()=>{
+ const manifest=join(repo,'e2e/obsidian/campaigns/finite-failures-20261114.txt');
+ const result=spawnSync('bash',[script,'--list','--case-list',manifest],{cwd:repo,encoding:'utf8'});
+ assert.equal(result.status,0,result.stderr);
+ const ids=result.stdout.trim().split('\n').map(line=>line.split('\t')[0]);
+ assert.equal(ids.length,100);assert.equal(new Set(ids).size,100);
+ const failed=JSON.parse(readFileSync(join(repo,'docs/finite-suite-audit-2026-11-14.json'),'utf8')).cases.map(c=>c.id);
+ assert.ok(failed.every(id=>ids.includes(id)));
+ const controls=ids.filter(id=>!failed.includes(id));assert.equal(controls.length,12);
+ assert.ok(controls.every(id=>/large-rename$|^plugin-.*-all$|^tabs-.*-(vanilla|owner)$|^keys-.*-basic-s1$|^triple-/.test(id)));
+});
+
+test('unknown and duplicate exact selections fail before any display or test starts',t=>{
+ const dir=mkdtempSync(join(tmpdir(),'yaos-finite-selection-'));t.after(()=>rmSync(dir,{recursive:true,force:true}));
+ for(const [name,body]of [['unknown','not-a-real-case\n'],['duplicate','triple-1.14.5\ntriple-1.14.5\n']]){
+  const file=join(dir,name+'.txt');writeFileSync(file,body);
+  const result=spawnSync('bash',[script,'--case-list',file],{cwd:repo,encoding:'utf8'});
+  assert.equal(result.status,2);assert.equal(result.stdout,'');assert.match(result.stderr,/Unknown case|Invalid or duplicate/);
+ }
 });
 
 function fixture(t,{timeout=false,pass=false,archiveFail=false,rewrite=false}={}){

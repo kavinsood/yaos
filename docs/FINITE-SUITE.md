@@ -1,5 +1,36 @@
 # Manual finite suite
 
+**Targeted correction run authorized, 2026-11-14:** the owner requested the six
+audited harness corrections and revalidation of the 88 failures plus controls.
+Use the same Bash runner with a static selection, not a full-suite restart:
+
+```bash
+NODE="$HOME/yaos-bench/tools/node-v24.22.2-linux-x64/bin/node" \
+  ./run_finite_suite.sh --build "$HOME/yaos-bench/builds/rename-binding-v18" \
+  --relay https://yaos-relay2-obsidian-bench.kavinsood.workers.dev \
+  --case-list e2e/obsidian/campaigns/finite-failures-20261114.txt
+```
+
+The manifest selects **100 steps: all 88 failures plus 12 explicit controls**.
+Controls are both versions of large-note rename, all-extra plugins, vanilla tab
+closing, theme/owner-plugin-matched tab closing without YAOS, basic-storage key
+survival seed 1, and three-device offline synchronization. The latter tab baseline
+adds two entries to the available full plan (516); the original run remains 514.
+The other passing cases are not selected. Unknown/duplicate manifest IDs fail
+before a display starts. The manifest is copied into the new evidence directory.
+
+Corrections: exception-safe setup CDP ownership; short owned private runtime
+addresses under `/tmp/yb-UID/` with the full CLI socket below 100 bytes; Node-side
+durable native pointer receipts and explicit reload effects; DOM-derived hover
+reveal and clipped-target diagnostics; recognized topmost startup-modal closure;
+one private D-Bus activation and supported synthetic-wallet unlock. The wallet
+uses a small Qt D-Bus client, not another daemon/supervisor; compile prerequisites
+are `c++`, `pkg-config`, Qt6 Core/DBus/Network. No password or derived key is put
+on argv or in logs. Its real unlock and separate-process verification passed at
+`~/yaos-bench/results/wallet-proof-20261114-142943` before any Obsidian rerun.
+
+The following sections describe the historical full run and original plan.
+
 **Completed run, 2026-11-14 14:46 IST:** all 514 steps finished; 426 passed and
 88 failed. Process-cleanup and archive-failure counts were both zero. Testing is
 stopped. The owner requested a read-only investigation; see the

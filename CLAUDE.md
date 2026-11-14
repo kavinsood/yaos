@@ -1,5 +1,11 @@
 # YAOS: rules for agents
 
+**Current owner authorization, 2026-11-14:** implement the six audited harness
+fixes and run the 88 failed cases plus explicit controls, retaining the 426
+passes. The static selection is `e2e/obsidian/campaigns/finite-failures-20261114.txt`
+(88 failures + 12 controls). Keep the single Bash architecture and one execution
+per selected case; no automatic retries, recovery workers or randomized soak.
+
 **Owner amendment, 2026-11-14: finite suite only.** The 24-hour randomized soak
 is suspended indefinitely. Use `run_finite_suite.sh`: sequential cases, no
 retries or recovery, archive each failure and continue independent cases, then
