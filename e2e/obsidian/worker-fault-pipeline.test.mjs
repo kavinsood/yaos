@@ -6,7 +6,7 @@ import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {OPS} from './fileops-actions.mjs';
 
-function fixture(t,{inputFails=false,missingSuffix=false,atomic=true,durable=false,durableReady=true}={}) {
+function fixture(t,{inputFails=false,missingSuffix=false,atomic=true,durable=false,durableReady=true,cleanBase=false,baseOverrides={}}={}) {
  const out=mkdtempSync(join(tmpdir(),'yaos-fault-pipeline-'));t.after(()=>rmSync(out,{recursive:true,force:true}));
  const events=[];let resolveInput,rejectInput;
  const nativeInput=new Promise((resolve,reject)=>{resolveInput=resolve;rejectInput=reject});
@@ -15,6 +15,15 @@ function fixture(t,{inputFails=false,missingSuffix=false,atomic=true,durable=fal
  const w={out,cover:()=>{},typed:(path,text)=>{assert.equal(path,'note.md');events.push('model:'+text)}};
  const d={name:'fixture-a',workerSessions:new Map([['worker-session',{}]]),nativeFocusChecks:0,
   ev:async expression=>{
+   if(expression.includes('nativeSavePending:false')){
+    events.push('clean-base-observed');
+    const view={file:{path:'note.md'},editor:{getValue:()=> 'base'},lastSavedData:'base',dirty:false,savePromise:null,...baseOverrides};
+    const mirror={text:{toString:()=> 'base'},durable:{toString:()=> 'base'},recoveryBytes:0,...baseOverrides.mirror};
+    const runtime={bindings:{slots:new Map([['slot',{view:{view},state:'bound',client:{pending:false},doc:{mirror}}]])}};
+    const app={workspace:{getMostRecentLeaf:()=>({view})},plugins:{plugins:{yaos:{controller:{runtime}}}}};
+    const actual=new Function('app','return '+expression)(app);
+    if(!actual)throw Error('actual clean base predicate refused input');return actual;
+   }
    if(expression.includes('document.hasFocus()')){events.push('focus-check');return !durable || durableReady}
    if(expression.includes('replica.startsWith(durable)'))return true;
    if(expression.includes('return { path: v.file.path')){events.push('snapshot-dispatched');if(missingSuffix)queueMicrotask(complete);return snapshot}
@@ -32,7 +41,7 @@ function fixture(t,{inputFails=false,missingSuffix=false,atomic=true,durable=fal
    if(atomic)complete();
   }}},
  };
- const action={typed:{path:'note.md',text:' X0',input:'insertText'},...(durable?{atomicSnapshotMode:'durable'}:{prefix:{path:'note.md',text:' prefix',input:'insertText'}}),recover:false,...(atomic?{atomicSnapshot:true}:{})};
+ const action={typed:{path:'note.md',text:' X0',input:'insertText'},...(durable?{atomicSnapshotMode:'durable'}:{prefix:{path:'note.md',text:' prefix',input:'insertText',...(cleanBase?{confirmBase:true}:{})}}),recover:false,...(atomic?{atomicSnapshot:true}:{})};
  return{w,d,action,events,out};
 }
 
@@ -90,4 +99,23 @@ test('1.15 variants retain exact six original faults/quits and native strings, c
   for(const g of variant)for(const step of g.steps)for(const a of step){if(a.op==='workerCrash'){faults++;assert.equal(a.atomicSnapshot,true);delete a.atomicSnapshot;if(mode==='durable'){assert.equal(a.atomicSnapshotMode,'durable');delete a.atomicSnapshotMode;}}if(a.op==='restart'&&a.how==='quit')quits++;}
   assert.equal(faults,6);assert.equal(quits,6);assert.deepEqual(variant,original);
  }
+});
+
+test('explicit clean-base scheduling observes actual saved/durable idle state before original prefix and fault',async t=>{
+ const f=fixture(t,{cleanBase:true});await OPS.workerCrash(f.w,f.d,f.action);
+ assert.ok(f.events.indexOf('clean-base-observed')<f.events.indexOf('input: prefix'));
+ assert.equal(f.events.filter(e=>e==='input: prefix').length,1);assert.equal(f.events.filter(e=>e==='fault-dispatched').length,1);
+ const base=JSON.parse(readFileSync(join(f.out,'worker-prefix-base.ndjson'),'utf8').trim());assert.equal(base.recoveryBytes,0);assert.equal(base.editorLength,4);assert.equal(base.durableLength,4);
+});
+test('actual clean-base predicate refuses unknown durable base, unfinished saves and dirty/saved drift before any new prefix',async t=>{
+ for(const baseOverrides of [{mirror:{durable:null}},{mirror:{durable:{toString:()=> 'older'}}},{mirror:{recoveryBytes:3}},{savePromise:{}},{dirty:true},{lastSavedData:'older'}]){
+  const f=fixture(t,{cleanBase:true,baseOverrides});await assert.rejects(OPS.workerCrash(f.w,f.d,f.action),/actual clean base predicate refused/);
+  assert.ok(!f.events.some(e=>e.startsWith('input:')));assert.ok(!f.events.includes('fault-dispatched'));
+ }
+});
+test('1.15 sibling clean-base variant retains exactly the original six cycles and every string',()=>{
+ const read=name=>JSON.parse(readFileSync(new URL('./replays/'+name,import.meta.url),'utf8'));
+ const original=read('worker-quit-siblings-atomic.json'),variant=read('worker-quit-siblings-atomic-cleanbase.json');let count=0;
+ for(const g of variant)for(const step of g.steps)for(const a of step)if(a.op==='workerCrash'){assert.equal(a.prefix.confirmBase,true);delete a.prefix.confirmBase;count++;}
+ assert.equal(count,6);assert.deepEqual(variant,original);
 });

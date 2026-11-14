@@ -659,6 +659,20 @@ async function workerCrash(w, d, a) {
 		}
 		return null;
 	}, { what: "YAOS's named native worker target" });
+	if(a.prefix?.confirmBase){
+		if(!a.atomicSnapshot)throw new HarnessError('confirmed native fault base requires the declared atomic prefix');
+		const base=await waitFor(()=>d.ev(`(()=>{
+			const v=app.workspace.getMostRecentLeaf()?.view,r=app.plugins.plugins.yaos.controller.runtime;
+			const slot=[...r.bindings.slots.values()].find(s=>s.view.view===v),editor=v?.editor?.getValue();
+			const replica=slot?.doc?.mirror?.text.toString(),durable=slot?.doc?.mirror?.durable?.toString();
+			return v?.file?.path===${JSON.stringify(a.prefix.path)}&&slot?.state==='bound'&&!slot.client.pending
+			 &&v.dirty!==true&&!v.savePromise&&v.lastSavedData===editor&&replica===editor&&durable===editor
+			 &&slot.doc.mirror.recoveryBytes===0 ? {path:v.file.path,editorLength:editor.length,savedLength:v.lastSavedData.length,
+			 replicaLength:replica.length,durableLength:durable.length,recoveryBytes:0,pending:false,dirty:false,nativeSavePending:false}:null;
+		})()`),{timeoutMs:30000,pollMs:25,what:'actual clean saved durable base before the declared native fault prefix'});
+		appendFileSync(join(w.out,'worker-prefix-base.ndjson'),JSON.stringify({device:d.name,...base})+'\n');
+		w.cover('workerCrash.confirmedCleanPrefixBase');
+	}
 	if (a.prefix) {
 		// The preceding step retains its full oracle checks. Establish a fresh
 		// native prefix here, after tracer/oracle/worker-discovery round trips,

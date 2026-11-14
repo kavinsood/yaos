@@ -59,6 +59,7 @@ function run(file, args, log, env) {
  return child.stdout;
 }
 for (const version of versions) for (const test of selectedCases) {
+ if(test.name==="worker-quit-siblings")test.replay=version==="1.15.0"?"worker-quit-siblings-atomic-cleanbase.json":"worker-quit-siblings-atomic.json";
  if (["worker-quit-durable", "worker-quit-uncommitted"].includes(test.name)) test.replay = `${test.name}${version === "1.15.0" ? "-pipelined" : ""}.json`;
  while (loadavg()[0] >= 7.5) { console.log("waiting for load <7.5"); await sleep(30_000); }
  if(test.name==="folder-watchers")test.replay=version==="1.15.0"?"folder-move-outside-overwrite-native-burst.json":"folder-move-outside-overwrite.json";

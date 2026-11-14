@@ -17,7 +17,15 @@ export async function nativeSaveReadWindow({a,b,path,out,typed,hosts,receipt=()=
  const record=(stage,data={})=>{const r={stage,device:a.name,path,at:now(),nativeSaveRead:true,...data};writeFileSync(fd,JSON.stringify(r)+'\n');fsyncSync(fd);receipt(r)};
  const wait=async(label,pred)=>{while(now()<deadline){const x=await pred();if(x)return x;await pause(20)}throw new Error('native save-read window not exercised: '+label)};
  const state=()=>a.ev(`(()=>{const vs=app.workspace.getLeavesOfType('markdown').filter(l=>l.view.file?.path===${JSON.stringify(path)});if(vs.length!==1)throw Error('native save-read requires exact single editor');const l=vs[0],v=l.view;return{leaf:l.id,dirty:v.dirty===true,pending:v.savePromise!==null&&v.savePromise!==undefined,saves:window.__yt.events.filter(e=>e.kind==='save'&&e.file===${JSON.stringify(path)}).length}})()`);
- let release,releasePromise,unlisten,observing=false,primaryError;
+ const sidebar=()=>a.ev("(()=>{const x=app.workspace.leftSplit.collapsed;if(typeof x!=='boolean')throw Error('native sidebar state unavailable');return x})()");
+ const nativeEnd=async(expectedLeaf,stage)=>{
+  await a.focusEditor();await a.key('End',a.o.MOD);
+  const cursor=await a.ev(`(()=>{const l=app.workspace.getMostRecentLeaf(),v=l?.view,e=v?.editor;if(v?.file?.path!==${JSON.stringify(path)}||!e)throw Error('save-read input editor path differs');const ss=e.listSelections(),line=e.lastLine(),ch=e.getLine(line).length;return{leaf:l.id,path:v.file.path,focused:document.hasFocus()&&window.electron.remote.getCurrentWindow().isFocused()&&!!document.activeElement?.closest('.cm-content'),selections:ss,lastLine:line,lastColumn:ch}})()`);
+  assert.equal(cursor.path,path);assert.equal(cursor.leaf,expectedLeaf);assert.equal(cursor.focused,true);assert.equal(cursor.selections.length,1);
+  assert.deepEqual(cursor.selections[0],{anchor:{line:cursor.lastLine,ch:cursor.lastColumn},head:{line:cursor.lastLine,ch:cursor.lastColumn}});
+  record(stage,cursor);
+ };
+ let release,releasePromise,unlisten,observing=false,primaryError,sidebarBefore,initialLeaf;
  const releaseOnce=()=>{
   if(releasePromise)return releasePromise;
   if(!release)return Promise.resolve();
@@ -30,19 +38,16 @@ export async function nativeSaveReadWindow({a,b,path,out,typed,hosts,receipt=()=
   return releasePromise;
  };
  try{
+  sidebarBefore=await sidebar();record('sidebar.BEFORE',{collapsed:sidebarBefore});
   await begin(a,path);observing=true;
-  const before=await state();assert.equal(before.pending,false,'start with no pending native save');
+  const before=await state();initialLeaf=before.leaf;assert.equal(before.pending,false,'start with no pending native save');
   record('hold.INTENT',{hosts});release=hold(a,out);record('hold.COMPLETE');
   await a.palette('Toggle left sidebar');
   await wait('real workspace write pending',()=>a.ev("window.__nativeDeleteObservation.events.some(e=>e.kind==='queue.write'&&!window.__nativeDeleteObservation.events.some(c=>c.kind==='queue.write.complete'&&c.start===e.seq))"));
   record('native-config-pending');
   // The palette may restore a different selection. Position natively, then
   // prove the exact active file and collapsed end cursor before modelled input.
-  await a.focusEditor();await a.key('End',a.o.MOD);
-  const cursor=await a.ev(`(()=>{const l=app.workspace.getMostRecentLeaf(),v=l?.view,e=v?.editor;if(v?.file?.path!==${JSON.stringify(path)}||!e)throw Error('save-read input editor path differs');const ss=e.listSelections(),line=e.lastLine(),ch=e.getLine(line).length;return{leaf:l.id,path:v.file.path,focused:document.hasFocus()&&window.electron.remote.getCurrentWindow().isFocused()&&!!document.activeElement?.closest('.cm-content'),selections:ss,lastLine:line,lastColumn:ch}})()`);
-  assert.equal(cursor.path,path);assert.equal(cursor.leaf,before.leaf);assert.equal(cursor.focused,true);assert.equal(cursor.selections.length,1);
-  assert.deepEqual(cursor.selections[0],{anchor:{line:cursor.lastLine,ch:cursor.lastColumn},head:{line:cursor.lastLine,ch:cursor.lastColumn}});
-  record('native-cursor-end',cursor);
+  await nativeEnd(before.leaf,'native-cursor-end');
   await typed(a,path,'end','X');await b.focusEditor();
   const first=await wait('first native save pending',async()=>{const s=await state();return s.pending&&s.saves>before.saves&&s});record('save-one-pending',first);
   await typed(a,path,'end','Y');await b.focusEditor();
@@ -65,7 +70,16 @@ export async function nativeSaveReadWindow({a,b,path,out,typed,hosts,receipt=()=
  finally{
   if(unlisten)unlisten();
   try{
-   try{await releaseOnce()}finally{if(observing){const events=await finish(a);record('native-io-drained',{events})}}
+   try{await releaseOnce()}finally{
+    try{if(observing){const events=await finish(a);record('native-io-drained',{events})}}
+    finally{if(sidebarBefore!==undefined){
+     const current=await sidebar();
+     if(current!==sidebarBefore){record('sidebar.restore.INTENT',{collapsed:current,expected:sidebarBefore});await a.palette('Toggle left sidebar')}
+     const restored=await sidebar();assert.equal(restored,sidebarBefore,'native window must restore its original sidebar state');
+     record('sidebar.restore.COMPLETE',{collapsed:restored});
+     if(!primaryError&&initialLeaf)await nativeEnd(initialLeaf,'native-cursor-restored');
+    }}
+   }
    record('cleanup.COMPLETE',{passed:!primaryError});
   }catch(error){try{record('cleanup.FAILURE',{error:String(error.stack??error)})}catch{}if(!primaryError)throw error}
   finally{closeSync(fd)}

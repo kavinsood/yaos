@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import {runInNewContext} from 'node:vm';
 import {mkdtempSync,mkdirSync,writeFileSync,readFileSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
@@ -26,6 +27,16 @@ test('fixture hotkey is an immutable input and effective/custom collisions fail'
  writeFileSync(join(vault,'.obsidian/hotkeys.json'),JSON.stringify({other:[{modifiers:['Shift','Alt','Mod'],key:'f'}]}));
  assert.throws(()=>installRapidQuitFocusFixture(vault),/collides/);
  await assert.rejects(verifyRapidQuitFocusFixture({ev:async()=>({registered:true,bindings:['editor:focus','plugin:other']})}),/must not collide/);
+});
+
+test('registered focus command is recognized before a Markdown editor exists; inactive collisions still fail',async()=>{
+ const focus={id:'editor:focus',checkCallback:()=>false},other={id:'plugin:other',checkCallback:()=>false};
+ const hotkey={modifiers:['Mod','Alt','Shift'],key:'F'};
+ const inspect=commands=>({ev:async js=>JSON.parse(JSON.stringify(runInNewContext(js,{app:{commands:{commands,listCommands(){throw new Error('availability filter must not run');}},hotkeyManager:{getHotkeys:()=>[hotkey],getDefaultHotkeys:()=>undefined}}})))});
+ const observation=await verifyRapidQuitFocusFixture(inspect({'editor:focus':focus}));
+ assert.equal(observation.registered,true);assert.deepEqual(observation.bindings,['editor:focus']);
+ await assert.rejects(verifyRapidQuitFocusFixture(inspect({'editor:focus':focus,'plugin:other':other})),/must not collide/);
+ await assert.rejects(verifyRapidQuitFocusFixture(inspect({})),/command missing/);
 });
 
 test('all six cycles preserve type-to-quit adjacency, each oracle and the unchanged ready anchor',async()=>{

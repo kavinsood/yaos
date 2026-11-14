@@ -32,7 +32,9 @@ export async function verifyRapidQuitFocusFixture(d){
  const observation=await d.ev(`(()=>{
   const expected=${JSON.stringify(RAPID_QUIT_FOCUS)},manager=app.hotkeyManager;
   const normalize=h=>[...(h.modifiers??[])].map(m=>m==='Mod'?'Ctrl':m==='Control'?'Ctrl':m).sort().join('+')+':'+h.key?.toUpperCase();
-  const want=normalize(expected),commands=app.commands.listCommands();
+  // listCommands() filters checkCallback(true): a registered focus command is
+  // unavailable before any Markdown view exists. Inspect registration instead.
+  const want=normalize(expected),commands=Object.values(app.commands.commands);
   const bindings=commands.filter(command=>(manager.getHotkeys(command.id)??manager.getDefaultHotkeys(command.id)??[]).some(h=>normalize(h)===want)).map(c=>c.id);
   return {registered:commands.some(c=>c.id===expected.command),bindings};
  })()`);
