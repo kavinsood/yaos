@@ -69,7 +69,7 @@ async function captureSetupFailure(name,c,error){
 	const output=setupOutputDirectory();if(!output)return;
 	const directory=join(output,'setup-failures');mkdirSync(directory,{recursive:true,mode:0o700});
 	const report={name,error:String(error?.message??error),at:new Date().toISOString()};
-	try{report.dom=await c.evaluate(`(()=>({focused:document.hasFocus(),active:{tag:document.activeElement?.tagName,classes:document.activeElement?.className},modals:[...document.querySelectorAll('.modal')].map(el=>{const r=el.getBoundingClientRect(),s=getComputedStyle(el);return{classes:el.className,role:el.getAttribute('role'),rect:{x:r.x,y:r.y,width:r.width,height:r.height},display:s.display,visibility:s.visibility,zIndex:s.zIndex}})}))()`,{timeoutMs:1000});}catch{report.domUnavailable=true}
+	try{report.dom=await c.evaluate(`(()=>({focused:document.hasFocus(),active:{tag:document.activeElement?.tagName,classes:document.activeElement?.className},modals:[...document.querySelectorAll('.modal')].map(el=>{const r=el.getBoundingClientRect(),s=getComputedStyle(el);return{classes:el.className,role:el.getAttribute('role'),rect:{x:r.x,y:r.y,width:r.width,height:r.height},display:s.display,visibility:s.visibility,zIndex:s.zIndex,controls:[...el.querySelectorAll('button,[role="button"],.modal-header-button,.modal-close-button,.clickable-icon')].map(control=>({tag:control.tagName,classes:control.className,role:control.getAttribute('role'),icons:[...control.querySelectorAll('svg')].map(icon=>icon.getAttribute('class'))}))}})}))()`,{timeoutMs:1000});}catch{report.domUnavailable=true}
 	try{const png=await c.send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false},undefined,{timeoutMs:3000});writeFileSync(join(directory,name+'.png'),Buffer.from(png.data,'base64'),{mode:0o600});}catch{report.screenshotUnavailable=true}
 	writeFileSync(join(directory,name+'.json'),JSON.stringify(report,null,2),{mode:0o600});
 }
@@ -104,7 +104,7 @@ export async function settleSetupModals(c,{onlyWelcome=false,trustOnly=false,tim
 		}
 		await c.send('Page.bringToFront');
 		const modal=`document.querySelector('.modal[data-yaos-setup-modal="${state.id}"]')`;
-		const target=state.kind==='trust'?`Array.from((${modal})?.querySelectorAll('button')??[]).find(b=>b.innerText.trim()==='Trust author and enable plugins')`:state.kind==='welcome'?`Array.from((${modal})?.querySelectorAll('button')??[]).find(b=>b.innerText.trim()==='Close')`:`(${modal})?.querySelector('.modal-close-button')`;
+		const target=state.kind==='trust'?`Array.from((${modal})?.querySelectorAll('button')??[]).find(b=>b.innerText.trim()==='Trust author and enable plugins')`:state.kind==='welcome'?`Array.from((${modal})?.querySelectorAll('button')??[]).find(b=>b.innerText.trim()==='Close')`:`Array.from((${modal})?.querySelectorAll('.modal-close-button,.modal-header-button')??[]).find(control=>control.matches('.modal-close-button')||!!control.querySelector('svg.lucide-x'))`;
 		await click(c,target,{allowDetachOnPress:true});
 		const closeDeadline=Date.now()+5000;
 		while(await c.evaluate(`!!(${modal})`)){if(Date.now()>closeDeadline)throw new Error('setup '+state.kind+' modal remained after its single native close action');await sleep(100);}

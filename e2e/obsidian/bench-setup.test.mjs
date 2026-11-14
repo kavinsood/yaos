@@ -32,3 +32,16 @@ test('unknown setup modals fail without sending a native input',async()=>{
  const c={async evaluate(){return{kind:'unknown',id:'1',ready:true}},async send(){throw Error('must not send input')}};
  await assert.rejects(settleSetupModals(c),/unrecognized topmost/);
 });
+
+test('Settings selects its actual lucide-x header control and never the back arrow',async()=>{
+ let open=true,clicks=0;
+ const back={classes:'modal-header-button modal-setting-back-button mod-raised clickable-icon',matches(){return false},querySelector(){return null}};
+ const close={classes:'modal-header-button mod-raised clickable-icon',matches(){return false},querySelector(selector){return selector==='svg.lucide-x'?{classes:'svg-icon lucide-x'}:null}};
+ const modal={querySelectorAll(selector){assert.equal(selector,'.modal-close-button,.modal-header-button');return[back,close]}};
+ const c={async evaluate(expression){if(expression.includes('const modals='))return open?{kind:'settings',id:'1',ready:true}:{ready:true};return open},async send(){}};
+ const closed=await settleSetupModals(c,{click:async(_c,expression)=>{
+  const actual=new Function('document','return ('+expression+')')({querySelector(){return modal}});
+  assert.equal(actual,close);assert.notEqual(actual,back);clicks++;open=false;
+ }});
+ assert.deepEqual(closed,['settings']);assert.equal(clicks,1);
+});
