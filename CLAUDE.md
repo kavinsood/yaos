@@ -1,5 +1,12 @@
 # YAOS: rules for agents
 
+**Completion, 2026-11-15 IST:** the owner narrowed the last recheck to the 14
+remaining failures and two negative-control families. Those cases are now
+green after focused corrections; the final four-case run passed. All 514
+original IDs have retained or replacement passing evidence, plus two new
+owner-theme baselines. See `docs/FINITE-SUITE-RESULT-2026-11-15.md`. Testing is
+finished; do not start another campaign or resume the suspended soak.
+
 **Current owner authorization, 2026-11-14:** implement the six audited harness
 fixes and run the 88 failed cases plus explicit controls, retaining the 426
 passes. The static selection is `e2e/obsidian/campaigns/finite-failures-20261114.txt`

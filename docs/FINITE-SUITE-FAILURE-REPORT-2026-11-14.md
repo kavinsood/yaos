@@ -1,5 +1,10 @@
 # Audit of the 88 finite-suite failures
 
+**Follow-up:** the fixes and focused native rechecks are complete. All 88
+original failed case IDs now pass; see
+[the final results](FINITE-SUITE-RESULT-2026-11-15.md). The audit below preserves
+what was known before implementation.
+
 Run: `finite-20261113-191452-manual2`. Product: `rename-binding-v18`, main bundle
 SHA256 `4fedc221097155d4eae278bfcc2880fbec1982050d20e574ece45d40318ba0cc`.
 Harness at launch: `ed60913a909a13fc43adeb62edade2a7261c72df`.
