@@ -1,5 +1,12 @@
 # Manual finite suite
 
+**Completed run, 2026-11-14 14:46 IST:** all 514 steps finished; 426 passed and
+88 failed. Process-cleanup and archive-failure counts were both zero. Testing is
+stopped. The owner requested a read-only investigation; see the
+[full failure report](FINITE-SUITE-FAILURE-REPORT-2026-11-14.md) and its
+[88-case evidence index](finite-suite-audit-2026-11-14.json). Proposed fixes have
+not been applied and no failed scenario has been rerun.
+
 **Authorized correction and fresh run, 2026-11-14:** labels now normalize both
 run IDs and version strings to `[a-z0-9-]`. Native launch and pairing commands
 include `--yaos-finite-marker=LABEL`. Cleanup matches that exact argv entry,
