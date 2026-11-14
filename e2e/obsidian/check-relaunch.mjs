@@ -18,7 +18,11 @@ assert.equal(fixed.harnessError, null);
 assert.deepEqual(fixed.violations, [], "every delivered character must survive, with no conflict copy");
 assert.equal(fixed.coverage.restart, 6, "all six quits must complete");
 const typing = readFileSync(join(fixedDir, "startup-typing.ndjson"), "utf8").split("\n").filter(Boolean).map(JSON.parse);
-const earlyTyping = typing.filter((t) => t.msSinceReady <= startupWindowMs).length;
+if(fixed.rapidQuitFocusHotkey){
+ assert.equal(typing.length,5,"all five post-ready bursts must be recorded");
+ for(const t of typing){assert.equal(t.dispatchBasis,"cdp.sent.afterSendMonoNs");assert.ok(Number.isFinite(t.msSinceReady)&&t.msSinceReady>=0);assert.ok(BigInt(t.dispatchMonoNs)>=BigInt(t.readyAfterNs));}
+}
+const earlyTyping = typing.filter((t) => Number.isFinite(t.msSinceReady)&&t.msSinceReady <= startupWindowMs).length;
 assert.ok(earlyTyping >= 4, `the declared ${startupWindowMs} ms typing window must actually be exercised`);
 const events = readFileSync(join(fixedDir, "trace-live-a.quit.ndjson"), "utf8").split("\n").filter(Boolean).map(JSON.parse);
 const checkpoints = events.filter((e) => e.kind === "yaos.request" && e.msg === "prepareQuit");

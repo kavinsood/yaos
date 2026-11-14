@@ -147,9 +147,9 @@
 		const r = orig.call(this, transactions);
 		const after = this.state.doc.length;
 		if (transactions.some((t) => t.docChanged)) {
-			let file = "?"; app.workspace.iterateAllLeaves((l) => { if (l.view?.editor?.cm === this) file = `${l.id}:${l.view.file?.path}`; });
+			let file = "?", dirty = null; app.workspace.iterateAllLeaves((l) => { if (l.view?.editor?.cm === this) { file = `${l.id}:${l.view.file?.path}`; dirty = l.view.dirty === true; } });
 			const ue = transactions.map((t) => t.isUserEvent("input") ? "input" : t.isUserEvent("delete") ? "delete" : "").join(",");
-			rec("cm.update", { view: file, before, after, ue, transactions: transactions.length, head: head(this.state.doc.sliceString(0, 40)), stack: stack() });
+			rec("cm.update", { view: file, before, after, ue, dirty, transactions: transactions.length, head: head(this.state.doc.sliceString(0, 40)), stack: stack() });
 		}
 		return r;
 	});

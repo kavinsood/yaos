@@ -38,7 +38,7 @@
 		"bench:e2ee": "node --import jiti/register scripts/bench-e2ee.mjs",
 		"check:client": "npm run typecheck:client && npm run lint && npm run check:deps && npm run guard:no-real-time && npm run test:client",
 		"test:obsidian-regressions": "node e2e/obsidian/fast-regressions.mjs",
-		"test:obsidian-recording": "node --test e2e/obsidian/journal.test.mjs e2e/obsidian/cdp-record.test.mjs e2e/obsidian/net-schedule.test.mjs e2e/obsidian/netproxy.test.mjs e2e/obsidian/recording-session.test.mjs e2e/obsidian/check-recording.test.mjs e2e/obsidian/replay-inputs.test.mjs e2e/obsidian/finite-runner.test.mjs e2e/obsidian/bench-runtime.test.mjs e2e/obsidian/bench-setup.test.mjs e2e/obsidian/ui-targeting.test.mjs e2e/obsidian/switch-recording.test.mjs"
+		"test:obsidian-recording": "node --test e2e/obsidian/journal.test.mjs e2e/obsidian/cdp-record.test.mjs e2e/obsidian/net-schedule.test.mjs e2e/obsidian/netproxy.test.mjs e2e/obsidian/recording-session.test.mjs e2e/obsidian/check-recording.test.mjs e2e/obsidian/replay-inputs.test.mjs e2e/obsidian/finite-runner.test.mjs e2e/obsidian/bench-runtime.test.mjs e2e/obsidian/bench-setup.test.mjs e2e/obsidian/ui-targeting.test.mjs e2e/obsidian/switch-recording.test.mjs e2e/obsidian/explorer-visibility.test.mjs e2e/obsidian/native-delete-ownership.test.mjs e2e/obsidian/rapid-quit-window.test.mjs e2e/obsidian/worker-fault-pipeline.test.mjs e2e/obsidian/finite-wallet-ownership.test.mjs e2e/obsidian/first-save-burst.test.mjs e2e/obsidian/watcher-native-burst.test.mjs e2e/obsidian/plugin-native-prefix.test.mjs e2e/obsidian/save-read-native-window.test.mjs e2e/obsidian/editing-ownership.test.mjs"
 	},
 	"license": "0-BSD",
 	"engines": {

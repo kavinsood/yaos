@@ -58,7 +58,7 @@ stop_case_processes() {
   local -a fields
   local -A parents=() starts=() selected=()
   for procfile in /proc/[0-9]*/stat; do
-    read -r stat < "$procfile" 2>/dev/null || continue
+    read -r stat 2>/dev/null < "$procfile" || continue
     pid=${procfile#/proc/}; pid=${pid%/stat}; rest=${stat##*) }
     read -ra fields <<< "$rest"
     parents[$pid]=${fields[1]}; starts[$pid]=${fields[19]}
@@ -78,7 +78,7 @@ stop_case_processes() {
     # Re-snapshot after freezing: catch children born during the initial scan.
     parents=()
     for procfile in /proc/[0-9]*/stat; do
-      read -r stat < "$procfile" 2>/dev/null || continue
+      read -r stat 2>/dev/null < "$procfile" || continue
       pid=${procfile#/proc/}; pid=${pid%/stat}; rest=${stat##*) }
       read -ra fields <<< "$rest"
       parents[$pid]=${fields[1]}
@@ -96,7 +96,7 @@ stop_case_processes() {
     pending=0
     for pid in "${!selected[@]}"; do
       if [[ -r /proc/$pid/stat ]]; then
-        read -r stat < "/proc/$pid/stat" || continue
+        read -r stat 2>/dev/null < "/proc/$pid/stat" || continue
         rest=${stat##*) }; state=${rest%% *}
         [[ $state == Z ]] || pending=1
       fi

@@ -7,7 +7,7 @@ import {dirname,join} from 'node:path';
 import {createJournal} from './journal.mjs';
 import {captureAppInputs,captureDeviceInputs,captureInitialFixture,loadJournalReplay,normalizeExtraPlugins,verifyReplayDeviceInputs,verifyReplayFixtureInputs,verifyReplayHarnessInputs} from './replay-inputs.mjs';
 const hash=path=>createHash('sha256').update(readFileSync(path)).digest('hex');
-function fixture(){
+function fixture(overrides={}){
  const dir=mkdtempSync(join(tmpdir(),'yaos-strict-replay-')),bench=join(dir,'bench'),app=join(dir,'app/obsidian'),build=join(dir,'build'),vault=join(dir,'vault');
  const write=(path,value)=>{mkdirSync(dirname(path),{recursive:true});writeFileSync(path,typeof value==='string'?value:JSON.stringify(value));};
  write(app,'pinned electron binary');write(join(dirname(app),'resources/app.asar'),'pinned bootstrap');write(join(dirname(app),'resources/obsidian.asar'),'pinned Obsidian body');
@@ -16,7 +16,7 @@ function fixture(){
  write(join(vault,'.obsidian/community-plugins.json'),['owner-plugin','yaos']);write(join(vault,'.obsidian/appearance.json'),{cssTheme:'Minimal'});write(join(vault,'.obsidian/themes/Minimal/theme.css'),'theme bytes');write(join(vault,'.obsidian/themes/Minimal/manifest.json'),{name:'Minimal'});
  write(join(vault,'.obsidian/app.json'),{trashOption:'local'});write(join(vault,'.obsidian/hotkeys.json'),{});write(join(vault,'.obsidian/core-plugins.json'),['file-explorer']);write(join(vault,'.obsidian/snippets/focus.css'),'focused style');write(join(vault,'alpha.md'),'initial note input');
  const appInputs=captureAppInputs({app,version:'1.14.5',benchRoot:bench,platform:'linux'}),assets=captureDeviceInputs(vault),snapshot={files:{'harness.mjs':'1'.repeat(64)}};
- const meta={label:'replay-test',relay:'https://relay.test',networkPlanSha256:null,networkReplayMode:false,replayInputsSchema:1,seed:23,vaultSeed:1,version:'1.14.5',profile:'disrupt',devices:['a','b'],extraPlugins:'',passwordStore:'basic',node:process.version,platform:process.platform,arch:process.arch,appInputs,buildSha256:hash(join(build,'main.js')),manifestSha256:hash(join(build,'manifest.json'))};
+ const meta={label:'replay-test',relay:'https://relay.test',networkPlanSha256:null,networkReplayMode:false,replayInputsSchema:1,seed:23,vaultSeed:1,version:'1.14.5',profile:'disrupt',devices:['a','b'],extraPlugins:'',passwordStore:'basic',node:process.version,platform:process.platform,arch:process.arch,appInputs,buildSha256:hash(join(build,'main.js')),manifestSha256:hash(join(build,'manifest.json')),...overrides};
  const journalFile=join(dir,'capture.ndjson'),j=createJournal(journalFile,meta),action={dev:'a',op:'type',path:'n.md',text:'exact typed input'},group={op:'typed',steps:[[action]]};
  const initial=captureInitialFixture(vault),fixtures={a:initial,b:initial};
  j.append('session.inputs',{snapshot});j.append('setup.fixture.inputs',{schema:1,devices:fixtures});j.append('session.ready',{devices:{a:{inputAssets:assets},b:{inputAssets:assets}}});j.append('group.plan',{groupId:0,group});j.append('action.begin',{actionId:'0:0:0',groupId:0,stepId:0,actionIndex:0,action});j.append('action.end',{actionId:'0:0:0',status:'passed'});j.append('session.finish',{status:'passed'});j.close();
@@ -92,5 +92,31 @@ test('explicit network schedule replay must use acknowledged journals beside the
   assert.equal(replay.proof.networkReplay.requested,true);assert.equal(replay.proof.networkReplay.modeChanged,true);assert.deepEqual(Object.keys(replay.proof.networkReplay.devices),['a','b']);
   assert.throws(()=>loadJournalReplay(f.journalFile,{current:{...current,networkReplaySource:f.dir}}),/adjacent|source|recording/);
   assert.throws(()=>loadJournalReplay(f.journalFile,{current:{...current,networkPlanSha256:'e'.repeat(64)}}),/networkPlan/);
+ }finally{f.cleanup();}
+});
+
+test('strict native scheduling inputs require explicit recorded parity; missing legacy modes mean ordinary input',()=>{
+ const modes={watcherNativeBurst:true,pluginNativeBurst:true,rapidQuitFocusHotkey:{command:'editor:focus',modifiers:['Mod','Alt','Shift'],key:'F'}};
+ for(const[key,value]of Object.entries(modes)){
+  const f=fixture();try{
+   const ordinary={...f.meta,watcherNativeBurst:false,pluginNativeBurst:false,rapidQuitFocusHotkey:false};
+   assert.deepEqual(loadJournalReplay(f.journalFile,{current:ordinary}).proof.nativeSchedulingInputs,{watcherNativeBurst:false,pluginNativeBurst:false,rapidQuitFocusHotkey:false});
+   assert.throws(()=>loadJournalReplay(f.journalFile,{current:{...f.meta,[key]:value}}),/native scheduling differs/);
+   assert.throws(()=>loadJournalReplay(f.journalFile,{current:{...f.meta,[key]:value,buildSha256:'f'.repeat(64)},variant:true}),/native scheduling differs/);
+  }finally{f.cleanup();}
+  { const f=fixture({[key]:value});try{
+   assert.deepEqual(loadJournalReplay(f.journalFile,{current:f.meta}).proof.nativeSchedulingInputs[key],value);
+   for(const ordinary of [undefined,false])assert.throws(()=>loadJournalReplay(f.journalFile,{current:{...f.meta,[key]:ordinary}}),/native scheduling differs/);
+   assert.throws(()=>loadJournalReplay(f.journalFile,{current:{...f.meta,[key]:false,buildSha256:'f'.repeat(64)},variant:true}),/native scheduling differs/);
+  }finally{f.cleanup();} }
+ }
+});
+test('malformed native modes and altered focus shortcut descriptor are rejected',()=>{
+ for(const key of ['watcherNativeBurst','pluginNativeBurst','rapidQuitFocusHotkey']){
+  const f=fixture({[key]:'true'});try{assert.throws(()=>loadJournalReplay(f.journalFile,{current:f.meta}),/invalid recorded native scheduling/);}finally{f.cleanup();}
+ }
+ for(const key of ['watcherNativeBurst','pluginNativeBurst','rapidQuitFocusHotkey']){const f=fixture();try{assert.throws(()=>loadJournalReplay(f.journalFile,{current:{...f.meta,[key]:null}}),/invalid current native scheduling/);}finally{f.cleanup();}}
+ const descriptor={command:'editor:focus',modifiers:['Mod','Alt','Shift'],key:'F'},f=fixture({rapidQuitFocusHotkey:descriptor});try{
+  assert.throws(()=>loadJournalReplay(f.journalFile,{current:{...f.meta,rapidQuitFocusHotkey:{...descriptor,key:'G'}}}),/native scheduling differs/);
  }finally{f.cleanup();}
 });

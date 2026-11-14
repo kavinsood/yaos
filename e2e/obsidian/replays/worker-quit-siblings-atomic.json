@@ -59,7 +59,8 @@
             "path": "buffer/relay/training version.md",
             "text": " sq0prefix",
             "input": "insertText"
-          }
+          },
+          "atomicSnapshot": true
         }
       ],
       [
@@ -99,7 +100,8 @@
             "path": "buffer/relay/training version.md",
             "text": " sq1prefix",
             "input": "insertText"
-          }
+          },
+          "atomicSnapshot": true
         }
       ],
       [
@@ -139,7 +141,8 @@
             "path": "buffer/relay/training version.md",
             "text": " sq2prefix",
             "input": "insertText"
-          }
+          },
+          "atomicSnapshot": true
         }
       ],
       [
@@ -179,7 +182,8 @@
             "path": "buffer/relay/training version.md",
             "text": " sq3prefix",
             "input": "insertText"
-          }
+          },
+          "atomicSnapshot": true
         }
       ],
       [
@@ -219,7 +223,8 @@
             "path": "buffer/relay/training version.md",
             "text": " sq4prefix",
             "input": "insertText"
-          }
+          },
+          "atomicSnapshot": true
         }
       ],
       [
@@ -259,7 +264,8 @@
             "path": "buffer/relay/training version.md",
             "text": " sq5prefix",
             "input": "insertText"
-          }
+          },
+          "atomicSnapshot": true
         }
       ],
       [

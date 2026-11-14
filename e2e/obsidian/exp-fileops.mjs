@@ -7,6 +7,7 @@ import {validateRecording} from "./check-recording.mjs";
 import {snapshotHarness} from "./source-snapshot.mjs";
 import {activeElapsedMs} from './linux-awake.mjs';
 import {observeNativeSaveReads} from './native-delete.mjs';
+import {RAPID_QUIT_FOCUS,validateRapidQuitInput,installRapidQuitFocusFixture,verifyRapidQuitFocusFixture,writeRapidQuitTimings} from './rapid-quit-window.mjs';
 // Experiment: a seeded session of file operations and lifecycle events on two or three paired bench devices (real Obsidian, folder
 // notes and the owner's other plugins), checked by a node-fs oracle after every action and after every settle
 // (fileops.mjs). Each failure saves the action list, both devices' tracer traces, screenshots and disk diffs.
@@ -43,10 +44,12 @@ const DEVICE_COUNT = Number(arg("--devices", 2));
 if (![2, 3].includes(DEVICE_COUNT)) throw new Error("--devices must be 2 or 3");
 const DEVICE_KEYS = ["a", "b", "c"].slice(0, DEVICE_COUNT);
 const ASAR = arg("--asar", "1.14.5");
+if (flag("--plugin-native-burst") && ASAR !== "1.15.0") throw new Error("--plugin-native-burst requires Obsidian 1.15.0");
 const OUT = arg("--out", join(homedir(), "yaos-bench", "results", `${LABEL}-${PROFILE}-s${SEED}`));
 const TRACE = !flag("--no-trace");
 let REPLAY = arg("--replay", null) ? JSON.parse(readFileSync(arg("--replay"), "utf8")) : null;
 const REPLAY_JOURNAL = arg("--replay-journal", null);
+const RAPID_QUIT_FOCUS_MODE = flag("--rapid-quit-focus-hotkey");
 let replayCapture = null;
 const ROOT = join(homedir(), "yaos-bench");
 let sessionVaultName = null;
@@ -97,6 +100,7 @@ async function setupFresh(buildDir, relay) {
 	await writeVault(origDir, VSEED, { extraPlugins: normalizeExtraPlugins(arg("--extra-plugins", "")) });
 	const appj = join(origDir, ".obsidian", "app.json");
 	writeFileSync(appj, JSON.stringify({ ...JSON.parse(readFileSync(appj, "utf8")), trashOption: "local" }, null, 2));
+	if (RAPID_QUIT_FOCUS_MODE) installRapidQuitFocusFixture(origDir);
 	rmSync(obDir, { recursive: true, force: true });
 	mkdirSync(obDir, { recursive: true });
 	cpSync(join(origDir, ".obsidian"), join(obDir, ".obsidian"), { recursive: true });
@@ -240,6 +244,9 @@ function planner(w) {
 	};
 }
 
+import {validateWatcherBurstInput} from './watcher-native-burst.mjs';
+import {validatePluginBurstInput} from './plugin-native-prefix.mjs';
+
 // ---------------------------------------------------------------- the run
 
 async function runAction(w, a) {
@@ -256,10 +263,12 @@ async function runAction(w, a) {
 }
 
 async function main() {
+ if(flag("--watcher-native-burst")&&ASAR!=="1.15.0")throw new Error("native watcher burst is scoped to the 1.15.0 folder watcher regression");
  const app=process.env.OBSIDIAN_APP??(process.platform==="darwin"?"/Applications/Obsidian.app/Contents/MacOS/Obsidian":"/opt/obsidian/obsidian");
  const appInputs=captureAppInputs({app,version:ASAR});
  const current={seed:SEED,vaultSeed:VSEED,version:ASAR,devices:DEVICE_KEYS,profile:PROFILE,
   extraPlugins:normalizeExtraPlugins(arg("--extra-plugins","")),passwordStore:arg("--password-store","basic"),
+  watcherNativeBurst:flag("--watcher-native-burst"),pluginNativeBurst:flag("--plugin-native-burst"),rapidQuitFocusHotkey:RAPID_QUIT_FOCUS_MODE?RAPID_QUIT_FOCUS:false,
   node:process.version,platform:process.platform,arch:process.arch,appInputs,relay:arg("--relay")??null,networkPlanSha256:fileHash(arg("--network-plan")),networkReplayMode:!!arg("--network-replay"),networkReplaySource:arg("--network-replay")??null,
   buildSha256:fileHash(arg("--build")?join(arg("--build"),"main.js"):null),manifestSha256:fileHash(arg("--build")?join(arg("--build"),"manifest.json"):null)};
  if(REPLAY_JOURNAL){
@@ -267,11 +276,16 @@ async function main() {
   for(const name of ["--seed","--vault-seed","--asar","--devices","--profile","--extra-plugins","--build"])if(!flag(name))throw new Error("strict journal replay requires an explicit "+name);
   replayCapture=loadJournalReplay(REPLAY_JOURNAL,{current,variant:flag("--replay-variant")});REPLAY=replayCapture.replay;
  }else if(flag("--replay-variant"))throw new Error("--replay-variant requires --replay-journal and denotes a new-product proof, not an exact replay");
+ validateWatcherBurstInput(REPLAY,flag("--watcher-native-burst"),ASAR);
+ validatePluginBurstInput(REPLAY,flag("--plugin-native-burst"),ASAR);
+ validateRapidQuitInput(REPLAY,RAPID_QUIT_FOCUS_MODE);
+ if(RAPID_QUIT_FOCUS_MODE&&(flag("--reuse")||!TRACE))throw new Error("rapid-quit focus setup requires a fresh traced fixture");
  process.env.YAOS_RECORD_DIR = join(OUT, "recordings");
  journal = createJournal(join(OUT, "action-journal.ndjson"), {
   label: LABEL, seed: SEED, vaultSeed: VSEED, profile: PROFILE, steps: STEPS, replayInputsSchema:1,mainNetworkCaptureRequired:true,
+  ...(RAPID_QUIT_FOCUS_MODE?{rapidQuitFocusHotkey:RAPID_QUIT_FOCUS}:{}),
   version: ASAR, devices: DEVICE_KEYS, port: PORT, node: process.version,
-  platform: process.platform, arch: process.arch, reuse: flag("--reuse"),
+  platform: process.platform, arch: process.arch, reuse: flag("--reuse"), watcherNativeBurst:flag("--watcher-native-burst"), pluginNativeBurst:flag("--plugin-native-burst"),
   networkPlan: arg("--network-plan") ?? null, networkPlanSha256: fileHash(arg("--network-plan")), networkReplay: arg("--network-replay") ?? null,networkReplayMode:!!arg("--network-replay"),
   build: arg("--build") ?? null, buildSha256: fileHash(arg("--build") ? join(arg("--build"), "main.js") : null),
   manifestSha256: fileHash(arg("--build") ? join(arg("--build"), "manifest.json") : null),
@@ -307,6 +321,10 @@ async function main() {
 	const traceSrc = TRACE ? readFileSync(new URL("./tracer.js", import.meta.url), "utf8") : null;
 	const w = new World({ devs, orig, rng: rngOf(SEED), out: OUT, traceSrc, label: LABEL });
 	w.journal = journal; w.networkRecording = networkRecording;
+	w.rapidQuitFocusHotkey=RAPID_QUIT_FOCUS_MODE;
+ w.watcherNativeBurst=flag("--watcher-native-burst");
+ w.pluginNativeBurst=flag("--plugin-native-burst");
+	if(RAPID_QUIT_FOCUS_MODE)for(const[key,d]of Object.entries(devs))journal.append("rapid-quit.focus-fixture",{device:key,...await verifyRapidQuitFocusFixture(d)});
  const deviceInputs=Object.fromEntries(Object.entries(devs).map(([key,d])=>[key,{name:d.name,port:d.port,vault:d.vault,proxy:d.proxy,installedBuildSha256:fileHash(join(d.vault,".obsidian/plugins/yaos/main.js")),inputAssets:captureDeviceInputs(d.vault)}]));
  journal.append("session.ready", {vaultName:sessionVaultName,devices:deviceInputs});
  if(replayCapture)for(const key of DEVICE_KEYS)journal.append("replay.device-ready",verifyReplayDeviceInputs(replayCapture,key,deviceInputs[key].inputAssets,{variant:flag("--replay-variant")}));
@@ -323,6 +341,7 @@ async function main() {
 	const smallest = [...orig].filter(([x]) => !isFolderNote(x)).sort((x, y) => x[1].length - y[1].length)[0][0];
 	for (const d of Object.values(devs)) { if (!(await d.leaves()).some((l) => l.type === "markdown")) await d.clickRow(rowOf(smallest)); await sleep(1500); await d.ensureTracer(traceSrc); await observeNativeSaveReads(d); }
 	const result = { clockBasis:'monotonic', devices: DEVICE_COUNT, vaultName: sessionVaultName, label: LABEL, seed: SEED, profile: PROFILE, obsidianVersion: ASAR, vaultSeed: VSEED, steps: 0, groups: [], violations: w.violations, harnessError: null };
+	if(RAPID_QUIT_FOCUS_MODE)result.rapidQuitFocusHotkey=RAPID_QUIT_FOCUS;
 	const next = planner(w);
 	const groups = [];
 	try {
@@ -347,7 +366,7 @@ async function main() {
     }));
     journal.append("step.end",{groupId:i,stepId,status:outcomes.every(x=>x.status==="fulfilled")?"passed":"failed"});
     const failure=outcomes.find(x=>x.status==="rejected");if(failure)throw failure.reason;
-				if (step.some((a) => ["reload", "restart", "net"].includes(a.op))) slow = true;
+				if (step.some((a) => ["reload", "restart", "net", "rapidQuitSequence"].includes(a.op))) slow = true;
 				const gap = Math.max(0, ...step.map((a) => a.gap ?? 0));
 				if (gap) await sleep(gap);
 				for (const k of DEVICE_KEYS) await transientCheck(w, k, { disk: devs[k].disk(), leaves: await devs[k].leaves().catch(() => null) });
@@ -359,6 +378,7 @@ async function main() {
 			journal.append("group.end",{groupId:i,violations:w.violations.length,durationMs:result.groups.at(-1).ms});
 			if (w.violations.length) break;
 		}
+		if(RAPID_QUIT_FOCUS_MODE)writeRapidQuitTimings(w,{requireComplete:!w.violations.length});
 	} catch (e) {
 		result.harnessError = { message: String(e?.message ?? e), stack: String(e?.stack ?? "").split("\n").slice(0, 6) };
 		log(`HARNESS ERROR ${result.harnessError.message}`);

@@ -133,8 +133,8 @@ export class Dev {
 			return !!row();
 		})()`);
 	}
-	/** The centre of an explorer row, scrolled into view and hit-tested (a row under another element is not clickable). */
-	async rowPoint(path) {
+	/** Search may own the sidebar while explorer rows remain in the DOM. */
+	async ensureExplorerVisible() {
 		const visible = () => this.ev(`(() => {
 			const el = app.workspace.getLeavesOfType('file-explorer')[0]?.view.containerEl;
 			const b = el?.getBoundingClientRect();
@@ -147,6 +147,10 @@ export class Dev {
 			await this.o.click('.workspace-tab-header[aria-label="Files"]');
 			await waitFor(visible, { what: "native Files tab exposes the explorer" });
 		}
+	}
+	/** The centre of an explorer row, scrolled into view and hit-tested (a row under another element is not clickable). */
+	async rowPoint(path) {
+		await this.ensureExplorerVisible();
 		for (let i = 0; i < 6; i++) {
 			await this.expandAll();
 			await this.reveal(path);
@@ -172,6 +176,7 @@ export class Dev {
 	 */
 	async clickRow(path, modifiers = 0) {
 		await this.front();
+		await this.ensureExplorerVisible();
 		await this.ev(`(() => {
 			if (window.__rowClick?.version === 2) return;
 			window.__rowClick = { version: 2, path: null, down: null, up: null };
@@ -194,6 +199,7 @@ export class Dev {
 	}
 	async rightClickRow(path) {
 		await this.front();
+		await this.ensureExplorerVisible();
 		await this.ev(`(() => {
 			if (window.__rowContext) return;
 			window.__rowContext = { path: null };

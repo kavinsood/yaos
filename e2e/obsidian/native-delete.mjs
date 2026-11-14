@@ -1,8 +1,7 @@
 // Observe native input effects without issuing a save, write, delete or plugin call.
 import { createHash } from 'node:crypto';
 
-export async function observeNativeSaveReads(d) {
-	return d.ev(`(() => {
+export const NATIVE_SAVE_READ_OBSERVER_SOURCE = `(() => {
 		const state = window.__nativeSaveReads ??= { reads: new Map(), views: new WeakMap() };
 		for (const leaf of app.workspace.getLeavesOfType('markdown')) {
 			const view = leaf.view;
@@ -19,7 +18,10 @@ export async function observeNativeSaveReads(d) {
 			state.views.set(view, wrapped);
 		}
 		return true;
-	})()`);
+	})()`;
+
+export async function observeNativeSaveReads(d) {
+	return d.ev(NATIVE_SAVE_READ_OBSERVER_SOURCE);
 }
 
 export async function beginNativeDelete(d, path) {
@@ -31,7 +33,16 @@ export async function beginNativeDelete(d, path) {
 		const wrap = (obj, key, make) => {
 			const own = Object.hasOwn(obj, key), original = obj[key], wrapped = make(original);
 			obj[key] = wrapped;
-			restores.push(() => { if (obj[key] !== wrapped) throw new Error('delete observer changed during input'); if (own) obj[key] = original; else delete obj[key]; });
+			restores.push(() => {
+				if (obj[key] !== wrapped) {
+					// Closing/deleting a Markdown leaf disposes its view-owned method
+					// wrappers. Never resurrect those wrappers on the retired view.
+					const retiredView = key === 'getViewData' && !app.workspace.getLeavesOfType('markdown').some(l => l.view === obj);
+					if (retiredView) { rec('observer.view-disposed', { method: key }); return; }
+					throw new Error('delete observer changed during input: ' + key);
+				}
+				if (own) obj[key] = original; else delete obj[key];
+			});
 		};
 		const views = app.workspace.getLeavesOfType('markdown').map(l => l.view).filter(v => v.file?.path === path);
 		const precedingRead = window.__nativeSaveReads?.reads.get(path);

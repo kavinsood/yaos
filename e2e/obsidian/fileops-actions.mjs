@@ -2,10 +2,14 @@
 // harness itself did. An action is data ({ dev, op, ...args }) so a failing session replays from actions.json.
 import { existsSync, appendFileSync, writeFileSync, rmSync, renameSync, mkdirSync, readdirSync, statSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
-import { acceptable, dirOf, isFolderNote, rowOf, sleep, waitFor } from "./fileops.mjs";
+import { acceptable, dirOf, isFolderNote, rowOf, sleep, waitFor, transientCheck } from "./fileops.mjs";
 import { kill9, relaunch, device } from "./bench.mjs";
 import { beginNativeDelete, finishNativeDelete, nativeDeleteRecreation } from "./native-delete.mjs";
 import { holdNativeIo } from "./native-delete-scheduling.mjs";
+import {typeRapidQuitBeforeQuit,runRapidQuitSequence,installRapidQuitObservers} from './rapid-quit-window.mjs';
+
+import {watcherNativeBurst} from './watcher-native-burst.mjs';
+import {pluginNativePrefix} from './plugin-native-prefix.mjs';
 
 export class HarnessError extends Error {}
 const base = (p) => p.split("/").pop().replace(/\.md$/, "");
@@ -83,8 +87,9 @@ async function onPath(d, path) {
 	return l;
 }
 
-async function typeText(w, d, a) {
+async function typeText(w, d, a, nativePrefix = false) {
 	if (a.input !== undefined && a.input !== "insertText") throw new HarnessError(`unsupported text input mode: ${a.input}`);
+	if(a.rapidQuitCycle!==undefined)return typeRapidQuitBeforeQuit(w,d,a,a.rapidQuitCycle);
 	if (a.continueFocused) {
 		// Continue the preceding native typing without focus/cursor repair. Those
 		// extra round trips let the replica become durable before the worker fault.
@@ -121,6 +126,7 @@ async function typeText(w, d, a) {
 		appendFileSync(join(w.out, "startup-typing.ndjson"), `${JSON.stringify({ device: d.name, path: a.path, msSinceReady: ms, chars: a.text.length })}\n`);
 	}
 	if (a.timingProbe) await d.ev(`window.__yt.rec('input.start', {probe:${JSON.stringify(a.timingProbe)},path:${JSON.stringify(a.path)},editorLength:app.workspace.getMostRecentLeaf().view.editor.getValue().length})`);
+	if (nativePrefix) return pluginNativePrefix(w, d, a, { focus: async () => {} });
 	if (a.input === "insertText") await d.o.insertText(a.text);
 	else await d.o.type(a.text, { delayMs: a.delay ?? 40 });
 	if (a.timingProbe) await d.ev(`window.__yt.rec('input.end', {probe:${JSON.stringify(a.timingProbe)},path:${JSON.stringify(a.path)},editorLength:app.workspace.getMostRecentLeaf().view.editor.getValue().length})`);
@@ -351,18 +357,35 @@ async function external(w, d, a) {
 		})()`);
 		appendFileSync(join(w.out, "folder-watchers.ndjson"), `${JSON.stringify({ device: d.name, ...a.watchFolders, ...snapshot })}\n`);
 	}
+	let releaseBurst;
+	try {
+	if(a.typed){
+		if(!a.watchFolders||a.kind!=='overwrite'||!a.expectOverlap)throw new HarnessError('compound watcher typing requires the declared overlapping watcher overwrite');
+		releaseBurst=await watcherNativeBurst(w,d,a.typed,{focus:async()=>{await d.front();await onPath(d,a.path);await focusEditor(w,d);await d.o.press('End',d.o.MOD);}});
+		await sleep(a.typed.gap); // Same declared 50 ms gap, no interposed generic observers.
+	}
 	let overlap = false;
 	if (a.expectOverlap) {
 		const expected = w.model.get(a.path);
 		if (!expected || expected.par.size || expected.may.length) throw new HarnessError("external overlap needs an exact modeled editor branch");
 		// Observe acknowledgement, never create it through a plugin call. Dirty editor + older disk + confirmed
 		// replica is the real overlap window; a save that already completed is an ordinary outside edit instead.
-		await waitFor(() => d.ev(`(() => {
+		let compoundState;
+		if(a.typed){
+			compoundState=await waitFor(()=>d.ev(`(()=>{
+			 const l=app.workspace.getMostRecentLeaf(),v=l?.view,r=app.plugins.plugins.yaos.controller.runtime;
+			 const s=[...r.bindings.slots.values()].find(s=>s.view.view===v);
+			 const confirmed=s?.state==='bound'&&!s.client.pending&&s.doc?.mirror?.text.toString()===${JSON.stringify(expected.text)};
+			 return confirmed?{dirty:v.dirty===true,path:v.file?.path,editorMatches:v.editor.getValue()===${JSON.stringify(expected.text)},focused:document.hasFocus()&&window.electron.remote.getCurrentWindow().isFocused()&&app.workspace.activeLeaf===l&&v.contentEl.querySelector('.cm-content')?.contains(document.activeElement)}:null;
+			})()`),{what:'native typed watcher branch confirmed before overlapping outside edit'});
+			if(compoundState.path!==a.path||!compoundState.editorMatches||!compoundState.focused)throw new HarnessError('compound watcher input lost its exact native editor identity/text/focus');
+		}
+		else await waitFor(() => d.ev(`(() => {
 			const r = app.plugins.plugins.yaos.controller.runtime, v = app.workspace.getMostRecentLeaf().view;
 			const s = [...r.bindings.slots.values()].find(s => s.view.view === v);
 			return s?.state === "bound" && !s.client.pending && s.doc?.mirror?.text.toString() === ${JSON.stringify(expected.text)};
 		})()`), { what: "editor branch confirmed before overlapping outside edit" });
-		const dirty = await d.ev("app.workspace.getMostRecentLeaf().view.dirty === true");
+		const dirty = a.typed?compoundState.dirty:await d.ev("app.workspace.getMostRecentLeaf().view.dirty === true");
 		overlap = dirty && readFileSync(abs(a.path), "utf8") !== expected.text;
 		if (!overlap) w.cover("external.already-saved-before-overlap");
 	}
@@ -398,6 +421,7 @@ async function external(w, d, a) {
 	else if (a.kind === "rename") { const to = join2(dirOf(a.path), a.newName + ".md"); renameSync(abs(a.path), abs(to)); w.rename(a.path, to, { links: false }); /* Obsidian sees a delete and a create: no link update */ }
 	else if (a.kind === "create") { const t = blob(a.seed, a.size); mkdirSync(join(d.vault, dirOf(a.path)), { recursive: true }); writeFileSync(abs(a.path), t); w.add(a.path, t); }
 	else throw new HarnessError(`external: ${a.kind}`);
+	}finally{if(releaseBurst)await releaseBurst();}
 }
 
 /** Select the intended root pane through its actual tab title or the focus command. */
@@ -502,7 +526,7 @@ async function reload(w, d, a) {
 }
 
 async function restart(w, d, a) {
-	if (a.typed) { await d.front(); await typeText(w, d, { path: a.typed.path, text: a.typed.text, delay: a.typed.delay, how: a.how === "kill9" ? "may" : "must" }); }
+	if (a.typed) { if(a.rapidQuitCycle===undefined)await d.front(); await typeText(w, d, { path: a.typed.path, text: a.typed.text, delay: a.typed.delay, how: a.how === "kill9" ? "may" : "must", ...(a.rapidQuitCycle===undefined?{}:{rapidQuitCycle:a.rapidQuitCycle}) }); }
 	if (a.confirmDurable) {
 		const before = await waitFor(() => d.ev(`(() => {
 			const r = app.plugins.plugins.yaos.controller.runtime, v = app.workspace.getMostRecentLeaf().view;
@@ -525,7 +549,9 @@ async function restart(w, d, a) {
 	}
 	await relaunch(d.name);
 	await reconnectReady(d);
+	const rapidReadyBefore=a.rapidQuitCycle===undefined?null:process.hrtime.bigint();
 	d.relaunchReadyAt = performance.now();
+	if(a.rapidQuitCycle!==undefined)d.rapidQuitReadyClock={readyBeforeNs:String(rapidReadyBefore),readyAfterNs:String(process.hrtime.bigint())};
 	if (a.confirmDurable) {
 		const status = await waitFor(() => d.ev(`(() => {
 			const s = app.plugins.plugins.yaos.controller.status();
@@ -534,6 +560,17 @@ async function restart(w, d, a) {
 		appendFileSync(join(w.out, "process-recovery.ndjson"), `${JSON.stringify({ device: d.name, ...status })}\n`);
 		if (status.phase === "key-missing") w.violate({ kind: "encryption-key-missing-after-process-crash", dev: d.name, reason: status.keyMissing });
 	}
+}
+
+async function rapidQuitSequence(w,d,a){
+ return runRapidQuitSequence(w,d,a,{
+  restartCycle:cycle=>restart(w,d,cycle),
+  observeCycle:async()=>{
+   await installRapidQuitObservers(w,d);
+   const observations=await Promise.all(Object.entries(w.devs).map(async([key,peer])=>({key,disk:peer.disk(),leaves:await peer.leaves().catch(()=>null)})));
+   for(const obs of observations)await transientCheck(w,obs.key,obs);
+  },
+ });
 }
 
 async function net(w, d, a) {
@@ -546,12 +583,14 @@ async function net(w, d, a) {
 }
 
 async function pluginCycle(w, d, a) {
+	let prefixCleanup;
+	try {
 	await d.front();
 	const openSettings = async () => {
 		if (a.fast) await d.o.press(",", d.o.MOD); else await d.o.palette("Open settings");
 		await d.o.click(".vertical-tab-nav-item", "Community plugins");
 	};
-	if (a.typed) await typeText(w, d, { ...a.typed, delay: 0, awaitBound: true });
+	if (a.typed) prefixCleanup = await typeText(w, d, { ...a.typed, op: "type", dev: a.dev, delay: 0, awaitBound: true }, w.pluginNativeBurst === true);
 	if (a.confirmPrefix) await waitFor(() => d.ev(`(() => {
 		const r = app.plugins.plugins.yaos.controller.runtime, v = app.workspace.getMostRecentLeaf().view;
 		const s = [...r.bindings.slots.values()].find(s => s.view.view === v);
@@ -570,6 +609,7 @@ async function pluginCycle(w, d, a) {
 	await toggle();
 	await waitFor(() => d.ev(`!app.plugins.plugins.yaos`), { what: "YAOS disabled" });
 	w.cover("plugin.disabled");
+	if (prefixCleanup) { await prefixCleanup(); prefixCleanup = null; }
 	if (a.after) {
 		// From a plugin toggle, the first native Escape focuses Settings' search input. The next closes it.
 		for (let i = 0; i < 4 && await d.ev('!!document.querySelector(".mod-settings")'); i++) await d.o.press("Escape");
@@ -592,6 +632,7 @@ async function pluginCycle(w, d, a) {
 		await sleep(400);
 	}
 	await waitFor(async () => !(await d.ev(`!!document.querySelector(".modal-container")`)), { what: "settings closed" });
+	} finally { if (prefixCleanup) await prefixCleanup(); }
 }
 
 async function engineRestart(w, d) {
@@ -634,17 +675,61 @@ async function workerCrash(w, d, a) {
 		})()`), { timeoutMs: 1000, pollMs: 1, what: "native fault prefix acknowledged with actual uncommitted recovery bytes" });
 		w.cover("workerCrash.nativeUncommittedPrefix");
 	}
-	if (a.typed) await typeText(w, d, { ...a.typed, how: "must", delay: 0, continueFocused: true });
-	const before = await d.ev(`(() => {
+	const snapshot = () => d.ev(`(() => {
 		const r = app.plugins.plugins.yaos.controller.runtime;
 		const v = app.workspace.getMostRecentLeaf().view;
 		const s = [...r.bindings.slots.values()].find(s => s.view.view === v);
 		return { path: v.file.path, state: s?.state, editor: v.editor.getValue(), saved: v.lastSavedData, replica: s?.doc?.mirror?.text.toString() ?? null, durable: s?.doc?.mirror?.durable?.toString() ?? null, recoveryBytes: s?.doc?.mirror?.recoveryBytes ?? 0, pending: s?.client?.pending ?? null };
 	})()`);
-	appendFileSync(join(w.out, "worker-crash.ndjson"), `${JSON.stringify({ device: d.name, ...before })}\n`);
+	let before, inputCompletion;
+	if (a.atomicSnapshot) {
+		if (a.atomicSnapshotMode !== undefined && a.atomicSnapshotMode !== 'durable') throw new HarnessError('unknown atomic worker-fault snapshot mode');
+		const durablePrefix = a.atomicSnapshotMode === 'durable';
+		if (a.typed?.input !== 'insertText' || !a.typed.path || !a.typed.text || (a.prefix ? a.typed.path !== a.prefix.path || durablePrefix : !durablePrefix)) throw new HarnessError('atomic worker-fault observation requires one declared native suffix and its fresh or durable prefix');
+		const focusedAtEnd = await d.ev(`(() => {
+			const l = app.workspace.getMostRecentLeaf(), v = l?.view, e = v?.editor;
+			const runtime = app.plugins.plugins.yaos?.controller?.runtime;
+			const prefix = ${durablePrefix} ? [...(runtime?.bindings.slots.values() ?? [])].find(s => s.view.view === v) : null;
+			const durableReady = !${durablePrefix} || (prefix?.state === 'bound' && !prefix.client.pending
+				&& prefix.doc?.mirror?.text.toString() === e?.getValue()
+				&& prefix.doc?.mirror?.durable?.toString() === e?.getValue()
+				&& v.lastSavedData !== e?.getValue());
+			return durableReady && document.hasFocus() && window.electron.remote.getCurrentWindow().isFocused()
+				&& app.workspace.activeLeaf === l && v?.file?.path === ${JSON.stringify(a.typed.path)}
+				&& v?.getMode?.() === 'source' && v.contentEl.querySelector('.cm-content')?.contains(document.activeElement)
+				&& e.posToOffset(e.getCursor('from')) === e.getValue().length
+				&& e.posToOffset(e.getCursor('to')) === e.getValue().length;
+		})()`);
+		if (!focusedAtEnd) throw new HarnessError("worker-fault typing must continue in the natively focused intended editor with a collapsed cursor at the end");
+		d.nativeFocusChecks = (d.nativeFocusChecks ?? 0) + 1;
+		w.cover("editor.continuedNativeFocus");
+		// Queue the read-only snapshot directly behind native Input, before waiting
+		// for its acknowledgement. Handler attachment prevents unhandled rejection.
+		// Model the suffix exactly once, and only when native Input succeeds.
+		inputCompletion = d.o.insertText(a.typed.text).then(() => {
+			w.typed(a.typed.path, a.typed.text, 'must');
+			return { status: 'fulfilled' };
+		}).catch(reason => ({ status: 'rejected', reason }));
+		try {
+			before = await snapshot();
+			if (before.path !== a.typed.path || typeof before.editor !== 'string' || !before.editor.endsWith(a.typed.text)) throw new HarnessError('atomic worker-fault snapshot did not observe the declared native suffix');
+		} catch (error) { await inputCompletion; throw error; }
+	} else {
+		if (a.typed) await typeText(w, d, { ...a.typed, how: "must", delay: 0, continueFocused: true });
+		before = await snapshot();
+	}
+	appendFileSync(join(w.out, "worker-crash.ndjson"), `${JSON.stringify({ device: d.name, ...before, ...(a.atomicSnapshot ? { pipelinedObservation: true, nativeSuffixObserved: true } : {}) })}\n`);
 	// Fault injection into the actual native worker: an uncaught task error exercises Worker.onerror and the
 	// production fatal-stop path. No YAOS method, simulated carrier, editor mutation, or fake is involved.
-	await d.o.c.evaluate('setTimeout(() => { throw new Error("YAOS bench worker fault"); }, 0)', { sessionId: worker });
+	const fault = d.o.c.evaluate('setTimeout(() => { throw new Error("YAOS bench worker fault"); }, 0)', { sessionId: worker });
+	if (inputCompletion) {
+		// Dispatch fault immediately after the observed snapshot; do not add an
+		// awaited Input-ACK gap. Complete Input bookkeeping before any oracle.
+		const [faultOutcome, inputOutcome] = await Promise.allSettled([fault, inputCompletion]);
+		if (inputOutcome.status === 'rejected') throw inputOutcome.reason;
+		if (inputOutcome.value.status === 'rejected') throw inputOutcome.value.reason;
+		if (faultOutcome.status === 'rejected') throw faultOutcome.reason;
+	} else await fault;
 	await waitFor(() => d.ev("app.plugins.plugins.yaos.controller.runtime.engine.isStopped"), { timeoutMs: 30_000, what: "native worker failure detected" });
 	w.cover("workerCrash.detected");
 	if (before.pending) w.cover("workerCrash.pending");
@@ -654,4 +739,4 @@ async function workerCrash(w, d, a) {
 	else await engineRestart(w, d);
 }
 
-export const OPS = { open, type: typeText, rename, move, create, mkdir, delete: del, undo: undoRedo, paste: pasteText, replace: replaceAll, external, reload, restart, net, plugin: pluginCycle, engineRestart, workerCrash, ...view };
+export const OPS = { open, type: typeText, rename, move, create, mkdir, delete: del, undo: undoRedo, paste: pasteText, replace: replaceAll, external, reload, restart, rapidQuitSequence, net, plugin: pluginCycle, engineRestart, workerCrash, ...view };

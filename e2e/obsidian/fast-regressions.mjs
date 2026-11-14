@@ -38,7 +38,7 @@ const cases = [
  { name: "first-session", replay: "first-session-crash.json", negative: arg("--negative-key"), validator: "check-first-session.mjs", candidateFirst: true },
  { name: "plugin", replay: "plugin-dirty.json", negative: arg("--negative-plugin"), validator: "check-plugin-cycle.mjs", candidateFirst: true },
  { name: "external", replay: "external-contract.json", negative: arg("--negative-external"), validator: "check-external.mjs", candidateFirst: true },
- { name: "quit", replay: "rapid-quit-fast.json", negative: arg("--negative-quit"), validator: "check-relaunch.mjs", mode: "700" },
+ { name: "quit", replay: "rapid-quit-window.json", negative: arg("--negative-quit"), validator: "check-relaunch.mjs", mode: "700" },
  { name: "worker", replay: "worker-recovery.json", negative: arg("--negative-worker"), validator: "check-worker-recovery.mjs", mode: "durable" },
  { name: "uncommitted", replay: "worker-uncommitted.json", negative: arg("--negative-uncommitted"), validator: "check-worker-recovery.mjs", mode: "uncommitted" },
  { name: "worker-quit-durable", replay: "worker-quit-durable.json", negative: arg("--negative-worker-quit"), validator: "check-worker-quit.mjs", mode: "durable", quitAfterFault: true },
@@ -59,7 +59,9 @@ function run(file, args, log, env) {
  return child.stdout;
 }
 for (const version of versions) for (const test of selectedCases) {
+ if (["worker-quit-durable", "worker-quit-uncommitted"].includes(test.name)) test.replay = `${test.name}${version === "1.15.0" ? "-pipelined" : ""}.json`;
  while (loadavg()[0] >= 7.5) { console.log("waiting for load <7.5"); await sleep(30_000); }
+ if(test.name==="folder-watchers")test.replay=version==="1.15.0"?"folder-move-outside-overwrite-native-burst.json":"folder-move-outside-overwrite.json";
  const name = `${label}-${version.replaceAll(".", "")}-${test.name}`;
  const dir = join(out, `${version}-${test.name}`);
  const env = { ...process.env, OBSIDIAN_APP: join(homedir(), "yaos-bench/apps", version, "obsidian") };
@@ -76,15 +78,15 @@ for (const version of versions) for (const test of selectedCases) {
  mkdirSync(dir, { recursive: true });
  try {
   if(test.editing){
-   run("edit-matrix.mjs", ["--label", name, "--build", build, "--relay", relay, "--out", dir,
-    "--asar", version, "--port", port, "--scenarios", test.editing, "--seeds", test.editing==="first-save"?"6":"2", "--stress", test.editing==="first-save"?"2":"0"], join(dir,"gate.log"),env);
+   run("edit-matrix.mjs", [...(test.editing === "first-save" && version === "1.15.0" ? ["--native-first-save-burst"] : []), "--label", name, "--build", build, "--relay", relay, "--out", dir,
+    "--asar", version, "--port", port, "--scenarios", test.editing, "--seeds", test.editing==="first-save"?"6":"2", "--stress", test.editing==="first-save"?"2":"0", ...(test.name==="save-read" && version==="1.15.0" ? ["--native-save-read"] : [])], join(dir,"gate.log"),env);
   }else if(test.drawing){
    run("exp-excalidraw.mjs", ["--label", name, "--build", build, "--relay", relay, "--out", dir,
     "--asar", version, "--drawing-name", test.drawing, "--concurrent", ...(test.convert?["--convert"]:[])], join(dir,"gate.log"),env);
   }else{
-   run("exp-fileops.mjs", ["--label", name, "--build", build, "--relay", relay, "--out", dir,
+   run("exp-fileops.mjs", [...(test.name === "plugin" && version === "1.15.0" ? ["--plugin-native-burst"] : []), "--label", name, "--build", build, "--relay", relay, "--out", dir,
     "--asar", version, "--port", port, "--profile", "disrupt", "--seed", "91", "--vault-seed", test.vaultSeed ?? "1", "--devices", String(test.devices ?? 2),
-    "--replay", new URL(`./replays/${test.replay}`, import.meta.url).pathname], join(dir, "gate.log"), env);
+    "--replay", new URL(`./replays/${test.replay}`, import.meta.url).pathname, ...(test.name==="quit"?["--rapid-quit-focus-hotkey"]:[]), ...(test.name==="folder-watchers"&&version==="1.15.0"?["--watcher-native-burst"]:[])], join(dir, "gate.log"), env);
   }
   const validationArgs = test.editing ? [dir, test.negative, "--build", build, "--cases", test.editing==="first-save"?"6":"2"] : test.drawing || test.candidateFirst ? [dir, test.negative] : test.quitAfterFault ? [dir, test.mode, test.negative] : [test.negative, dir, test.mode];
   if(test.negativeLarge)validationArgs.push(test.negativeLarge);

@@ -10,7 +10,7 @@ import {getCdpRecordingFailures} from './cdp.mjs';
 import {networkControlHash} from './net-schedule.mjs';
 const hash=bytes=>createHash('sha256').update(bytes).digest('hex');
 const badTypes=new Set(['network.divergence','network.config.error','network.error','cdp.recording.failed','cdp.recorder.error','journal.error']);
-const disruptions=new Set(['restart','reload','workerCrash','engineRestart','plugin']);
+const disruptions=new Set(['restart','reload','workerCrash','engineRestart','plugin','rapidQuitSequence']);
 
 // Local writable enqueue evidence: acceptance is not peer receipt or delivery.
 export function auditNetworkEnqueues(records,quantumBytes){
@@ -172,7 +172,7 @@ export function validateRecording(directory,{requireFinished=false}={}){
    if(record.type==='cdp.command'){
     assert.ok(Number.isSafeInteger(d.id)&&typeof d.method==='string'&&!commands.has(d.id),'CDP command identity missing or repeated');
     commands.set(d.id,record);
-    if(d.context?.phase==='action'){const begin=actionStarts.get(d.context.actionId);assert.ok(begin,'CDP input lacks durable action dispatch');assert.equal(d.context.device,begin.data.action.dev,'CDP action device identity changed');assert.equal(d.context.group,begin.data.groupId,'CDP group identity changed');assert.equal(d.context.step,begin.data.stepId,'CDP step identity changed');}
+    if(['action','rapid-quit-cycle','rapid-quit-typing'].includes(d.context?.phase)){const begin=actionStarts.get(d.context.actionId);assert.ok(begin,'CDP input lacks durable action dispatch');assert.equal(d.context.device,begin.data.action.dev,'CDP action device identity changed');assert.equal(d.context.group,begin.data.groupId,'CDP group identity changed');assert.equal(d.context.step,begin.data.stepId,'CDP step identity changed');}
    }
    if(record.type==='cdp.response'){assert.ok(commands.has(d.id)&&!responses.has(d.id),'CDP response lacks a unique command');responses.add(d.id);}
    if(record.type==='cdp.timeout'){assert.ok(commands.has(d.id),'timeout lacks a dispatched command');timeouts.add(d.id);}

@@ -90,12 +90,30 @@ function verifyRecordedNetworkSource(file,current,meta){
  }
  return{requested:true,modeChanged:!meta.networkReplayMode,sourceDirectory:directory,controlJournalId:control.parsed.journalId,controlLastHash:control.parsed.lastHash,controlSha256:control.digest,devices,exactObservedNetworkReplay:false,limits:'Explicit recorded proxy-delay schedule replay; live internet/TLS/relay timing and OS scheduling remain external.'};
 }
+// A native scheduling mode changes behavioral inputs even when the declared
+// action text is unchanged. Product-variant replay never relaxes this parity.
+export function verifyNativeSchedulingInputs(recorded,current){
+ const matched={};
+ for(const key of ['watcherNativeBurst','pluginNativeBurst']){
+  const previous=recorded[key]===undefined?false:recorded[key],next=current[key]===undefined?false:current[key];
+  assert.equal(typeof previous,'boolean','invalid recorded native scheduling mode: '+key);
+  assert.equal(typeof next,'boolean','invalid current native scheduling mode: '+key);
+  assert.equal(next,previous,'strict replay native scheduling differs: '+key);
+  matched[key]=previous;
+ }
+ const key='rapidQuitFocusHotkey',previous=recorded[key]===undefined?false:recorded[key],next=current[key]===undefined?false:current[key];
+ for(const [label,value]of [['recorded',previous],['current',next]])assert.ok(value===false||(value&&typeof value==='object'&&!Array.isArray(value)&&typeof value.command==='string'&&Array.isArray(value.modifiers)&&typeof value.key==='string'),'invalid '+label+' native scheduling mode: '+key);
+ assert.deepEqual(next,previous,'strict replay native scheduling differs: '+key);
+ matched[key]=previous;
+ return matched;
+}
 export function loadJournalReplay(file,{current,variant=false}={}){
  assert.ok(current,'current replay inputs required');const sourceDigest=digest(file),parsed=readJournal(file,{allowTruncatedTail:true}),recovered=recoverActionReplay(parsed),meta=recovered.report.metadata;
  assert.deepEqual(digest(file),sourceDigest,'source journal changed during replay preflight');
  assert.equal(meta.replayInputsSchema,1,'old capture has no strict replay-input provenance; use action-only JSON replay honestly');
  for(const key of ['seed','vaultSeed','version','profile','passwordStore','node','platform','arch','relay','networkPlanSha256']){assert.ok(meta[key]!==undefined,'strict replay metadata missing '+key);assert.deepEqual(current[key],meta[key],'strict replay input differs: '+key);}
  assert.ok(typeof meta.relay==='string'&&meta.relay.length>0,'strict replay relay URL missing');if(meta.networkPlanSha256!==null)sha(meta.networkPlanSha256);
+ const nativeSchedulingInputs=verifyNativeSchedulingInputs(meta,current);
  const networkReplay=verifyRecordedNetworkSource(file,current,meta);
  assert.deepEqual(current.devices,meta.devices,'strict replay device matrix differs');
  assert.deepEqual(normalizeExtraPlugins(current.extraPlugins),normalizeExtraPlugins(meta.extraPlugins),'strict replay extra plugin order differs');
@@ -109,7 +127,7 @@ export function loadJournalReplay(file,{current,variant=false}={}){
  for(const key of meta.devices){assert.equal(fixture.data.devices?.[key]?.schema,1,'strict replay fixture provenance missing for '+key);assert.ok(Object.keys(fixture.data.devices[key].files??{}).length>0,'strict replay fixture file map empty');}
  for(const key of meta.devices)assert.equal(ready.data.devices[key]?.inputAssets?.schema,1,'strict replay device assets missing for '+key);
  assert.ok(recovered.replay.length>0,'capture has no dispatched action inputs to replay');
- return{replay:recovered.replay,metadata:meta,ready:ready.data,sourceFixtures:fixture.data.devices,sourceSnapshot:inputs.data.snapshot,recovery:recovered.report,proof:{schema:1,mode:variant?'new-product-variant':'strict-recorded-action-inputs',sourceJournal:resolve(file),sourceJournalSha256:sourceDigest.sha256,sourceJournalId:parsed.journalId,sourceLastHash:parsed.lastHash,productDifferences,variant:!!variant,relay:meta.relay,networkPlanSha256:meta.networkPlanSha256,networkReplay,exactExecutionReplay:false,limits:'Strictly verifies the recorded app/resources, relay, network plan bytes, selected action inputs, pre-up generated fixture/settings bytes, plugin/theme assets and harness. Any explicit recorded-network scheduling-mode change is reported separately. Fresh labels/namespaces/grants/profile paths/CDP ports differ deliberately; post-start plugin initialization state and internet/TLS/OS scheduling are external.'}};
+ return{replay:recovered.replay,metadata:meta,ready:ready.data,sourceFixtures:fixture.data.devices,sourceSnapshot:inputs.data.snapshot,recovery:recovered.report,proof:{schema:1,mode:variant?'new-product-variant':'strict-recorded-action-inputs',sourceJournal:resolve(file),sourceJournalSha256:sourceDigest.sha256,sourceJournalId:parsed.journalId,sourceLastHash:parsed.lastHash,productDifferences,variant:!!variant,relay:meta.relay,networkPlanSha256:meta.networkPlanSha256,networkReplay,nativeSchedulingInputs,exactExecutionReplay:false,limits:'Strictly verifies the recorded app/resources, relay, network plan bytes, selected action inputs, pre-up generated fixture/settings bytes, plugin/theme assets and harness. Any explicit recorded-network scheduling-mode change is reported separately. Fresh labels/namespaces/grants/profile paths/CDP ports differ deliberately; post-start plugin initialization state and internet/TLS/OS scheduling are external.'}};
 }
 export function verifyReplayFixtureInputs(capture,currentFixtures){
  assert.deepEqual(Object.keys(currentFixtures).sort(),[...capture.metadata.devices].sort(),'strict replay fixture device coverage differs');

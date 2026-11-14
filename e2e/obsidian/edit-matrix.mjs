@@ -30,6 +30,9 @@ const empty = join(root, "originals", `${label}-empty`);
 const fullScenarios = ["concurrent", "solo-other", "solo-idle", "solo-open", "pauses", "switchback", "postsync", "folder", "big", "concurrent-ext", "offline", "offline-closed", "views"];
 const scenarios = arg("--scenarios", fullScenarios.join(",")).split(",");
 if (new Set(scenarios).size !== scenarios.length || scenarios.some(s => ![...fullScenarios, "first-save"].includes(s))) throw new Error("invalid or duplicate editing scenarios");
+const nativeFirstSaveBurst = process.argv.includes("--native-first-save-burst");
+if (nativeFirstSaveBurst && (asar !== "1.15.0" || scenarios.length !== 1 || scenarios[0] !== "first-save")) throw new Error("--native-first-save-burst requires only first-save on Obsidian 1.15.0");
+if (process.argv.includes("--native-save-read") && (asar !== "1.15.0" || scenarios.length !== 1 || scenarios[0] !== "concurrent")) throw new Error("native save-read requires only concurrent on Obsidian1.15.0");
 const seedOverride = arg("--seeds", null);
 const firstSeed = Number(arg('--seed-start', '1'));
 if (!Number.isSafeInteger(firstSeed) || firstSeed < 1) throw new Error('editing first seed must be a positive integer');
@@ -58,6 +61,8 @@ try {
 			try { child = spawnSync(process.execPath, [new URL("./exp-edit.mjs", import.meta.url).pathname,
 				"--scenario", scenario, "--seed", String(seed), "--secs", secs, "--orig", orig,
 				"--a", a, "--b", b, "--out", dir,
+                ...(process.argv.includes("--native-save-read") ? ["--native-save-read"] : []),
+				...(nativeFirstSaveBurst ? ["--native-first-save-burst"] : []),
 			], { encoding: "utf8", timeout: 30 * 60_000, maxBuffer: 64 << 20 });
 			} finally { for (const hog of hogs) hog.kill("SIGKILL"); }
 			writeFileSync(join(dir, "log.txt"), `${child.stdout ?? ""}\n${child.stderr ?? ""}`);

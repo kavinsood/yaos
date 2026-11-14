@@ -4,15 +4,15 @@ import {createHash} from 'node:crypto';
 import {appendFileSync,chmodSync,mkdtempSync,mkdirSync,readFileSync,readdirSync,rmSync,symlinkSync,writeFileSync} from 'node:fs';
 import {homedir,tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {createJournal} from './journal.mjs';
+import {createJournal,recoverActionReplay} from './journal.mjs';
 import {createCdpRecorder,withCdpContext} from './cdp-record.mjs';
 import {networkControlHash} from './net-schedule.mjs';
 import {auditNetworkEnqueues,validateRecording} from './check-recording.mjs';
 const digest=bytes=>createHash('sha256').update(bytes).digest('hex');
-function fixture({finished=true,failed=false,networkError,unacknowledged=false,badResponse=false,recorderError=false,enqueue=false,uncertainEnqueue=false,native=false,nativePartial=false}={}){
+function fixture({rapidQuit=false,badRapidContext=false,finished=true,failed=false,networkError,unacknowledged=false,badResponse=false,recorderError=false,enqueue=false,uncertainEnqueue=false,native=false,nativePartial=false}={}){
  const dir=mkdtempSync(join(tmpdir(),'yaos-recording-check-')),folder=join(dir,'recordings');mkdirSync(folder,{mode:0o700});
  const write=(p,value)=>writeFileSync(p,typeof value==='string'?value:JSON.stringify(value),{mode:0o600});
- const label='captured',build='a'.repeat(64),action={dev:'a',op:unacknowledged?'restart':'type',path:'note.md',text:'typed'},group={op:'recorded-input',steps:[[action]]};
+ const label='captured',build='a'.repeat(64),action=rapidQuit?{dev:'a',op:'rapidQuitSequence',how:'quit',bursts:Array.from({length:6},(_,i)=>({path:'note.md',text:` zq${i}xburst`,delay:0}))}:{dev:'a',op:unacknowledged?'restart':'type',path:'note.md',text:'typed'},group={op:'recorded-input',steps:[[action]]};
  const j=createJournal(join(dir,'action-journal.ndjson'),{label,seed:23,vaultSeed:1,version:'1.14.5',devices:['a','b'],buildSha256:build,...(native?{mainNetworkCaptureRequired:true}:{})});
  mkdirSync(join(dir,'harness'),{mode:0o700});write(join(dir,'harness/input.mjs'),'export const seed = 23;\n');
  const snapshot={gitHead:'b'.repeat(40),files:{'input.mjs':digest(readFileSync(join(dir,'harness/input.mjs')))}};
@@ -20,7 +20,8 @@ function fixture({finished=true,failed=false,networkError,unacknowledged=false,b
  j.append('session.ready',{devices:{a:{name:label+'-a',port:9431,installedBuildSha256:build},b:{name:label+'-b',port:9432,installedBuildSha256:build}}});
  j.append('group.plan',{groupId:0,group});j.append('action.begin',{actionId:'0:0:0',groupId:0,stepId:0,actionIndex:0,action});
  const c=createCdpRecorder({directory:folder,port:9431});
- withCdpContext({phase:'action',actionId:'0:0:0',group:0,step:0,device:'a'},()=>c.frame('cdp.command',{id:1,method:'Input.insertText',params:{text:'typed'}}));
+ if(rapidQuit)for(let cycle=0;cycle<6;cycle++){j.append('rapid-quit.cycle.begin',{actionId:'0:0:0',cycle,how:'quit',typed:action.bursts[cycle]});j.append('rapid-quit.cycle.end',{actionId:'0:0:0',cycle,status:'passed',violations:0});}
+ withCdpContext({phase:rapidQuit?'rapid-quit-typing':'action',...(rapidQuit?{cycle:5,probe:'rapid-quit-5'}:{}),actionId:badRapidContext?'wrong':'0:0:0',group:0,step:0,device:'a'},()=>c.frame('cdp.command',{id:1,method:'Input.insertText',params:{text:'typed'}}));
  if(!unacknowledged)c.frame('cdp.response',{id:badResponse?2:1,result:{}});
  if(!unacknowledged)c.append('cdp.close.request');c.append('cdp.closed',{code:1000,pendingIds:unacknowledged?[1]:[]});
  if(recorderError)c.append('cdp.recorder.error',{code:'recording-quota'});c.close();
@@ -129,4 +130,14 @@ test('native main-process evidence rejects missing files, unsafe capture modes, 
    assert.throws(()=>validateRecording(f.dir,{requireFinished:true}),undefined,fault);
   }finally{f.cleanup();}
  }
+});
+
+ test('compound rapid quit journals recover six bursts and retain native disconnection attribution',()=>{
+ const f=fixture({rapidQuit:true,unacknowledged:true});try{
+  const q=validateRecording(f.dir,{requireFinished:true});assert.equal(q.recordingQualityGreen,true);
+  assert.deepEqual(q.cdp[0].closures[0].disruptionActionIds,['0:0:0']);
+  const recovered=recoverActionReplay(join(f.dir,'action-journal.ndjson'));
+  assert.equal(recovered.report.dispatchedActions,1);assert.equal(recovered.replay[0].steps[0][0].bursts.length,6);
+ }finally{f.cleanup();}
+ const broken=fixture({rapidQuit:true,badRapidContext:true});try{assert.throws(()=>validateRecording(broken.dir,{requireFinished:true}),/durable action dispatch/);}finally{broken.cleanup();}
 });

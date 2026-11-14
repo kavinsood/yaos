@@ -22,17 +22,26 @@ import { saveIndexedDB } from "./indexeddb.mjs";
 import { sleep } from "./ui.mjs";
 import { writeExpectedText } from "./stopped-oracle.mjs";
 import { firstSaveWindows } from "./first-save-trace.mjs";
+import { nativeSaveReadWindow } from "./save-read-native-window.mjs";
+import { nativeFirstSaveBurst, createFirstSaveOracleGate, assertNativeFirstSaveConfig } from "./first-save-burst.mjs";
 
 const arg = (n, d) => { const i = process.argv.indexOf(n); return i >= 0 ? process.argv[i + 1] : d; };
 const SCENARIO = arg("--scenario");
+const NATIVE_SAVE_READ = process.argv.includes("--native-save-read");
+if (NATIVE_SAVE_READ && SCENARIO !== "concurrent") throw new Error("native save-read is legal only for concurrent");
+let nativeSaveReadHosts;
 const ORIG = arg("--orig");
 const NAME_A = arg("--a", "ea");
 const NAME_B = arg("--b", "eb");
 const SEED = Number(arg("--seed", 1));
 const SECS = Number(arg("--secs", 60));
 const OUT = arg("--out", null);
+if (NATIVE_SAVE_READ && (!OUT || SECS !== 60)) throw new Error("native save-read requires the60-second case and durable output");
 if (OUT) snapshotHarness(OUT);
 const NOTE = arg("--note", null);
+const nativeFirstSaveEnabled = process.argv.includes("--native-first-save-burst");
+if (nativeFirstSaveEnabled) assertNativeFirstSaveConfig(SCENARIO, [device(NAME_A).asar, device(NAME_B).asar]);
+const firstSaveOracle = createFirstSaveOracleGate();
 let seed = SEED;
 const rnd = () => ((seed = (seed * 1103515245 + 12345) % 2 ** 31) / 2 ** 31);
 const pick = (xs) => xs[Math.floor(rnd() * xs.length)];
@@ -260,7 +269,7 @@ async function sampleOnce() {
 	notes.checks++;
 }
 let stopMonitor = false;
-const monitor = async () => { while (!stopMonitor) { try { await sampleOnce(); } catch (e) { console.log(`monitor: ${e}`); } await sleep(300); } };
+const monitor = async () => { while (!stopMonitor) { try { await (nativeFirstSaveEnabled ? firstSaveOracle(sampleOnce) : sampleOnce()); } catch (e) { console.log(`monitor: ${e}`); } await sleep(300); } };
 
 // ---- typing ----
 const WORDS = "model data agent tool memory window loss batch paper idea draft system design sync engine relay vault note editor buffer replica merge token stream queue worker state plan review result failure retry budget latency cache index search query layer head prompt sample policy value task skill harness dataset week goal habit reading list summary question answer insight approach version".split(" ");
@@ -417,9 +426,21 @@ const SCENARIOS = {
 		const x = NOTE ?? pick(plain);
 		await A.open(x); await B.open(x);
 		await startTyping(A, x, "end"); await startTyping(B, x, "start");
-		const bt = typeFor(B, x, "start", { ms: SECS * 1000 });
-		await typeFor(A, x, "end", { ms: SECS * 1000 });
-		await bt;
+		if (NATIVE_SAVE_READ) {
+			const end = Date.now() + SECS * 1000;
+			if (!OUT) throw new Error('native save-read scheduling requires durable output');
+			await nativeSaveReadWindow({a:A,b:B,path:x,out:OUT,hosts:nativeSaveReadHosts,receipt:r=>act({a:'native-save-read-window',...r}),typed:async(d,path,where,ch)=>{act({a:'native-save-read-key',dev:d.name,path,where,ch});await d.typeChar(path,where,ch);notes.typedChars++;}});
+			notes.nativeSaveReadWindows = 1;
+			const remaining = end - Date.now();
+			if (remaining <= 0) throw new Error('native save-read window exhausted existing finite duration');
+			const bt = typeFor(B, x, "start", { ms: remaining });
+			await typeFor(A, x, "end", { ms: remaining });
+			await bt;
+		} else {
+			const bt = typeFor(B, x, "start", { ms: SECS * 1000 });
+			await typeFor(A, x, "end", { ms: SECS * 1000 });
+			await bt;
+		}
 	},
 	// Minimized concurrent-s1: native focus changes save B's first unconfirmed character after its first push.
 	"first-save": async () => {
@@ -435,13 +456,27 @@ const SCENARIOS = {
 			act({ dev: A.name, a: "type-start", path: x, where: "end", tag: aTag.trim() });
 			const key = async (d, where, ch) => { await d.typeChar(x, where, ch); notes.typedChars++; };
 			const begin = now();
-			await key(B, "start", bTag[0]);
-			await key(A, "end", aTag[0]); // native blur saves B's first character
-			await key(B, "start", bTag[1]); // continue before another blur can repair the missing initial mark
+			if (nativeFirstSaveEnabled) {
+				const proof = await firstSaveOracle(() => input(B, async () => {
+					await B.focusEditorNow();
+					const current = await B.current();
+					if (current.path !== x || !current.focused) throw new Error("native first-save editor precondition failed");
+					return nativeFirstSaveBurst({ c: B.o.c, ev: js => B.ev(js), path: x, chars: bTag.slice(0, 2), mod: B.o.MOD,
+						onCharacter: ch => { typed(x).head += ch; notes.typedChars++; } });
+				}), sampleOnce);
+				act({ a: "first-save-native-save-burst", ...proof });
+				// The second B character precedes A's next blur, so it cannot be hidden
+				// behind a later save mark. All native key outcomes settled before A focus.
+				if (!failed) await key(A, "end", aTag[0]);
+			} else {
+				await key(B, "start", bTag[0]);
+				await key(A, "end", aTag[0]); // native blur saves B's first character
+				await key(B, "start", bTag[1]); // continue before another blur can repair the missing initial mark
+			}
 			act({ a: "first-save-continued", path: x, elapsedMs: now() - begin });
 			// Keep B in front while its dirty text settles; every attempt remains under the full oracle.
 			await until(() => devs.every(d => d.diskNotes().get(x) === finalText(x)), 5000, 50);
-			let aChars = 1;
+			let aChars = nativeFirstSaveEnabled && failed ? 0 : 1;
 			if (!failed) for (const ch of aTag.slice(1) + "a") { await key(A, "end", ch); aChars++; await sleep(100); }
 			act({ dev: A.name, a: "type-end", path: x, chars: aChars });
 			act({ dev: B.name, a: "type-end", path: x, chars: 2 });
@@ -536,9 +571,28 @@ const SCENARIOS = {
 if (arg("--list", null) !== null || !SCENARIO || !SCENARIOS[SCENARIO]) { console.log(`scenarios: ${Object.keys(SCENARIOS).join(" ")}`); process.exit(SCENARIO ? 2 : 0); }
 
 // ---- run ----
-A = new Dev(NAME_A, await drive(NAME_A));
-B = new Dev(NAME_B, await drive(NAME_B));
+async function runNativeEditing() {
+const opened = []; let mon;
+try {
+if (NATIVE_SAVE_READ) for (const name of [NAME_A,NAME_B]) {
+ if (device(name).asar !== "1.15.0") throw new Error(`${name}: native save-read requires configured Obsidian1.15.0`);
+}
+const aConnection = await drive(NAME_A); opened.push(aConnection);
+A = new Dev(NAME_A, aConnection);
+const bConnection = await drive(NAME_B); opened.push(bConnection);
+B = new Dev(NAME_B, bConnection);
 devs = [A, B];
+if (nativeFirstSaveEnabled) assertNativeFirstSaveConfig(SCENARIO, await Promise.all(devs.map(d => d.ev(`document.title.match(/Obsidian v?([0-9.]+)/)?.[1] ?? null`))));
+if (NATIVE_SAVE_READ) {
+ const hosts=[];
+ for (const d of devs) {
+  const configured=device(d.name).asar;
+  const live=await d.ev("document.title.match(/Obsidian v?([0-9.]+)/)?.[1] ?? null");
+  if (configured !== "1.15.0" || live !== "1.15.0") throw new Error(`${d.name}: native save-read requires configured and actual Obsidian1.15.0`);
+  hosts.push({device:d.name,configured,live});
+ }
+ nativeSaveReadHosts=hosts;
+}
 // Setup: every note closed, vaults at the originals, both synced.
 for (const d of devs) await input(d, () => d.o.closeNotes());
 await sleep(2500);
@@ -547,7 +601,7 @@ const settled = async () => {
 	const eq = (v) => { const d = readNotes(v); return d.size === orig.size && [...orig].every(([p, t]) => d.get(p) === t); };
 	return eq(A.vault) && eq(B.vault);
 };
-if (!(await until(settled, 120_000, 500))) { console.log("setup: the devices did not settle on the originals"); process.exit(3); }
+if (!(await until(settled, 120_000, 500))) { console.log("setup: the devices did not settle on the originals"); process.exitCode = 3; return; }
 await sleep(3000);
 for (const d of devs) {
 	const st = await d.status();
@@ -555,7 +609,7 @@ for (const d of devs) {
 	for (const n of st?.notices ?? []) seenNotices.add(`${d.name}:${n.code}:${n.atMs}`);
 }
 console.log(`scenario ${SCENARIO} seed ${SEED} secs ${SECS}`);
-const mon = monitor();
+mon = monitor();
 let scenarioError = null;
 try { await SCENARIOS[SCENARIO](); } catch (e) { scenarioError = e; problem({ kind: "harness-error", e: String(e?.stack ?? e).slice(0, 600) }); }
 // Settle: the network quiets; both disks (and every open editor) hold exactly the expected text.
@@ -577,7 +631,7 @@ await sleep(1500);
 stopMonitor = true; await mon;
 const stats = {};
 for (const d of devs) stats[d.name] = await d.status().catch(() => null);
-const result = { scenario: SCENARIO, seed: SEED, secs: SECS, typedPaths: [...model.keys()], notes, status: Object.fromEntries(Object.entries(stats).map(([k, v]) => [k, v && { phase: v.phase, conflictCopiesToday: v.counts.conflictCopiesToday, notices: v.notices }])), problems };
+const result = { nativeSaveRead: NATIVE_SAVE_READ ? {requested:true,hosts:nativeSaveReadHosts} : undefined, scenario: SCENARIO, seed: SEED, secs: SECS, typedPaths: [...model.keys()], notes, status: Object.fromEntries(Object.entries(stats).map(([k, v]) => [k, v && { phase: v.phase, conflictCopiesToday: v.counts.conflictCopiesToday, notices: v.notices }])), problems };
 console.log(JSON.stringify(result));
 if (OUT) {
 	mkdirSync(OUT, { recursive: true });
@@ -603,5 +657,16 @@ if (OUT) {
 		}
 	}
 }
-for (const d of devs) d.o.close();
-process.exit(problems.length ? 1 : 0);
+process.exitCode = problems.length ? 1 : 0;
+} finally {
+ // Own transports from acquisition, even if Dev construction, a live guard,
+ // setup, the scenario or evidence collection throws. Native apps stay owned
+ // by the Bash case. Close first so in-flight monitor CDP reads reject.
+ stopMonitor = true;
+ const closeErrors = [];
+ for (const connection of opened) { try { connection.close(); } catch (error) { closeErrors.push(error); } }
+ await Promise.allSettled([mon, ...opened.map(connection => connection.c?.closed)].filter(Boolean));
+ if (closeErrors.length) { process.exitCode = process.exitCode || 1; console.error('Editing CDP teardown failed for '+closeErrors.length+' transport(s)'); }
+}
+}
+await runNativeEditing();
