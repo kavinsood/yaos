@@ -1,0 +1,405 @@
+[
+ {
+  "op": "rename",
+  "steps": [
+   [
+    {
+     "dev": "a",
+     "op": "open",
+     "path": "skill's tool/critic (benchmark)/cache value value.md",
+     "via": "explorer"
+    }
+   ],
+   [
+    {
+     "dev": "a",
+     "op": "rename",
+     "path": "skill's tool/critic (benchmark)/cache value value.md",
+     "newName": "rn0 orbit",
+     "via": "title"
+    }
+   ]
+  ]
+ },
+ {
+  "op": "renameOpen",
+  "steps": [
+   [
+    {
+     "dev": "b",
+     "op": "rename",
+     "path": "skill's tool/critic (benchmark)/rn0 orbit.md",
+     "newName": "ro1 pepper",
+     "via": "explorer"
+    }
+   ]
+  ]
+ },
+ {
+  "op": "split",
+  "steps": [
+   [
+    {
+     "dev": "b",
+     "op": "split"
+    }
+   ]
+  ]
+ },
+ {
+  "op": "rename",
+  "steps": [
+   [
+    {
+     "dev": "a",
+     "op": "open",
+     "path": "buffer/relay/training version.md",
+     "via": "explorer"
+    }
+   ],
+   [
+    {
+     "dev": "a",
+     "op": "rename",
+     "path": "buffer/relay/training version.md",
+     "newName": "rn2 tundra",
+     "via": "palette"
+    }
+   ]
+  ]
+ },
+ {
+  "op": "type",
+  "steps": [
+   [
+    {
+     "dev": "b",
+     "op": "type",
+     "path": "buffer/relay/rn2 tundra.md",
+     "text": " zq3x129109"
+    }
+   ]
+  ]
+ },
+ {
+  "op": "create",
+  "steps": [
+   [
+    {
+     "dev": "b",
+     "op": "create",
+     "dir": "",
+     "name": "nn4 marble",
+     "via": "palette"
+    }
+   ],
+   [
+    {
+     "dev": "b",
+     "op": "type",
+     "path": "nn4 marble.md",
+     "text": "body of nn4 marble\n zq5x884421"
+    }
+   ]
+  ]
+ },
+ {
+  "op": "rename",
+  "steps": [
+   [
+    {
+     "dev": "b",
+     "op": "rename",
+     "path": "replica (skill)/paper editor.md",
+     "newName": "rn6 tundra",
+     "via": "explorer"
+    }
+   ]
+  ]
+ },
+ {
+  "op": "rename",
+  "steps": [
+   [
+    {
+     "dev": "a",
+     "op": "open",
+     "path": "buffer/relay/index merge reward.md",
+     "via": "explorer"
+    }
+   ],
+   [
+    {
+     "dev": "a",
+     "op": "rename",
+     "path": "buffer/relay/index merge reward.md",
+     "newName": "rn7 lantern",
+     "via": "title"
+    }
+   ]
+  ]
+ },
+ {
+  "op": "closetab",
+  "steps": [
+   [
+    {
+     "dev": "b",
+     "op": "closetab"
+    }
+   ]
+  ]
+ },
+ {
+  "op": "rename",
+  "steps": [
+   [
+    {
+     "dev": "b",
+     "op": "rename",
+     "path": "replica (skill)",
+     "newName": "fr8 ember",
+     "via": "explorer"
+    }
+   ]
+  ]
+ },
+ {
+  "op": "renameDirty",
+  "steps": [
+   [
+    {
+     "dev": "a",
+     "op": "type",
+     "path": "buffer/relay/rn7 lantern.md",
+     "text": " zq9x900227"
+    }
+   ],
+   [
+    {
+     "dev": "a",
+     "op": "rename",
+     "path": "buffer/relay/rn7 lantern.md",
+     "newName": "rd10 ember",
+     "via": "explorer",
+     "gap": 654
+    }
+   ]
+  ]
+ },
+ {
+  "op": "type",
+  "steps": [
+   [
+    {
+     "dev": "a",
+     "op": "type",
+     "path": "buffer/relay/rd10 ember.md",
+     "text": " zq11x674150"
+    }
+   ]
+  ]
+ },
+ {
+  "op": "type",
+  "steps": [
+   [
+    {
+     "dev": "b",
+     "op": "type",
+     "path": "buffer/relay/rn2 tundra.md",
+     "text": " zq12x405976"
+    }
+   ]
+  ]
+ },
+ {
+  "op": "open",
+  "steps": [
+   [
+    {
+     "dev": "b",
+     "op": "open",
+     "path": "buffer/eval façade.md",
+     "via": "explorer"
+    }
+   ]
+  ]
+ },
+ {
+  "op": "renameDirty",
+  "steps": [
+   [
+    {
+     "dev": "b",
+     "op": "type",
+     "path": "buffer/eval façade.md",
+     "text": " zq13x338698"
+    }
+   ],
+   [
+    {
+     "dev": "b",
+     "op": "rename",
+     "path": "buffer/eval façade.md",
+     "newName": "rd14 copper",
+     "via": "palette",
+     "gap": 957
+    }
+   ]
+  ]
+ },
+ {
+  "op": "renameDirty",
+  "steps": [
+   [
+    {
+     "dev": "a",
+     "op": "type",
+     "path": "buffer/relay/rd10 ember.md",
+     "text": " zq15x371566"
+    }
+   ],
+   [
+    {
+     "dev": "a",
+     "op": "rename",
+     "path": "buffer/relay/rd10 ember.md",
+     "newName": "rd16 willow",
+     "via": "palette",
+     "gap": 646
+    }
+   ]
+  ]
+ },
+ {
+  "op": "split",
+  "steps": [
+   [
+    {
+     "dev": "a",
+     "op": "split"
+    }
+   ]
+  ]
+ },
+ {
+  "op": "renameOpen",
+  "steps": [
+   [
+    {
+     "dev": "a",
+     "op": "open",
+     "path": "buffer/rd14 copper.md",
+     "via": "switcher"
+    }
+   ],
+   [
+    {
+     "dev": "a",
+     "op": "rename",
+     "path": "buffer/rd14 copper.md",
+     "newName": "ro17 meadow",
+     "via": "title"
+    }
+   ]
+  ]
+ },
+ {
+  "op": "type",
+  "steps": [
+   [
+    {
+     "dev": "a",
+     "op": "type",
+     "path": "buffer/ro17 meadow.md",
+     "text": " zq18x562688"
+    }
+   ]
+  ]
+ },
+ {
+  "op": "open",
+  "steps": [
+   [
+    {
+     "dev": "a",
+     "op": "open",
+     "path": "skill's tool/paper & state search.md",
+     "via": "switcher"
+    }
+   ]
+  ]
+ },
+ {
+  "op": "rename",
+  "steps": [
+   [
+    {
+     "dev": "b",
+     "op": "open",
+     "path": "buffer/reading/answer stream reading.md",
+     "via": "explorer"
+    }
+   ],
+   [
+    {
+     "dev": "b",
+     "op": "rename",
+     "path": "buffer/reading/answer stream reading.md",
+     "newName": "rn19 willow",
+     "via": "palette"
+    }
+   ]
+  ]
+ },
+ {
+  "op": "type",
+  "steps": [
+   [
+    {
+     "dev": "a",
+     "op": "type",
+     "path": "skill's tool/paper & state search.md",
+     "text": " zq20x516331"
+    }
+   ]
+  ]
+ },
+ {
+  "op": "open",
+  "steps": [
+   [
+    {
+     "dev": "b",
+     "op": "open",
+     "path": "buffer/relay/essay window.md",
+     "via": "explorer"
+    }
+   ]
+  ]
+ },
+ {
+  "op": "renameDirty",
+  "steps": [
+   [
+    {
+     "dev": "a",
+     "op": "type",
+     "path": "skill's tool/paper & state search.md",
+     "text": " zq21x338715"
+    }
+   ],
+   [
+    {
+     "dev": "a",
+     "op": "rename",
+     "path": "skill's tool/paper & state search.md",
+     "newName": "rd22 tundra",
+     "via": "explorer",
+     "gap": 136
+    }
+   ]
+  ]
+ }
+]

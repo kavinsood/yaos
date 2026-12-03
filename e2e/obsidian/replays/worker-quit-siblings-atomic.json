@@ -1,0 +1,281 @@
+[
+  {
+    "op": "worker-failure-then-native-quit-with-sibling-panes",
+    "steps": [
+      [
+        {
+          "dev": "a",
+          "op": "open",
+          "path": "buffer/relay/cache quoted.md",
+          "via": "explorer"
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "split"
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "split"
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "open",
+          "path": "buffer/relay/training version.md",
+          "via": "explorer"
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "type",
+          "path": "buffer/relay/training version.md",
+          "text": " zq0prefix",
+          "delay": 0,
+          "gap": 20,
+          "awaitBound": true
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "workerCrash",
+          "typed": {
+            "path": "buffer/relay/training version.md",
+            "text": " X0",
+            "input": "insertText"
+          },
+          "after": {
+            "path": "buffer/relay/training version.md",
+            "text": " Z0"
+          },
+          "recover": false,
+          "prefix": {
+            "path": "buffer/relay/training version.md",
+            "text": " sq0prefix",
+            "input": "insertText"
+          },
+          "atomicSnapshot": true
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "restart",
+          "how": "quit",
+          "gap": 0
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "type",
+          "path": "buffer/relay/training version.md",
+          "text": " zq1prefix",
+          "delay": 0,
+          "gap": 20,
+          "awaitBound": true
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "workerCrash",
+          "typed": {
+            "path": "buffer/relay/training version.md",
+            "text": " X1",
+            "input": "insertText"
+          },
+          "after": {
+            "path": "buffer/relay/training version.md",
+            "text": " Z1"
+          },
+          "recover": false,
+          "prefix": {
+            "path": "buffer/relay/training version.md",
+            "text": " sq1prefix",
+            "input": "insertText"
+          },
+          "atomicSnapshot": true
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "restart",
+          "how": "quit",
+          "gap": 0
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "type",
+          "path": "buffer/relay/training version.md",
+          "text": " zq2prefix",
+          "delay": 0,
+          "gap": 20,
+          "awaitBound": true
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "workerCrash",
+          "typed": {
+            "path": "buffer/relay/training version.md",
+            "text": " X2",
+            "input": "insertText"
+          },
+          "after": {
+            "path": "buffer/relay/training version.md",
+            "text": " Z2"
+          },
+          "recover": false,
+          "prefix": {
+            "path": "buffer/relay/training version.md",
+            "text": " sq2prefix",
+            "input": "insertText"
+          },
+          "atomicSnapshot": true
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "restart",
+          "how": "quit",
+          "gap": 0
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "type",
+          "path": "buffer/relay/training version.md",
+          "text": " zq3prefix",
+          "delay": 0,
+          "gap": 20,
+          "awaitBound": true
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "workerCrash",
+          "typed": {
+            "path": "buffer/relay/training version.md",
+            "text": " X3",
+            "input": "insertText"
+          },
+          "after": {
+            "path": "buffer/relay/training version.md",
+            "text": " Z3"
+          },
+          "recover": false,
+          "prefix": {
+            "path": "buffer/relay/training version.md",
+            "text": " sq3prefix",
+            "input": "insertText"
+          },
+          "atomicSnapshot": true
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "restart",
+          "how": "quit",
+          "gap": 0
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "type",
+          "path": "buffer/relay/training version.md",
+          "text": " zq4prefix",
+          "delay": 0,
+          "gap": 20,
+          "awaitBound": true
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "workerCrash",
+          "typed": {
+            "path": "buffer/relay/training version.md",
+            "text": " X4",
+            "input": "insertText"
+          },
+          "after": {
+            "path": "buffer/relay/training version.md",
+            "text": " Z4"
+          },
+          "recover": false,
+          "prefix": {
+            "path": "buffer/relay/training version.md",
+            "text": " sq4prefix",
+            "input": "insertText"
+          },
+          "atomicSnapshot": true
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "restart",
+          "how": "quit",
+          "gap": 0
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "type",
+          "path": "buffer/relay/training version.md",
+          "text": " zq5prefix",
+          "delay": 0,
+          "gap": 20,
+          "awaitBound": true
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "workerCrash",
+          "typed": {
+            "path": "buffer/relay/training version.md",
+            "text": " X5",
+            "input": "insertText"
+          },
+          "after": {
+            "path": "buffer/relay/training version.md",
+            "text": " Z5"
+          },
+          "recover": false,
+          "prefix": {
+            "path": "buffer/relay/training version.md",
+            "text": " sq5prefix",
+            "input": "insertText"
+          },
+          "atomicSnapshot": true
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "restart",
+          "how": "quit",
+          "gap": 0
+        }
+      ]
+    ]
+  }
+]

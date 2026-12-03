@@ -1,0 +1,30 @@
+[
+  {
+    "op": "remote-folder-move",
+    "steps": [
+      [
+        {
+          "dev": "b",
+          "op": "move",
+          "path": "fa\u00e7ade",
+          "to": "buffer",
+          "via": "menu"
+        }
+      ]
+    ]
+  },
+  {
+    "op": "folder-move-empty-destination",
+    "steps": [
+      [
+        {
+          "dev": "a",
+          "op": "move",
+          "path": "buffer/fa\u00e7ade",
+          "to": "",
+          "via": "menu"
+        }
+      ]
+    ]
+  }
+]

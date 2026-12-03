@@ -1,0 +1,139 @@
+[
+  {
+    "op": "plugin-matrix-native-edit-a",
+    "steps": [
+      [
+        {
+          "dev": "a",
+          "op": "open",
+          "path": "buffer/relay/training version.md",
+          "via": "explorer"
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "type",
+          "path": "buffer/relay/training version.md",
+          "text": " zq-extra-plugin-a",
+          "delay": 0,
+          "awaitBound": true
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "open",
+          "path": "merge note.md",
+          "via": "explorer"
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "open",
+          "path": "buffer/relay/training version.md",
+          "via": "explorer"
+        }
+      ]
+    ]
+  },
+  {
+    "op": "plugin-matrix-native-edit-b",
+    "steps": [
+      [
+        {
+          "dev": "b",
+          "op": "open",
+          "path": "buffer/relay/training version.md",
+          "via": "explorer"
+        }
+      ],
+      [
+        {
+          "dev": "b",
+          "op": "type",
+          "path": "buffer/relay/training version.md",
+          "text": " zq-extra-plugin-b",
+          "delay": 0,
+          "awaitBound": true
+        }
+      ],
+      [
+        {
+          "dev": "b",
+          "op": "open",
+          "path": "merge note.md",
+          "via": "explorer"
+        }
+      ],
+      [
+        {
+          "dev": "b",
+          "op": "open",
+          "path": "buffer/relay/training version.md",
+          "via": "explorer"
+        }
+      ]
+    ]
+  },
+  {
+    "op": "native-first-change-save-timing",
+    "steps": [
+      [
+        {
+          "dev": "a",
+          "op": "open",
+          "path": "buffer/relay/training version.md",
+          "via": "explorer"
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "type",
+          "path": "buffer/relay/training version.md",
+          "text": " zq-native-save-timing-abcdefghijklmnopqrstuvwxyz-0123456789",
+          "delay": 100,
+          "awaitBound": true,
+          "timingProbe": true
+        }
+      ]
+    ]
+  },
+  {
+    "op": "native-save-timer-survives-switch",
+    "steps": [
+      [
+        {
+          "dev": "a",
+          "op": "type",
+          "path": "buffer/relay/training version.md",
+          "text": " zq-save-before-switch",
+          "delay": 0,
+          "awaitBound": true,
+          "gap": 1100
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "open",
+          "path": "merge note.md",
+          "via": "explorer"
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "type",
+          "path": "merge note.md",
+          "text": " zq-native-pending-timer-abcdefghijklmnopqrstuvwxyz-0123456789",
+          "delay": 100,
+          "awaitBound": true,
+          "timingProbe": "survives-switch"
+        }
+      ]
+    ]
+  }
+]

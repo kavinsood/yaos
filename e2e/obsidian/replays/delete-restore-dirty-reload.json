@@ -1,0 +1,61 @@
+[
+  {
+    "op": "netDelete",
+    "steps": [
+      [
+        {
+          "dev": "b",
+          "op": "net",
+          "up": false
+        }
+      ],
+      [
+        {
+          "dev": "b",
+          "op": "open",
+          "path": "failure/trade-off/answer search worker.md",
+          "via": "explorer"
+        }
+      ],
+      [
+        {
+          "dev": "b",
+          "op": "type",
+          "path": "failure/trade-off/answer search worker.md",
+          "text": " zq2x782068"
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "delete",
+          "path": "failure/trade-off/answer search worker.md",
+          "via": "menu",
+          "expectRestore": true
+        }
+      ],
+      [
+        {
+          "dev": "b",
+          "op": "net",
+          "up": true
+        }
+      ]
+    ]
+  },
+  {
+    "op": "reloadDirty",
+    "steps": [
+      [
+        {
+          "dev": "b",
+          "op": "reload",
+          "typed": {
+            "path": "failure/trade-off/answer search worker.md",
+            "text": " zq3x295215"
+          }
+        }
+      ]
+    ]
+  }
+]

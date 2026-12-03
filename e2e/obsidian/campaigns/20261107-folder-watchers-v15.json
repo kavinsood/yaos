@@ -1,0 +1,793 @@
+{
+  "schema": 1,
+  "name": "20261107-folder-watchers-15",
+  "iteration": "15",
+  "date": "20261107",
+  "buildSha256": "ecb9cbe07b83e9219c1941da7f62aa284a27e1e4d29401b660672a9f163aa7da",
+  "drawingProof": "folder-watchers-drawing-proof-20261108-v2",
+  "reloadProof": "folder-watchers-reload-proof-20261107-v1",
+  "phases": {
+    "native-gate": {
+      "dir": "folder-watchers-native-gate-20261107-v1",
+      "labels": {
+        "open": "fwno15"
+      }
+    },
+    "tab-close": {
+      "dir": "folder-watchers-tab-close-20261107-v1",
+      "labels": {
+        "prefix": "fwt15"
+      }
+    },
+    "safety": {
+      "dir": "folder-watchers-safety-20261108-v2",
+      "labels": {
+        "prefix": "fws15-v2"
+      }
+    },
+    "offline": {
+      "dir": "folder-watchers-offline-20261107-v1",
+      "labels": {
+        "prefix": "fwo15"
+      }
+    },
+    "key-survival": {
+      "dir": "folder-watchers-key-survival-20261107-v1",
+      "labels": {
+        "prefix": "fwk15"
+      }
+    },
+    "plugin-and-triple": {
+      "dir": "folder-watchers-plugin-and-triple-20261107-v1",
+      "labels": {
+        "triple": "fwtr15",
+        "matrix": "fwpm15"
+      }
+    },
+    "full-prefilters": {
+      "dir": "folder-watchers-full-prefilters-20261107-v1",
+      "labels": {}
+    },
+    "switch-matrix": {
+      "dir": "folder-watchers-switch-matrix-20261108-v3",
+      "labels": {
+        "prefix": "fwsm15-v2"
+      }
+    },
+    "edit-matrix": {
+      "dir": "folder-watchers-edit-matrix-20261107-v1",
+      "labels": {
+        "prefix": "fwem15"
+      }
+    },
+    "fileops-matrix": {
+      "dir": "folder-watchers-fileops-matrix-20261107-v1",
+      "labels": {
+        "prefix": "fwfm15"
+      }
+    }
+  },
+  "nativeLoadingProof": "folder-watchers-native-loadgap-proof-20261108-v2",
+  "awakeClockProof": "folder-watchers-awake-clock-validation-20261107-v1",
+  "nativeLoadingPrefix": "lgguard-fw15b",
+  "initialSaveProof": "folder-watchers-initial-proof-20261107-v1",
+  "saveReadProof": "folder-watchers-concurrent-proof-20261107-v1",
+  "fileOperationCases": [
+    {
+      "version": "1.14.5",
+      "profile": "mixed",
+      "seed": 1,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1145-mixed-1",
+      "retained": false
+    },
+    {
+      "version": "1.14.5",
+      "profile": "mixed",
+      "seed": 2,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1145-mixed-2",
+      "retained": false
+    },
+    {
+      "version": "1.14.5",
+      "profile": "mixed",
+      "seed": 3,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1145-mixed-3",
+      "retained": false
+    },
+    {
+      "version": "1.14.5",
+      "profile": "rename",
+      "seed": 1,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1145-rename-1",
+      "retained": false
+    },
+    {
+      "version": "1.14.5",
+      "profile": "rename",
+      "seed": 2,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1145-rename-2",
+      "retained": false
+    },
+    {
+      "version": "1.14.5",
+      "profile": "rename",
+      "seed": 3,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1145-rename-3",
+      "retained": false
+    },
+    {
+      "version": "1.14.5",
+      "profile": "move",
+      "seed": 1,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1145-move-1",
+      "retained": false
+    },
+    {
+      "version": "1.14.5",
+      "profile": "move",
+      "seed": 2,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1145-move-2",
+      "retained": false
+    },
+    {
+      "version": "1.14.5",
+      "profile": "move",
+      "seed": 3,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1145-move-3",
+      "retained": false
+    },
+    {
+      "version": "1.14.5",
+      "profile": "tabs",
+      "seed": 1,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1145-tabs-1",
+      "retained": false
+    },
+    {
+      "version": "1.14.5",
+      "profile": "tabs",
+      "seed": 2,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1145-tabs-2",
+      "retained": false
+    },
+    {
+      "version": "1.14.5",
+      "profile": "tabs",
+      "seed": 3,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1145-tabs-3",
+      "retained": false
+    },
+    {
+      "version": "1.14.5",
+      "profile": "edit",
+      "seed": 1,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1145-edit-1",
+      "retained": false
+    },
+    {
+      "version": "1.14.5",
+      "profile": "edit",
+      "seed": 2,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1145-edit-2",
+      "retained": false
+    },
+    {
+      "version": "1.14.5",
+      "profile": "edit",
+      "seed": 3,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1145-edit-3",
+      "retained": false
+    },
+    {
+      "version": "1.14.5",
+      "profile": "dirty",
+      "seed": 1,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1145-dirty-1",
+      "retained": false
+    },
+    {
+      "version": "1.14.5",
+      "profile": "dirty",
+      "seed": 2,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1145-dirty-2",
+      "retained": false
+    },
+    {
+      "version": "1.14.5",
+      "profile": "dirty",
+      "seed": 3,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1145-dirty-3",
+      "retained": false
+    },
+    {
+      "version": "1.14.5",
+      "profile": "disrupt",
+      "seed": 1,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1145-disrupt-1",
+      "retained": false
+    },
+    {
+      "version": "1.14.5",
+      "profile": "disrupt",
+      "seed": 2,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1145-disrupt-2",
+      "retained": false
+    },
+    {
+      "version": "1.14.5",
+      "profile": "disrupt",
+      "seed": 3,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1145-disrupt-3",
+      "retained": false
+    },
+    {
+      "version": "1.14.5",
+      "profile": "net",
+      "seed": 1,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1145-net-1",
+      "retained": false
+    },
+    {
+      "version": "1.14.5",
+      "profile": "net",
+      "seed": 2,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1145-net-2",
+      "retained": false
+    },
+    {
+      "version": "1.14.5",
+      "profile": "net",
+      "seed": 3,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1145-net-3",
+      "retained": false
+    },
+    {
+      "version": "1.14.5",
+      "profile": "external",
+      "seed": 1,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1145-external-1",
+      "retained": false
+    },
+    {
+      "version": "1.14.5",
+      "profile": "external",
+      "seed": 2,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1145-external-2",
+      "retained": false
+    },
+    {
+      "version": "1.14.5",
+      "profile": "external",
+      "seed": 3,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1145-external-3",
+      "retained": false
+    },
+    {
+      "version": "1.14.5",
+      "profile": "extoverlap",
+      "seed": 1,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1145-extoverlap-1",
+      "retained": false
+    },
+    {
+      "version": "1.14.5",
+      "profile": "extoverlap",
+      "seed": 2,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1145-extoverlap-2",
+      "retained": false
+    },
+    {
+      "version": "1.14.5",
+      "profile": "extoverlap",
+      "seed": 3,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1145-extoverlap-3",
+      "retained": false
+    },
+    {
+      "version": "1.15.0",
+      "profile": "mixed",
+      "seed": 1,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1150-mixed-1",
+      "retained": false
+    },
+    {
+      "version": "1.15.0",
+      "profile": "mixed",
+      "seed": 2,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1150-mixed-2",
+      "retained": false
+    },
+    {
+      "version": "1.15.0",
+      "profile": "mixed",
+      "seed": 3,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1150-mixed-3",
+      "retained": false
+    },
+    {
+      "version": "1.15.0",
+      "profile": "rename",
+      "seed": 1,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1150-rename-1",
+      "retained": false
+    },
+    {
+      "version": "1.15.0",
+      "profile": "rename",
+      "seed": 2,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1150-rename-2",
+      "retained": false
+    },
+    {
+      "version": "1.15.0",
+      "profile": "rename",
+      "seed": 3,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1150-rename-3",
+      "retained": false
+    },
+    {
+      "version": "1.15.0",
+      "profile": "move",
+      "seed": 1,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1150-move-1",
+      "retained": false
+    },
+    {
+      "version": "1.15.0",
+      "profile": "move",
+      "seed": 2,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1150-move-2",
+      "retained": false
+    },
+    {
+      "version": "1.15.0",
+      "profile": "move",
+      "seed": 3,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1150-move-3",
+      "retained": false
+    },
+    {
+      "version": "1.15.0",
+      "profile": "tabs",
+      "seed": 1,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1150-tabs-1",
+      "retained": false
+    },
+    {
+      "version": "1.15.0",
+      "profile": "tabs",
+      "seed": 2,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1150-tabs-2",
+      "retained": false
+    },
+    {
+      "version": "1.15.0",
+      "profile": "tabs",
+      "seed": 3,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1150-tabs-3",
+      "retained": false
+    },
+    {
+      "version": "1.15.0",
+      "profile": "edit",
+      "seed": 1,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1150-edit-1",
+      "retained": false
+    },
+    {
+      "version": "1.15.0",
+      "profile": "edit",
+      "seed": 2,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1150-edit-2",
+      "retained": false
+    },
+    {
+      "version": "1.15.0",
+      "profile": "edit",
+      "seed": 3,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1150-edit-3",
+      "retained": false
+    },
+    {
+      "version": "1.15.0",
+      "profile": "dirty",
+      "seed": 1,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1150-dirty-1",
+      "retained": false
+    },
+    {
+      "version": "1.15.0",
+      "profile": "dirty",
+      "seed": 2,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1150-dirty-2",
+      "retained": false
+    },
+    {
+      "version": "1.15.0",
+      "profile": "dirty",
+      "seed": 3,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1150-dirty-3",
+      "retained": false
+    },
+    {
+      "version": "1.15.0",
+      "profile": "disrupt",
+      "seed": 1,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1150-disrupt-1",
+      "retained": false
+    },
+    {
+      "version": "1.15.0",
+      "profile": "disrupt",
+      "seed": 2,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1150-disrupt-2",
+      "retained": false
+    },
+    {
+      "version": "1.15.0",
+      "profile": "disrupt",
+      "seed": 3,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1150-disrupt-3",
+      "retained": false
+    },
+    {
+      "version": "1.15.0",
+      "profile": "net",
+      "seed": 1,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1150-net-1",
+      "retained": false
+    },
+    {
+      "version": "1.15.0",
+      "profile": "net",
+      "seed": 2,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1150-net-2",
+      "retained": false
+    },
+    {
+      "version": "1.15.0",
+      "profile": "net",
+      "seed": 3,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1150-net-3",
+      "retained": false
+    },
+    {
+      "version": "1.15.0",
+      "profile": "external",
+      "seed": 1,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1150-external-1",
+      "retained": false
+    },
+    {
+      "version": "1.15.0",
+      "profile": "external",
+      "seed": 2,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1150-external-2",
+      "retained": false
+    },
+    {
+      "version": "1.15.0",
+      "profile": "external",
+      "seed": 3,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1150-external-3",
+      "retained": false
+    },
+    {
+      "version": "1.15.0",
+      "profile": "extoverlap",
+      "seed": 1,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1150-extoverlap-1",
+      "retained": false
+    },
+    {
+      "version": "1.15.0",
+      "profile": "extoverlap",
+      "seed": 2,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1150-extoverlap-2",
+      "retained": false
+    },
+    {
+      "version": "1.15.0",
+      "profile": "extoverlap",
+      "seed": 3,
+      "phase": "folder-watchers-fileops-matrix-20261107-v1",
+      "label": "fwfm15-1150-extoverlap-3",
+      "retained": false
+    }
+  ],
+  "fileOperationCaseCounts": {
+    "retained": 0,
+    "fresh": 60
+  },
+  "folderWatchersProof": "folder-watchers-proof-20261107-v2",
+  "switchRetainedFamilies": [
+    {
+      "version": "1.14.5",
+      "family": "small",
+      "label": "fwsm15-1145-small",
+      "dir": "folder-watchers-switch-matrix-20261107-v1/fwsm15-1145-small-v1",
+      "backup": {
+        "version": "1.14.5",
+        "family": "small",
+        "cases": 40,
+        "loadGapWindows": 624,
+        "prematureOpens": 0,
+        "violations": 0,
+        "buildSha256": "ecb9cbe07b83e9219c1941da7f62aa284a27e1e4d29401b660672a9f163aa7da",
+        "postStopDevices": {
+          "fwsm15-1145-small-a": {
+            "files": 50,
+            "matchesModel": true
+          },
+          "fwsm15-1145-small-b": {
+            "files": 50,
+            "matchesModel": true
+          }
+        },
+        "archive": "linux-folder-watchers-switch-1145-small-20261107-v1.tar",
+        "bytes": 67246080,
+        "sha256": "fabd499089065acc0ac8916c6f01140cbd9b0619fb236121d4b0b510a65c7d51",
+        "profiles": 2,
+        "recoveryKeys": 1,
+        "githubDigestVerified": true
+      },
+      "summarySha256": "892a47fc2456e73bb5668e2d2c5671673bfc883aae8e1d5d1c1edf59003d25a5",
+      "rawFileHashes": {
+        "switch-s1-g150/result.json": "bfe1aa2693610c4bb6f68f059f504e1668f308f52caf1747a70ca40262ecb119",
+        "switch-s1-g150/trace.json": "b237893a8e7cb5fead5555c3c9660410ebc58f99cc674e20a2af41bcc8f1342f",
+        "switch-s1-g400/result.json": "e9100898469857050b574df35ece6de4df9c98e47157b925c039ff66a4697fbf",
+        "switch-s1-g400/trace.json": "137366655d5846ab26e444410bdc6c5f5e47fc15b8d47ec9fac656d24973406c",
+        "switch-s2-g150/result.json": "6ffc4d83027e51daf82cec6fcee017d625a249ef9aaa08af4908557b7775606a",
+        "switch-s2-g150/trace.json": "c3c8da88fd46383009e9f85d8982df365055ba0c9b863039d6e91c355105f29b",
+        "switch-s2-g400/result.json": "eac492a716dc394a6fef1143f3bc5a060b899f0ee7d6e8b415a819a554baacc6",
+        "switch-s2-g400/trace.json": "7b0f866df6b17c39d6c253325606441c0f1a4663685d135b51df1745178eb2b0",
+        "switch-s3-g150/result.json": "7f4b690d442d5920493108356ed26cb83839c9b246c9a0642b143b846ee490bf",
+        "switch-s3-g150/trace.json": "11afcfd60b84b1dd5b7df7fd16dc975c258f6d4b9c902170bb9ad2ac43fcecdf",
+        "switch-s3-g400/result.json": "5e7ab1f0fcdd82b4c0c5b4c7bde328d400c98baa6e58884033591c8f8626e9df",
+        "switch-s3-g400/trace.json": "d428856db666fc0e34472f30a830f979b5f2ef105f8e17ea1bb41cdd68472abe",
+        "switch-s4-g150/result.json": "6f03e83c0c1e63bfd13faaaecc4e718cf1d0d995091a5a352aeaaf8134d09c55",
+        "switch-s4-g150/trace.json": "5ff8f3663ffa09c17d68e24ff69c4507604b0402ef7d51dd7b6ba72148a4c5a9",
+        "switch-s4-g400/result.json": "11479297c38da53e4bf818432c8c3eb4b3685285f60c0aef9498e9120527e6b3",
+        "switch-s4-g400/trace.json": "477ab84970b70e3931de47ec2b8d361f224707ff5b3eaa86d468fb8304f6417a",
+        "switch-s5-g150/result.json": "a0988ff8baa7f38e7cc2d907e7c96a7a3bf3f77647a36209acc58e7803ce0a99",
+        "switch-s5-g150/trace.json": "36590a39713a9a97c4949c27ad7ca39b02fc3029cc87a27573744d1a9c7681ad",
+        "switch-s5-g400/result.json": "e322cb7412a27bffa67f362843008332ae9cd3e29c1b7efabfed9b5ebad05d50",
+        "switch-s5-g400/trace.json": "ba93faec492ff3cf6a3e265c6b619b784b374987bc602cb066981caab5b15556",
+        "switch-s6-g150/result.json": "784f19f08ad894478bb0c98b2762219ed90a6361931495530857c5e779f31739",
+        "switch-s6-g150/trace.json": "8f24d74821f451ee8461f44105f07198900a15d9956f1980c5ee08fd347c6531",
+        "switch-s6-g400/result.json": "e0abe244a4b076954badcd7d9267e170a5761dd9247a0acc8fbf65b997cb809c",
+        "switch-s6-g400/trace.json": "feea4b28f9dc7a08b64e9cc23c115f3180b5feb35dfb7b643ef6108aff307040",
+        "switch-s7-g150/result.json": "96b3d70dbc4d13a852728460df8112c7805f1ab3f62d2f326ca2618856a1e35e",
+        "switch-s7-g150/trace.json": "bf3c285bc819842571c1af3dc304c6bbb96918040f7cf50ab7bb58f3d1d200ce",
+        "switch-s7-g400/result.json": "93b8092dcf2e87c88991812e9de6d1cdd48eb981c769b026f180c4d107591be4",
+        "switch-s7-g400/trace.json": "f5b48ccb05eaa17fd349b1d37f5ec2b9dbaa24a2d50217d23985732f861d1e55",
+        "switch-s8-g150/result.json": "209f29b83e0e1afdc2b29a60d41ac0393d2bc512f55e3b8e75cf333e1b1fd284",
+        "switch-s8-g150/trace.json": "aa05a2813468a827ca87836b2387c0b879480de4c8bc501c2a16b0e6f7149d03",
+        "switch-s8-g400/result.json": "f827309ce9e88605c6fd2df0ff2445ca562ffbaf14b94571e3b55481ea8d2a7e",
+        "switch-s8-g400/trace.json": "bbf5242f57c7eab00ac4f30f35c593f1e66a234c00cdb2134b18022f5b28f3f2",
+        "switch-s9-g150/result.json": "5c516adcbce7dcfacc3e9357bea9488ca43a14d6954e450adb57aa7589227672",
+        "switch-s9-g150/trace.json": "55a4983b5dc7e775c9ba94d31b6a7d130cfa1edb2f4759411cbe6352247f28f3",
+        "switch-s9-g400/result.json": "8a76670b8d586b325903bc4f8745a57c27f34a2886cef6755d5d8ae4a0f71003",
+        "switch-s9-g400/trace.json": "e56006c5fd616ccacdb171f87fb09917b51df1862440397e453f78c22a0f42c4",
+        "switch-s10-g150/result.json": "0d6230499caa4320ce1f3c5e585648e42d46b274f2552a422a66165e2a803106",
+        "switch-s10-g150/trace.json": "be5672664dd7983c6bca8b3c598e93bad1cc1e92d20aeaa66f2ac5f85aa2182c",
+        "switch-s10-g400/result.json": "d1c894d5b79ac758e87b6471a29eb21dd58d156d3bf04ebbc91699c646abfacd",
+        "switch-s10-g400/trace.json": "13afe07d2810ea6102a1e6be95e0d1eb045cab2d5ffe8cfb37fc22a40ee9c2e1",
+        "switch-s11-g150/result.json": "82c7bfa583dd1ff6fbdc56024c58875ff9e30b5342146d688429a5d8b70e42de",
+        "switch-s11-g150/trace.json": "ae11fd1de568f10669346dc27cb816324217d7f304141de070f674d0675fbefe",
+        "switch-s11-g400/result.json": "b5daff5fbbffc504100f20a1d48095ef7f8905577266e47b6919c5dc48e99ff1",
+        "switch-s11-g400/trace.json": "2427552d51e8fa4f677b3f1aa309167c293528b26e4a3954ef8ede91f0be2b1b",
+        "switch-s12-g150/result.json": "b1997a24312d4e0f65ba3c7b8f9b01ea6e6af97850915e7c7cbf4266e8cc0582",
+        "switch-s12-g150/trace.json": "f7999c1484e73185f621f5b463fd8a261963aa1604b438c20791ebf2bed09624",
+        "switch-s12-g400/result.json": "3ca6fcc04ac4938018111437f6603590d087f01178a642c946ee2498ac843016",
+        "switch-s12-g400/trace.json": "bd63556c5f412398a8cd3422409bd20909c260e583fdbbff26a834c6766c4f82",
+        "switch-s13-g150/result.json": "f85382664dc62779f600cdfee33e5b459a02e0103174f4c0eb6e685932e9c740",
+        "switch-s13-g150/trace.json": "e1e36d2ece1a2dc55a9e1d9609591c0c457c425199434e5e25dbfdc0ec9caa7a",
+        "switch-s13-g400/result.json": "d734701da2bfb5cf0e105d2363fa2bdb89994b580721a101ae517f94c9423efe",
+        "switch-s13-g400/trace.json": "073cf628cb5e855f5ace4d21e8c6ca828d83e7f262469cc2d8f732a74dd5b48b",
+        "switch-s14-g150/result.json": "1fda76aff29f5d79b7038b5f3eef72084e4d2acc5c480ed3f0d160981afc5924",
+        "switch-s14-g150/trace.json": "13ef75501eedbd48725c1577b0c647577a901a0c51f450a28bbd2cdb08530f61",
+        "switch-s14-g400/result.json": "40336a0dd06dd5e0c5214d48ad16a5f3840c5bc89fc88dad0f966d433d50b130",
+        "switch-s14-g400/trace.json": "5c26e08c7e9b6efa7c840b87e70e54755cb2833678cd364f06bc0b3edb196c0d",
+        "switch-s15-g150/result.json": "5d3e5862038ea79303ec21c9ca749e9a721ec766e227292d101fd1487052e162",
+        "switch-s15-g150/trace.json": "6a2ee16870a0589b7ec81b7f96c4bd2bcff38ca5f1759685f9a450e833be3e82",
+        "switch-s15-g400/result.json": "535cc91208f43b76cd2e0b9e2779c148bc7e591b779b12d7e495d27a4f706cbb",
+        "switch-s15-g400/trace.json": "224b9195356e3eccacc8c3538e956deba1350ec4f5bca4eb6121f1511ffe4ab1",
+        "switch-s16-g150/result.json": "5a8275d8a11bbe6cced624f88b426e266ac41af542dba1743752e16f149a4349",
+        "switch-s16-g150/trace.json": "604b8468d09f19f849d91318a893a54c1e2143f78989507fb79b15b087a3d737",
+        "switch-s16-g400/result.json": "69ab6544bc1d2fad803b21e0759685ffacbe11a206d9174e1159f260f57e3b8c",
+        "switch-s16-g400/trace.json": "3fb1457becbccf2b37d9cc7155fdd02c5af6e998cae6047acb048d4a937ee05d",
+        "switch-s17-g150/result.json": "7a71e28cce010eb50f35513678e785b02f0d4af56180152ccf5b5ce036335837",
+        "switch-s17-g150/trace.json": "a4c5b8729d2c50b4497cf5ad4f067f50624e7d298254cf7733baf962fc097e7d",
+        "switch-s17-g400/result.json": "4e05959360fae08dba741a8d77e6ec5f588df714637109a8a6d505efbeec7f17",
+        "switch-s17-g400/trace.json": "edbb1c201da61a4a02ed4b9b67aaf1275179ff0fe86b63e25b7efdda88666b8c",
+        "switch-s18-g150/result.json": "813cc08eea84d2e49d5288efdb1bea2039912d92b1ef63ee0f32b4a570c8be31",
+        "switch-s18-g150/trace.json": "b8cc9788b279ef039ef5d17751f5b5aaebdce342f0e8be5b01967a482a9a0b80",
+        "switch-s18-g400/result.json": "f8e072efe0c9e0a98949340e78680248d73081312eae0d63299999dc74f26dad",
+        "switch-s18-g400/trace.json": "a178915cd6acd98fb35a6b9b242b17661208b0cf50625abedb27f37a49ffada0",
+        "switch-s19-g150/result.json": "346fa6fafbada41fb324c8b5eaf82f35c2a47fa090af559622b32a35bfe5ea96",
+        "switch-s19-g150/trace.json": "f5cc5badb3ef61e2c3a72ec2b7ce36cc14c53c7315971b04f63a93181bc0bb87",
+        "switch-s19-g400/result.json": "2567804ad69f8a9f4048185b42b3f813f4ca2fb337100daf3de7b586f461678b",
+        "switch-s19-g400/trace.json": "101f98433fe9700ec1caddbc932bd5b087e6f34ee643eab9557307ed1ac821d1",
+        "switch-s20-g150/result.json": "fd9f9919c5d47071025d1205c512c32ad2b2b5f40163dd478c5cd5a11e1b5f88",
+        "switch-s20-g150/trace.json": "89c90f1f513cdc628b6cfd9278a5d8eb48c80217a00f86d7de6c626b5a050592",
+        "switch-s20-g400/result.json": "43f46fa2712a1b9292fffb80e2a6229ecf931a9b1b783f22c1949ee76b6fb2d6",
+        "switch-s20-g400/trace.json": "19036ae65c2c340bf32e5e9c5cdfaa9c77b7abf9a19a54800e42a94eb3bf8648"
+      }
+    },
+    {
+      "version": "1.14.5",
+      "family": "h2m",
+      "label": "fwsm15-1145-h2m",
+      "dir": "folder-watchers-switch-matrix-20261107-v1/fwsm15-1145-h2m-v1-h2000000",
+      "backup": {
+        "version": "1.14.5",
+        "family": "h2m",
+        "cases": 40,
+        "loadGapWindows": 1862,
+        "prematureOpens": 0,
+        "violations": 0,
+        "buildSha256": "ecb9cbe07b83e9219c1941da7f62aa284a27e1e4d29401b660672a9f163aa7da",
+        "postStopDevices": {
+          "fwsm15-1145-h2m-a": {
+            "files": 50,
+            "matchesModel": true
+          },
+          "fwsm15-1145-h2m-b": {
+            "files": 50,
+            "matchesModel": true
+          }
+        },
+        "archive": "linux-folder-watchers-switch-1145-h2m-20261107-v1.tar",
+        "bytes": 79175680,
+        "sha256": "827f481bcc9e37737d662c253bf1e956613ad5141c4c42c3d0b7360d034dbc26",
+        "profiles": 2,
+        "recoveryKeys": 1,
+        "githubDigestVerified": true
+      },
+      "summarySha256": "0c10a22e82a96382c1f004059b19e534cebddb1847c413531498b50f3fb723ef",
+      "rawFileHashes": {
+        "switch-s1-g150/result.json": "e07be2beb65406260de601699269f3bea5512f754659c96551b6e6517cf0b0ca",
+        "switch-s1-g150/trace.json": "644a3ca4c52151ab960e6023c96ce0c7c049306f54e7871270290f7404920f9d",
+        "switch-s1-g400/result.json": "c0b8238345220810c477bb99ddf5513c3bae2213f6bbafdcb97c68a7620f4e6c",
+        "switch-s1-g400/trace.json": "c2600d8d72b7a2b9e058e3a8cc67e561277b2eb972bbb419d4a9915b40e09fc1",
+        "switch-s2-g150/result.json": "a0cb76c026431b677a7f3edfd895a79213feed00bbeaf3ead45b369501e44159",
+        "switch-s2-g150/trace.json": "4cb0fe506f88abbb838cc1789d4bfb6b0650f0df115c820eae0604ea673805f7",
+        "switch-s2-g400/result.json": "788a6b7b86cec323d11bf292cf42993888a111263a4ab4519c0d56c100d2db57",
+        "switch-s2-g400/trace.json": "172213d393fbfffbef00e553491b1829a4e6d457a6919414187139c4dfc0d482",
+        "switch-s3-g150/result.json": "c99c026fb4fe2d2fc31d4b568f78f43b4dc8eeb4678b6801d05643ff30b4244c",
+        "switch-s3-g150/trace.json": "280b62748aa576828dab125f6762f33eba80660a497ed69e9c86e8a0be0b6d72",
+        "switch-s3-g400/result.json": "23731146a210fd96e1b1dc9cf7c5e3066327e68bfc883a66d6db84fdb0b6dfd7",
+        "switch-s3-g400/trace.json": "44b104275b1f4f251afaebaa2efd98515811daf9151fbc1df4e420ba43d88366",
+        "switch-s4-g150/result.json": "b923fd28463e6ac7bd62c52d8c66aaa2707c11beae62d85beb162d1af94706aa",
+        "switch-s4-g150/trace.json": "7a991f87c4307a321b5580686392f5f0ac168e7fb7ad19e865aed2a1864338a5",
+        "switch-s4-g400/result.json": "8d57c1099f7704c054d8994c512af464d47f29064dc4c06c0617d37ee34abcfa",
+        "switch-s4-g400/trace.json": "4cc6df191985a52504dc4c619dd84c3a695e1a28e47016b4418edb36b755296e",
+        "switch-s5-g150/result.json": "27418ef16fae5f4f825af0c6614691a1c093b0e7cac0f72c77f2c0e089188e55",
+        "switch-s5-g150/trace.json": "582bf88a17ef6d483a8a3bac2b7ce82c10a5a930012254173495d1563e055188",
+        "switch-s5-g400/result.json": "a94a02dc117f2fe3b130cf173f2d1b9940918e0cba90ae05e98262e4dbfb67ef",
+        "switch-s5-g400/trace.json": "99d6bc61f5d206fe850418226d75716120022c94991d3fcf3d1690b6d8a270d4",
+        "switch-s6-g150/result.json": "37b9654953ab3e9aad4f1fa130a76978e447103feff4683658a81439e21267c2",
+        "switch-s6-g150/trace.json": "eb7d0cb6644d8ed926b3da20a8628d43f60cc2762e99e70440f262fb8c4731b0",
+        "switch-s6-g400/result.json": "9a9af31695b31bf8b9d23c1b845ff216cc5830d250295f7e06da916137e030f8",
+        "switch-s6-g400/trace.json": "a92eacb7e11eb2369202b2ed80545793a043a07120075ffd79225fad4391c317",
+        "switch-s7-g150/result.json": "9425aa9e42aed7f677eb1236fefef66ba8bd7ad4c1e77b888b539b98ca23c496",
+        "switch-s7-g150/trace.json": "a246c67642758df623f933c291047d5ad146fc60e8bc9ba856363eda78c1cb3f",
+        "switch-s7-g400/result.json": "b51a0dd9a42eed4a9180b7a2315d99dd0fb168f3cdb6b100237956f1f88ffa97",
+        "switch-s7-g400/trace.json": "09f4895d91259ff9e1db66ca982562a5ebf59bc74dcbc7f36c08c318d3d262a3",
+        "switch-s8-g150/result.json": "91d842d389ce63ae8afad46b334244d1b25c491ebe70ccda2b1df2b9fa746efa",
+        "switch-s8-g150/trace.json": "1ca72c87d256a49061f91cb41be00d73f07c65ca8c3c57dd97cd1b0f6ebdfc00",
+        "switch-s8-g400/result.json": "936bfdda8d706567ca7434dcbb7a47513412fd3d52574c277a2c6362d7f075e2",
+        "switch-s8-g400/trace.json": "d1ae84624dae4fbad1b7968de8a0045d0679e58aa27b324447528ecd25b8a838",
+        "switch-s9-g150/result.json": "aae25f2040cf7d19001a616ee5ddaa7ae05537621202bd0955f95ebe7fe0dcb0",
+        "switch-s9-g150/trace.json": "aa7f4c1d56e4f35dc79dc3427f60e276a85d48a615ac216ce8efc2013f026484",
+        "switch-s9-g400/result.json": "959015ba38bb013fecc32c3534db529b580e7d8a7646eacc50b1b5431b44262d",
+        "switch-s9-g400/trace.json": "daaf9e6eaa917bed2ac5456e3dbab3fab34207c6e423c4cea59615253f2cc791",
+        "switch-s10-g150/result.json": "78223982d854127e9355733940eb0e0325d6032194bdf236e78f997bdac744cf",
+        "switch-s10-g150/trace.json": "51f6adc6dc045d993796bf95fd2fd8968173249b1d569535912c70120d308b62",
+        "switch-s10-g400/result.json": "c97dbebeff60b7b4de6713fb7935e52e1e015fbb155b7a0483eb52d970931365",
+        "switch-s10-g400/trace.json": "a004dd2e1de25ce562ad9bbabe766ac9887e1ac1e8d3708a256d7fefb6cc5804",
+        "switch-s11-g150/result.json": "125d94208adcbd3f01fee0ac72c64c5e52d4fe0587681aab7cff7f8553c70598",
+        "switch-s11-g150/trace.json": "a36bac1e63cded115320aab3012385de57c1aabc24b1fad20768c99d9ac1dcb2",
+        "switch-s11-g400/result.json": "2bfb2d2991dd75310dbade940ded256e4bb9f60348b2c33b3da39b277ef51a3c",
+        "switch-s11-g400/trace.json": "792a2b6f8547a9f9800ef0185078db4b8ebfc651454f53328c9fe3e15e883bc4",
+        "switch-s12-g150/result.json": "abc704698b1079879432515029ee6308147f6c1bbd6fbe3cdf0699873e72517b",
+        "switch-s12-g150/trace.json": "4028d5b8a52de3deb5fd76fe4a81a37ff3261dba7ba32916e52d239e25904b3d",
+        "switch-s12-g400/result.json": "64babfd7dd7bf4ff99700b3aec6636666b637b18c1072d756d7aadae7699be4b",
+        "switch-s12-g400/trace.json": "4575eb33928d04aca1e5300b9c7bde1ea097d4db9b9b26ae83f11fdd9cd549d3",
+        "switch-s13-g150/result.json": "865f6be36370ef2f5ceb3647cb77ef813599779aea43fe51be7c23022448c857",
+        "switch-s13-g150/trace.json": "cedb0a1d52bc3aeb1e517b7a63e86993c57a35451e0cdfeab53ff205247baee3",
+        "switch-s13-g400/result.json": "cb10d04acafdd4eb08578dfd2e628a8b67c0ed909f5e15e38c94d4da2211c8ce",
+        "switch-s13-g400/trace.json": "cc235e268a8385a75694ba6ad5176dfb77005d78ff27500a1df86bb1316ded23",
+        "switch-s14-g150/result.json": "45044eaea880ee8c40d1c92c5c9973a07c97536a61e1837d9a91fb71f6f0ac92",
+        "switch-s14-g150/trace.json": "6e501ca8502596616986097bac3d30e341030608acd98c3b04a67d3c181f8729",
+        "switch-s14-g400/result.json": "434df848001597d64ce88648f3e9b4553a89f961aef5ebb09634eda7c5c9bf47",
+        "switch-s14-g400/trace.json": "3cb65011c50c2a94155229a5d15a1f5af5b2b0a4eabe78bc097270df7a702b3b",
+        "switch-s15-g150/result.json": "1d0f20e1b3d69fde8d5b3391be589e41da8d616257d67830ad01188659b13c65",
+        "switch-s15-g150/trace.json": "99cd630c74668eafdd5e4b029362064278a84ff3d2dc55bb3174bbd0c9f9e1b7",
+        "switch-s15-g400/result.json": "a8eb5df08eee3e649517cebe72bb349f566d71647d5dd82d82172d7f5c16da1a",
+        "switch-s15-g400/trace.json": "20e751f67c16e4aa89c45e55103db5973ca6779cb0a8b661718855ef480eff3c",
+        "switch-s16-g150/result.json": "bfa6337bdbbac14f524fad413c3464fda80fd3e9df9d8d30a2436ff9bd1a6783",
+        "switch-s16-g150/trace.json": "b4eaa2e841c5f917945633d1c3aeda5cac971a3517b688482dbc2c78efc1f78f",
+        "switch-s16-g400/result.json": "4daadd78e52417a20b081985792274f89c10d5427070da164c9ad67ffbc5ffc6",
+        "switch-s16-g400/trace.json": "f860757016607180ef9b80318890a975c955f437ee6619951b613ddc11465a65",
+        "switch-s17-g150/result.json": "6c17567a98c2ebb9b4c13ee307a929698ac08ff3e1afa46860f7e3c28fdeab6b",
+        "switch-s17-g150/trace.json": "65ec33993b401dea27ea0077ffd7aa31d03f3ea0089eb13e79ebabc9d3ab531b",
+        "switch-s17-g400/result.json": "cf0fb3c2b35b655a0fddeece27c28c59ac73bb6b5c312802463b19a20c55f3c9",
+        "switch-s17-g400/trace.json": "b000d7e13cc5f3a8d988677b828d354754bc02f6fd2d115b5d2a410a1f1a28f0",
+        "switch-s18-g150/result.json": "b7f5f91ab220f1edf90f036018da085ccb4ccef7989af8ab3de420c67743f820",
+        "switch-s18-g150/trace.json": "86cea5a389866df9f646b0ad385139630ac549fe6736164f1c3537965fc7b057",
+        "switch-s18-g400/result.json": "5ba6f626c51aec8f4fddc2723015b4773e35008a1fe94113b7b4013156a889cb",
+        "switch-s18-g400/trace.json": "7e256b9fd240932d9f0f7dee11a832cd7e4aacf06fa2d56e70ad0733e1e9eb91",
+        "switch-s19-g150/result.json": "da51a2ba07d8d6cff5e3c808fcffa48f6215564d52778bde6824280af14b6a97",
+        "switch-s19-g150/trace.json": "91d0f1a7ec5c4295c7ed2e5d3bd379f99a680313b3ab0237387b6b8b6fcc59f9",
+        "switch-s19-g400/result.json": "5514a80a7f5c8331370be3dfaf5f55f58b6d665d350efaae952f01ddf594588a",
+        "switch-s19-g400/trace.json": "3700ff9c42983fc3256fa30da6128c4453690ee49fbc30aecd4237e6ea9d2b90",
+        "switch-s20-g150/result.json": "e5fc86fbf0228390e61801c5e004128e9f97fc4a70d95a8992083e5ccf233064",
+        "switch-s20-g150/trace.json": "d5290003a183846120ef7a5fe405b66bf9f559f53774992a3f1fa26bebeaba41",
+        "switch-s20-g400/result.json": "1d66542fe906c9d66d3c5ab53040f9f8b0a4cf79eb7b9736c4eae4873ec2c4fe",
+        "switch-s20-g400/trace.json": "c3a3d21ad27fc3ffb46c6c4bd90d3236ae54ed4abadccfa48372d137445fc447"
+      }
+    }
+  ],
+  "switchStressRetention": "campaigns/20261108-switch-stress-retention-v1.json"
+}

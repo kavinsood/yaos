@@ -1,0 +1,117 @@
+[
+  {
+    "op": "dirty-plugin-lifecycle",
+    "steps": [
+      [
+        {
+          "dev": "a",
+          "op": "open",
+          "path": "buffer/relay/training version.md",
+          "via": "explorer"
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "plugin",
+          "fast": true,
+          "offMs": 0,
+          "confirmPrefix": true,
+          "typed": {
+            "path": "buffer/relay/training version.md",
+            "text": " zq-plugin-prefix-0"
+          },
+          "after": {
+            "path": "buffer/relay/training version.md",
+            "text": " zq-plugin-after-0"
+          }
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "plugin",
+          "fast": true,
+          "offMs": 0,
+          "confirmPrefix": true,
+          "typed": {
+            "path": "buffer/relay/training version.md",
+            "text": " zq-plugin-prefix-1"
+          },
+          "after": {
+            "path": "buffer/relay/training version.md",
+            "text": " zq-plugin-after-1"
+          }
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "plugin",
+          "fast": true,
+          "offMs": 0,
+          "confirmPrefix": true,
+          "typed": {
+            "path": "buffer/relay/training version.md",
+            "text": " zq-plugin-prefix-2"
+          },
+          "after": {
+            "path": "buffer/relay/training version.md",
+            "text": " zq-plugin-after-2"
+          }
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "plugin",
+          "fast": true,
+          "offMs": 0,
+          "confirmPrefix": true,
+          "typed": {
+            "path": "buffer/relay/training version.md",
+            "text": " zq-plugin-prefix-3"
+          },
+          "after": {
+            "path": "buffer/relay/training version.md",
+            "text": " zq-plugin-after-3"
+          }
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "plugin",
+          "fast": true,
+          "offMs": 0,
+          "confirmPrefix": true,
+          "typed": {
+            "path": "buffer/relay/training version.md",
+            "text": " zq-plugin-prefix-4"
+          },
+          "after": {
+            "path": "buffer/relay/training version.md",
+            "text": " zq-plugin-after-4"
+          }
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "plugin",
+          "fast": true,
+          "offMs": 0,
+          "confirmPrefix": true,
+          "typed": {
+            "path": "buffer/relay/training version.md",
+            "text": " zq-plugin-prefix-5"
+          },
+          "after": {
+            "path": "buffer/relay/training version.md",
+            "text": " zq-plugin-after-5"
+          }
+        }
+      ]
+    ]
+  }
+]

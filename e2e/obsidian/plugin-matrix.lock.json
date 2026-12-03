@@ -1,0 +1,62 @@
+[
+  {
+    "id": "templater-obsidian",
+    "repo": "silentvoid13/Templater",
+    "tag": "2.26.0",
+    "version": "2.26.0",
+    "minAppVersion": "1.13.0",
+    "sha256": {
+      "main.js": "0acd45cfdb3a7337e2bef511699bc1f819dc64645ad3480df33579d42d2dcbaa",
+      "manifest.json": "91c9fa8510082fffa0b3d022aac4986e3b392295b1126e847ead7ed7289169b8",
+      "styles.css": "67a6dd2d1d6dedca1287c334ca884ec4196433f71ca47388a0bd3eac14cf8b5f"
+    }
+  },
+  {
+    "id": "dataview",
+    "repo": "blacksmithgu/obsidian-dataview",
+    "tag": "0.5.70",
+    "version": "0.5.68",
+    "minAppVersion": "0.13.11",
+    "sha256": {
+      "main.js": "6bb1cf7010afad830e73575fca0e2bfbd3279c562e3d9d24f2d2f45161eb7d00",
+      "manifest.json": "9235db47112da81b85591c79ecb9ae2574e5e72207056e976472f90616286185",
+      "styles.css": "3306dd9032e00f989ba7233a37fd255bc4d3f4340cee661762e952f3f6aa1de9"
+    }
+  },
+  {
+    "id": "obsidian-excalidraw-plugin",
+    "repo": "zsviczian/obsidian-excalidraw-plugin",
+    "tag": "2.29.1",
+    "version": "2.29.1",
+    "minAppVersion": "1.8.7",
+    "sha256": {
+      "main.js": "75b073229f43a81745537832ddf54f7ba62c4b1654d2e69011e1c96e86cdb149",
+      "manifest.json": "65ff25a29d920e10a90722d2f5886a2ab1b83233cae6424caa750ecfaacad42f",
+      "styles.css": "c743d64af1d517ce9c4bf0562ecd5c151c21c4d5431dd995b3f07f9ccc71c67c"
+    }
+  },
+  {
+    "id": "obsidian-linter",
+    "repo": "platers/obsidian-linter",
+    "tag": "1.35.0",
+    "version": "1.35.0",
+    "minAppVersion": "1.14.4",
+    "sha256": {
+      "main.js": "2b162b8b3acd7eda564c1bccaceb48164abddfe5a000892395c82c86e1d08d37",
+      "manifest.json": "c462f2ec0ed09b858513f0f0b122a0a41b68fc82015e5b091a20f5877969b150",
+      "styles.css": "aeda3a668070de1e48650d1613a96bd018e0b7b3aa5fabdc85263589f1198634"
+    }
+  },
+  {
+    "id": "omnisearch",
+    "repo": "scambier/obsidian-omnisearch",
+    "tag": "1.32.0",
+    "version": "1.32.0",
+    "minAppVersion": "1.13.3",
+    "sha256": {
+      "main.js": "2734d64d4e483773f7921fd0710073519545f72c89f72caa9e96b3eaeb1e95ea",
+      "manifest.json": "0e48f87a7bce226c398782760f52c0b892aaa396cd5a762f48a200c7e779021f",
+      "styles.css": "c6a56b1a18ff867f12ebbb3a139060a249704281e1b449003ff487969621a2e6"
+    }
+  }
+]

@@ -1,0 +1,134 @@
+[
+  {
+    "op": "prepare-base",
+    "steps": [
+      [
+        {
+          "dev": "b",
+          "op": "open",
+          "path": "buffer/relay/training version.md",
+          "via": "explorer"
+        }
+      ],
+      [
+        {
+          "dev": "b",
+          "op": "replace",
+          "path": "buffer/relay/training version.md",
+          "seed": 37,
+          "size": 80000
+        }
+      ]
+    ]
+  },
+  {
+    "op": "move-parent-folder",
+    "steps": [
+      [
+        {
+          "dev": "b",
+          "op": "move",
+          "path": "buffer",
+          "to": "skill's tool",
+          "via": "menu"
+        }
+      ]
+    ]
+  },
+  {
+    "op": "paste-large",
+    "steps": [
+      [
+        {
+          "dev": "b",
+          "op": "paste",
+          "path": "skill's tool/buffer/relay/training version.md",
+          "seed": 125,
+          "size": 60000
+        }
+      ]
+    ]
+  },
+  {
+    "op": "outside-overwrite-dirty",
+    "steps": [
+      [
+        {
+          "dev": "b",
+          "op": "type",
+          "path": "skill's tool/buffer/relay/training version.md",
+          "text": " zq126x52120",
+          "delay": 0,
+          "gap": 50
+        }
+      ],
+      [
+        {
+          "dev": "b",
+          "op": "external",
+          "kind": "overwrite",
+          "path": "skill's tool/buffer/relay/training version.md",
+          "seed": 127,
+          "size": 6000,
+          "expectOverlap": true,
+          "watchFolders": {
+            "from": "buffer",
+            "to": "skill's tool/buffer"
+          }
+        }
+      ]
+    ]
+  },
+  {
+    "op": "second-parent-move",
+    "steps": [
+      [
+        {
+          "dev": "a",
+          "op": "move",
+          "path": "skill's tool/buffer",
+          "to": "d\u00e9j\u00e0-vu",
+          "via": "menu"
+        }
+      ]
+    ]
+  },
+  {
+    "op": "second-outside-overwrite-dirty",
+    "steps": [
+      [
+        {
+          "dev": "a",
+          "op": "open",
+          "path": "d\u00e9j\u00e0-vu/buffer/relay/training version.md",
+          "via": "explorer"
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "type",
+          "path": "d\u00e9j\u00e0-vu/buffer/relay/training version.md",
+          "text": " qa after second folder move",
+          "delay": 0,
+          "gap": 50
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "external",
+          "kind": "overwrite",
+          "path": "d\u00e9j\u00e0-vu/buffer/relay/training version.md",
+          "seed": 128,
+          "size": 6000,
+          "expectOverlap": true,
+          "watchFolders": {
+            "from": "skill's tool/buffer",
+            "to": "d\u00e9j\u00e0-vu/buffer"
+          }
+        }
+      ]
+    ]
+  }
+]

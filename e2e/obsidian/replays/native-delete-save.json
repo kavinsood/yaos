@@ -1,0 +1,173 @@
+[
+  {
+    "op": "dirty-native-delete",
+    "steps": [
+      [
+        {
+          "dev": "a",
+          "op": "open",
+          "path": "model critic reading.md",
+          "via": "switcher"
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "delete",
+          "path": "model critic reading.md",
+          "via": "palette",
+          "nativeQueue": true,
+          "typed": {
+            "text": " zq124x753459",
+            "delay": 40
+          }
+        }
+      ]
+    ]
+  },
+  {
+    "op": "dirty-native-delete",
+    "steps": [
+      [
+        {
+          "dev": "a",
+          "op": "open",
+          "path": "system sample.md",
+          "via": "switcher"
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "delete",
+          "path": "system sample.md",
+          "via": "palette",
+          "nativeQueue": true,
+          "typed": {
+            "text": " zq124x753459",
+            "delay": 40
+          }
+        }
+      ]
+    ]
+  },
+  {
+    "op": "dirty-native-delete",
+    "steps": [
+      [
+        {
+          "dev": "a",
+          "op": "open",
+          "path": "context draft (question).md",
+          "via": "switcher"
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "delete",
+          "path": "context draft (question).md",
+          "via": "palette",
+          "nativeQueue": true,
+          "typed": {
+            "text": " zq124x753459",
+            "delay": 40
+          }
+        }
+      ]
+    ]
+  },
+  {
+    "op": "dirty-native-delete",
+    "steps": [
+      [
+        {
+          "dev": "a",
+          "op": "open",
+          "path": "answer/loss's d\u00e9j\u00e0-vu/query approach.md",
+          "via": "switcher"
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "type",
+          "path": "answer/loss's d\u00e9j\u00e0-vu/query approach.md",
+          "text": " zq124x753459",
+          "delay": 40,
+          "gap": 2500
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "delete",
+          "path": "answer/loss's d\u00e9j\u00e0-vu/query approach.md",
+          "via": "palette"
+        }
+      ]
+    ]
+  },
+  {
+    "op": "dirty-native-delete",
+    "steps": [
+      [
+        {
+          "dev": "a",
+          "op": "open",
+          "path": "answer/loss's d\u00e9j\u00e0-vu/caf\u00e9 & value project.md",
+          "via": "switcher"
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "type",
+          "path": "answer/loss's d\u00e9j\u00e0-vu/caf\u00e9 & value project.md",
+          "text": " zq124x753459",
+          "delay": 40,
+          "gap": 2500
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "delete",
+          "path": "answer/loss's d\u00e9j\u00e0-vu/caf\u00e9 & value project.md",
+          "via": "palette"
+        }
+      ]
+    ]
+  },
+  {
+    "op": "dirty-native-delete",
+    "steps": [
+      [
+        {
+          "dev": "a",
+          "op": "open",
+          "path": "answer/loss's d\u00e9j\u00e0-vu/environment benchmark.md",
+          "via": "switcher"
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "type",
+          "path": "answer/loss's d\u00e9j\u00e0-vu/environment benchmark.md",
+          "text": " zq124x753459",
+          "delay": 40,
+          "gap": 2500
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "delete",
+          "path": "answer/loss's d\u00e9j\u00e0-vu/environment benchmark.md",
+          "via": "palette"
+        }
+      ]
+    ]
+  }
+]

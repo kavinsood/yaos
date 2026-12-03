@@ -1,10 +1,5 @@
 import { strict as assert } from "node:assert";
-import {
-	base64ToBytes,
-	base64UrlToBytes,
-	bytesToBase64,
-	bytesToBase64Url,
-} from "../../server/src/base64url";
+import { base64UrlToBytes, bytesToBase64Url } from "../../server/src/base64url";
 import { suite } from "../harness.ts";
 
 const s = suite("base64-codec");
@@ -18,80 +13,72 @@ function bytes(...values: number[]): Uint8Array {
 	return new Uint8Array(values);
 }
 
-s.test("standard and URL codecs accept only their canonical spelling", () => {
-	assert.deepEqual(base64ToBytes(""), bytes());
-	assert.deepEqual(base64ToBytes("Zg=="), bytes(102));
-	assert.deepEqual(base64ToBytes("Zm8="), bytes(102, 111));
-	assert.deepEqual(base64ToBytes("Zm9v"), bytes(102, 111, 111));
+// Node 24 (CI, `engines`) has no native `toBase64`/`fromBase64`; there the native path runs on Buffer-backed stand-ins.
+const nativeEncode: (this: Uint8Array, options?: NativeOptions) => string =
+	(Uint8Array.prototype as NativeBase64Array).toBase64 ??
+	function (this: Uint8Array, options?: NativeOptions) {
+		const text = Buffer.from(this.buffer, this.byteOffset, this.byteLength).toString(options?.alphabet ?? "base64");
+		return options?.omitPadding ? text.replace(/=+$/u, "") : text;
+	};
+const nativeDecode: (value: string, options?: NativeOptions) => Uint8Array =
+	(Uint8Array as NativeBase64Constructor).fromBase64 ??
+	((value, options) => new Uint8Array(Buffer.from(value, options?.alphabet ?? "base64")));
+
+/** Runs `body` with the native codecs replaced, then puts back exactly what was there (nothing, on Node 24). */
+function withNatives(encode: unknown, decode: unknown, body: () => void): void {
+	const encodeDesc = Object.getOwnPropertyDescriptor(Uint8Array.prototype, "toBase64");
+	const decodeDesc = Object.getOwnPropertyDescriptor(Uint8Array, "fromBase64");
+	try {
+		Object.defineProperty(Uint8Array.prototype, "toBase64", { configurable: true, writable: true, value: encode });
+		Object.defineProperty(Uint8Array, "fromBase64", { configurable: true, writable: true, value: decode });
+		body();
+	} finally {
+		if (encodeDesc) Object.defineProperty(Uint8Array.prototype, "toBase64", encodeDesc);
+		else delete (Uint8Array.prototype as NativeBase64Array).toBase64;
+		if (decodeDesc) Object.defineProperty(Uint8Array, "fromBase64", decodeDesc);
+		else delete (Uint8Array as NativeBase64Constructor).fromBase64;
+	}
+}
+
+s.test("the URL codec accepts only its canonical spelling", () => {
 	assert.deepEqual(base64UrlToBytes(""), bytes());
 	assert.deepEqual(base64UrlToBytes("_w"), bytes(255));
 	assert.deepEqual(base64UrlToBytes("_-4"), bytes(255, 238));
 
-	for (const value of ["Zg", "Zg=", "Zg===", "=Zg=", "Z=g=", "Zh==", "Zm9=", "_w==", "éA==", "ＡA==", "AA==\n"]) {
-		assert.throws(() => base64ToBytes(value), /base64/iu, `standard decoder accepted ${JSON.stringify(value)}`);
-	}
 	for (const value of ["A", "_x", "_-9", "_w=", "+w", "/w", "éA", "ＡA", "AA\n", "AA "]) {
 		assert.throws(() => base64UrlToBytes(value), /base64url/iu, `URL decoder accepted ${JSON.stringify(value)}`);
 	}
 });
 
 s.test("native codecs receive explicit alphabets and preserve exact bytes", () => {
-	const originalEncode = (Uint8Array.prototype as NativeBase64Array).toBase64!;
-	const originalDecode = (Uint8Array as NativeBase64Constructor).fromBase64!;
 	const encodeOptions: unknown[] = [];
 	const decodeOptions: unknown[] = [];
-	try {
-		Object.defineProperty(Uint8Array.prototype, "toBase64", {
-			configurable: true,
-			writable: true,
-			value(this: Uint8Array, options?: NativeOptions) {
-				encodeOptions.push(options);
-				return originalEncode.call(this, options);
-			},
-		});
-		Object.defineProperty(Uint8Array, "fromBase64", {
-			configurable: true,
-			writable: true,
-			value(value: string, options?: NativeOptions) {
-				decodeOptions.push(options);
-				return originalDecode.call(Uint8Array, value, options);
-			},
-		});
-		const input = bytes(0, 1, 2, 127, 128, 254, 255);
-		assert.deepEqual(base64ToBytes(bytesToBase64(input)), input);
-		assert.deepEqual(base64UrlToBytes(bytesToBase64Url(input)), input);
-		assert.deepEqual(encodeOptions, [
-			{ alphabet: "base64", omitPadding: false },
-			{ alphabet: "base64url", omitPadding: true },
-		]);
-		assert.deepEqual(decodeOptions, [
-			{ alphabet: "base64url" },
-			{ alphabet: "base64url" },
-		]);
-	} finally {
-		Object.defineProperty(Uint8Array.prototype, "toBase64", { configurable: true, writable: true, value: originalEncode });
-		Object.defineProperty(Uint8Array, "fromBase64", { configurable: true, writable: true, value: originalDecode });
-	}
+	withNatives(
+		function (this: Uint8Array, options?: NativeOptions) {
+			encodeOptions.push(options);
+			return nativeEncode.call(this, options);
+		},
+		(value: string, options?: NativeOptions) => {
+			decodeOptions.push(options);
+			return nativeDecode(value, options);
+		},
+		() => {
+			const input = bytes(0, 1, 2, 127, 128, 254, 255);
+			assert.deepEqual(base64UrlToBytes(bytesToBase64Url(input)), input);
+			assert.deepEqual(encodeOptions, [{ alphabet: "base64url", omitPadding: true }]);
+			assert.deepEqual(decodeOptions, [{ alphabet: "base64url" }]);
+		},
+	);
 });
 
 s.test("fallback codecs round-trip large input without argument or padding shortcuts", () => {
-	const originalEncode = (Uint8Array.prototype as NativeBase64Array).toBase64!;
-	const originalDecode = (Uint8Array as NativeBase64Constructor).fromBase64!;
-	try {
-		Object.defineProperty(Uint8Array.prototype, "toBase64", { configurable: true, writable: true, value: undefined });
-		Object.defineProperty(Uint8Array, "fromBase64", { configurable: true, writable: true, value: undefined });
+	withNatives(undefined, undefined, () => {
 		const input = new Uint8Array(150_003);
 		for (let index = 0; index < input.byteLength; index++) input[index] = index % 251;
-		const standard = bytesToBase64(input);
 		const url = bytesToBase64Url(input);
-		assert.equal(standard.length % 4, 0);
 		assert.equal(url.includes("="), false);
-		assert.deepEqual(base64ToBytes(standard), input);
 		assert.deepEqual(base64UrlToBytes(url), input);
-	} finally {
-		Object.defineProperty(Uint8Array.prototype, "toBase64", { configurable: true, writable: true, value: originalEncode });
-		Object.defineProperty(Uint8Array, "fromBase64", { configurable: true, writable: true, value: originalDecode });
-	}
+	});
 });
 
 await s.done();

@@ -1,0 +1,154 @@
+[
+  {
+    "op": "three-peer-offline-same-note",
+    "steps": [
+      [
+        {
+          "dev": "a",
+          "op": "open",
+          "path": "buffer/relay/training version.md",
+          "via": "explorer"
+        }
+      ],
+      [
+        {
+          "dev": "b",
+          "op": "open",
+          "path": "buffer/relay/training version.md",
+          "via": "explorer"
+        }
+      ],
+      [
+        {
+          "dev": "c",
+          "op": "open",
+          "path": "buffer/relay/training version.md",
+          "via": "explorer"
+        }
+      ],
+      [
+        {
+          "dev": "c",
+          "op": "net",
+          "up": false
+        }
+      ],
+      [
+        {
+          "dev": "c",
+          "op": "type",
+          "path": "buffer/relay/training version.md",
+          "text": " zq-three-offline-c",
+          "delay": 0,
+          "how": "par",
+          "awaitBound": true
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "type",
+          "path": "buffer/relay/training version.md",
+          "text": " zq-three-online-a",
+          "delay": 0,
+          "how": "par",
+          "awaitBound": true
+        }
+      ],
+      [
+        {
+          "dev": "b",
+          "op": "type",
+          "path": "buffer/relay/training version.md",
+          "text": " zq-three-online-b",
+          "delay": 0,
+          "how": "par",
+          "awaitBound": true
+        }
+      ],
+      [
+        {
+          "dev": "c",
+          "op": "net",
+          "up": true
+        }
+      ]
+    ]
+  },
+  {
+    "op": "third-peer-rename-and-edit",
+    "steps": [
+      [
+        {
+          "dev": "c",
+          "op": "rename",
+          "path": "buffer/relay/training version.md",
+          "newName": "three peer note",
+          "via": "explorer"
+        }
+      ]
+    ]
+  },
+  {
+    "op": "third-peer-post-rename-convergence",
+    "steps": [
+      [
+        {
+          "dev": "a",
+          "op": "open",
+          "path": "buffer/relay/three peer note.md",
+          "via": "explorer"
+        }
+      ],
+      [
+        {
+          "dev": "b",
+          "op": "open",
+          "path": "buffer/relay/three peer note.md",
+          "via": "explorer"
+        }
+      ],
+      [
+        {
+          "dev": "c",
+          "op": "open",
+          "path": "buffer/relay/three peer note.md",
+          "via": "explorer"
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "type",
+          "path": "buffer/relay/three peer note.md",
+          "text": " zq-three-after-rename-a",
+          "delay": 0,
+          "how": "par",
+          "awaitBound": true
+        }
+      ],
+      [
+        {
+          "dev": "b",
+          "op": "type",
+          "path": "buffer/relay/three peer note.md",
+          "text": " zq-three-after-rename-b",
+          "delay": 0,
+          "how": "par",
+          "awaitBound": true
+        }
+      ],
+      [
+        {
+          "dev": "c",
+          "op": "type",
+          "path": "buffer/relay/three peer note.md",
+          "text": " zq-three-after-rename-c",
+          "delay": 0,
+          "how": "par",
+          "awaitBound": true
+        }
+      ]
+    ]
+  }
+]

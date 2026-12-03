@@ -1,0 +1,398 @@
+[
+  {
+    "op": "external-nonoverlap-0",
+    "steps": [
+      [
+        {
+          "dev": "a",
+          "op": "open",
+          "path": "d\u00e9j\u00e0-vu question.md",
+          "via": "explorer"
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "type",
+          "path": "d\u00e9j\u00e0-vu question.md",
+          "text": " zq-nonoverlap-0",
+          "delay": 0,
+          "gap": 50
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "external",
+          "kind": "prepend",
+          "path": "d\u00e9j\u00e0-vu question.md",
+          "text": "external separate line 0"
+        }
+      ]
+    ]
+  },
+  {
+    "op": "external-nonoverlap-1",
+    "steps": [
+      [
+        {
+          "dev": "a",
+          "op": "open",
+          "path": "d\u00e9j\u00e0-vu question.md",
+          "via": "explorer"
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "type",
+          "path": "d\u00e9j\u00e0-vu question.md",
+          "text": " zq-nonoverlap-1",
+          "delay": 0,
+          "gap": 50
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "external",
+          "kind": "prepend",
+          "path": "d\u00e9j\u00e0-vu question.md",
+          "text": "external separate line 1"
+        }
+      ]
+    ]
+  },
+  {
+    "op": "external-nonoverlap-2",
+    "steps": [
+      [
+        {
+          "dev": "a",
+          "op": "open",
+          "path": "d\u00e9j\u00e0-vu question.md",
+          "via": "explorer"
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "type",
+          "path": "d\u00e9j\u00e0-vu question.md",
+          "text": " zq-nonoverlap-2",
+          "delay": 0,
+          "gap": 50
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "external",
+          "kind": "prepend",
+          "path": "d\u00e9j\u00e0-vu question.md",
+          "text": "external separate line 2"
+        }
+      ]
+    ]
+  },
+  {
+    "op": "external-nonoverlap-3",
+    "steps": [
+      [
+        {
+          "dev": "a",
+          "op": "open",
+          "path": "d\u00e9j\u00e0-vu question.md",
+          "via": "explorer"
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "type",
+          "path": "d\u00e9j\u00e0-vu question.md",
+          "text": " zq-nonoverlap-3",
+          "delay": 0,
+          "gap": 50
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "external",
+          "kind": "prepend",
+          "path": "d\u00e9j\u00e0-vu question.md",
+          "text": "external separate line 3"
+        }
+      ]
+    ]
+  },
+  {
+    "op": "external-overlap-0",
+    "steps": [
+      [
+        {
+          "dev": "a",
+          "op": "open",
+          "path": "d\u00e9j\u00e0-vu question.md",
+          "via": "explorer"
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "type",
+          "path": "d\u00e9j\u00e0-vu question.md",
+          "text": " zq-editor-0",
+          "delay": 0,
+          "gap": 50
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "external",
+          "path": "d\u00e9j\u00e0-vu question.md",
+          "expectOverlap": true,
+          "kind": "append",
+          "text": " zq-outside-0"
+        }
+      ]
+    ]
+  },
+  {
+    "op": "external-overlap-1",
+    "steps": [
+      [
+        {
+          "dev": "a",
+          "op": "open",
+          "path": "d\u00e9j\u00e0-vu question.md",
+          "via": "explorer"
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "type",
+          "path": "d\u00e9j\u00e0-vu question.md",
+          "text": " zq-editor-1",
+          "delay": 0,
+          "gap": 50
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "external",
+          "path": "d\u00e9j\u00e0-vu question.md",
+          "expectOverlap": true,
+          "kind": "append",
+          "text": " zq-outside-1"
+        }
+      ]
+    ]
+  },
+  {
+    "op": "external-overlap-2",
+    "steps": [
+      [
+        {
+          "dev": "a",
+          "op": "open",
+          "path": "d\u00e9j\u00e0-vu question.md",
+          "via": "explorer"
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "type",
+          "path": "d\u00e9j\u00e0-vu question.md",
+          "text": " zq-editor-2",
+          "delay": 0,
+          "gap": 50
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "external",
+          "path": "d\u00e9j\u00e0-vu question.md",
+          "expectOverlap": true,
+          "kind": "append",
+          "text": " zq-outside-2"
+        }
+      ]
+    ]
+  },
+  {
+    "op": "external-overlap-3",
+    "steps": [
+      [
+        {
+          "dev": "a",
+          "op": "open",
+          "path": "d\u00e9j\u00e0-vu question.md",
+          "via": "explorer"
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "type",
+          "path": "d\u00e9j\u00e0-vu question.md",
+          "text": " zq-editor-3",
+          "delay": 0,
+          "gap": 50
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "external",
+          "path": "d\u00e9j\u00e0-vu question.md",
+          "expectOverlap": true,
+          "kind": "append",
+          "text": " zq-outside-3"
+        }
+      ]
+    ]
+  },
+  {
+    "op": "external-overlap-4",
+    "steps": [
+      [
+        {
+          "dev": "a",
+          "op": "open",
+          "path": "d\u00e9j\u00e0-vu question.md",
+          "via": "explorer"
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "type",
+          "path": "d\u00e9j\u00e0-vu question.md",
+          "text": " zq-editor-4",
+          "delay": 0,
+          "gap": 50
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "external",
+          "path": "d\u00e9j\u00e0-vu question.md",
+          "expectOverlap": true,
+          "kind": "overwrite",
+          "seed": 804,
+          "size": 400
+        }
+      ]
+    ]
+  },
+  {
+    "op": "external-overlap-5",
+    "steps": [
+      [
+        {
+          "dev": "a",
+          "op": "open",
+          "path": "d\u00e9j\u00e0-vu question.md",
+          "via": "explorer"
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "type",
+          "path": "d\u00e9j\u00e0-vu question.md",
+          "text": " zq-editor-5",
+          "delay": 0,
+          "gap": 50
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "external",
+          "path": "d\u00e9j\u00e0-vu question.md",
+          "expectOverlap": true,
+          "kind": "overwrite",
+          "seed": 805,
+          "size": 6000
+        }
+      ]
+    ]
+  },
+  {
+    "op": "external-overlap-6",
+    "steps": [
+      [
+        {
+          "dev": "a",
+          "op": "open",
+          "path": "d\u00e9j\u00e0-vu question.md",
+          "via": "explorer"
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "type",
+          "path": "d\u00e9j\u00e0-vu question.md",
+          "text": " zq-editor-6",
+          "delay": 0,
+          "gap": 50
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "external",
+          "path": "d\u00e9j\u00e0-vu question.md",
+          "expectOverlap": true,
+          "kind": "overwrite",
+          "seed": 806,
+          "size": 400
+        }
+      ]
+    ]
+  },
+  {
+    "op": "external-overlap-7",
+    "steps": [
+      [
+        {
+          "dev": "a",
+          "op": "open",
+          "path": "d\u00e9j\u00e0-vu question.md",
+          "via": "explorer"
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "type",
+          "path": "d\u00e9j\u00e0-vu question.md",
+          "text": " zq-editor-7",
+          "delay": 0,
+          "gap": 50
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "external",
+          "path": "d\u00e9j\u00e0-vu question.md",
+          "expectOverlap": true,
+          "kind": "overwrite",
+          "seed": 807,
+          "size": 6000
+        }
+      ]
+    ]
+  }
+]

@@ -1,0 +1,905 @@
+[
+  {
+    "op": "prepare-layout",
+    "steps": [
+      [
+        {
+          "dev": "a",
+          "op": "delete",
+          "path": "conflict",
+          "via": "menu"
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "external",
+          "kind": "delete",
+          "path": "answer/agent critic queue's editor.md"
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "external",
+          "kind": "delete",
+          "path": "answer/editor buffer worker (benchmark).md"
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "external",
+          "kind": "delete",
+          "path": "answer/embedding design.md"
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "external",
+          "kind": "delete",
+          "path": "answer/eval critic.md"
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "external",
+          "kind": "delete",
+          "path": "answer/loss's d\u00e9j\u00e0-vu/caf\u00e9 & value project.md"
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "external",
+          "kind": "delete",
+          "path": "answer/loss's d\u00e9j\u00e0-vu/query approach.md"
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "external",
+          "kind": "delete",
+          "path": "answer/system.md"
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "external",
+          "kind": "delete",
+          "path": "budget/idea & habit.md"
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "external",
+          "kind": "delete",
+          "path": "budget/latency.md"
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "external",
+          "kind": "delete",
+          "path": "context draft (question).md"
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "external",
+          "kind": "delete",
+          "path": "essay/essay version.md"
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "external",
+          "kind": "delete",
+          "path": "essay/essay.md"
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "external",
+          "kind": "delete",
+          "path": "essay/worker & editor week.md"
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "external",
+          "kind": "delete",
+          "path": "model critic reading.md"
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "external",
+          "kind": "delete",
+          "path": "rollout token.md"
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "external",
+          "kind": "delete",
+          "path": "rollout/d\u00e9j\u00e0-vu critic.md"
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "external",
+          "kind": "delete",
+          "path": "rollout/merge attention.md"
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "external",
+          "kind": "delete",
+          "path": "rollout/token essay.md"
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "external",
+          "kind": "delete",
+          "path": "rollout/vector.md"
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "external",
+          "kind": "delete",
+          "path": "state, token eval.md"
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "external",
+          "kind": "delete",
+          "path": "system sample.md"
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "external",
+          "kind": "create",
+          "path": "answer/essay/essay.md",
+          "seed": 500,
+          "size": 400
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "external",
+          "kind": "create",
+          "path": "answer/essay/idea & habit.md",
+          "seed": 501,
+          "size": 400
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "external",
+          "kind": "create",
+          "path": "answer/essay/token essay.md",
+          "seed": 502,
+          "size": 400
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "external",
+          "kind": "create",
+          "path": "answer/loss's d\u00e9j\u00e0-vu/caf\u00e9 & value project (conflict rename-binding-release-v41-1145- 2026-11-13 1327 2).md",
+          "seed": 503,
+          "size": 400
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "external",
+          "kind": "create",
+          "path": "answer/loss's d\u00e9j\u00e0-vu/caf\u00e9 & value project (conflict rename-binding-release-v41-1145- 2026-11-13 1327).md",
+          "seed": 504,
+          "size": 400
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "external",
+          "kind": "create",
+          "path": "answer/loss's d\u00e9j\u00e0-vu/conflict/attention (reward)/d\u00e9j\u00e0-vu & version.md",
+          "seed": 505,
+          "size": 400
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "external",
+          "kind": "create",
+          "path": "answer/loss's d\u00e9j\u00e0-vu/conflict/attention (reward)/summary failure's week.md",
+          "seed": 506,
+          "size": 400
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "external",
+          "kind": "create",
+          "path": "answer/loss's d\u00e9j\u00e0-vu/conflict/harness insight.md",
+          "seed": 507,
+          "size": 400
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "external",
+          "kind": "create",
+          "path": "answer/loss's d\u00e9j\u00e0-vu/conflict/insight sample caf\u00e9.md",
+          "seed": 508,
+          "size": 400
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "external",
+          "kind": "create",
+          "path": "answer/loss's d\u00e9j\u00e0-vu/conflict/latency (na\u00efve)/agent critic queue's editor.md",
+          "seed": 509,
+          "size": 400
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "external",
+          "kind": "create",
+          "path": "answer/loss's d\u00e9j\u00e0-vu/conflict/latency (na\u00efve)/embedding design.md",
+          "seed": 510,
+          "size": 400
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "external",
+          "kind": "create",
+          "path": "answer/loss's d\u00e9j\u00e0-vu/conflict/latency (na\u00efve)/essay version.md",
+          "seed": 511,
+          "size": 400
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "external",
+          "kind": "create",
+          "path": "answer/loss's d\u00e9j\u00e0-vu/conflict/latency (na\u00efve)/loss & latency gradient.md",
+          "seed": 512,
+          "size": 400
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "external",
+          "kind": "create",
+          "path": "answer/loss's d\u00e9j\u00e0-vu/conflict/latency (na\u00efve)/relay paper attention.md",
+          "seed": 513,
+          "size": 400
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "external",
+          "kind": "create",
+          "path": "answer/loss's d\u00e9j\u00e0-vu/conflict/latency (na\u00efve)/r\u00e9sum\u00e9.md",
+          "seed": 514,
+          "size": 400
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "external",
+          "kind": "create",
+          "path": "answer/loss's d\u00e9j\u00e0-vu/conflict/note r\u00e9sum\u00e9 system.md",
+          "seed": 515,
+          "size": 400
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "external",
+          "kind": "create",
+          "path": "answer/loss's d\u00e9j\u00e0-vu/conflict/query approach.md",
+          "seed": 516,
+          "size": 400
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "external",
+          "kind": "create",
+          "path": "answer/loss's d\u00e9j\u00e0-vu/conflict/question/answer & memory.md",
+          "seed": 517,
+          "size": 400
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "external",
+          "kind": "create",
+          "path": "answer/loss's d\u00e9j\u00e0-vu/conflict/question/benchmark.md",
+          "seed": 518,
+          "size": 400
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "external",
+          "kind": "create",
+          "path": "answer/loss's d\u00e9j\u00e0-vu/conflict/question/caf\u00e9 & value project.md",
+          "seed": 519,
+          "size": 400
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "external",
+          "kind": "create",
+          "path": "answer/loss's d\u00e9j\u00e0-vu/conflict/question/environment harness.md",
+          "seed": 520,
+          "size": 400
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "external",
+          "kind": "create",
+          "path": "answer/loss's d\u00e9j\u00e0-vu/conflict/question/harness.md",
+          "seed": 521,
+          "size": 400
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "external",
+          "kind": "create",
+          "path": "answer/loss's d\u00e9j\u00e0-vu/conflict/question/latency list summary.md",
+          "seed": 522,
+          "size": 400
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "external",
+          "kind": "create",
+          "path": "answer/loss's d\u00e9j\u00e0-vu/conflict/question/rd15 meadow.md",
+          "seed": 523,
+          "size": 400
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "external",
+          "kind": "create",
+          "path": "answer/loss's d\u00e9j\u00e0-vu/conflict/question/retry & d\u00e9j\u00e0-vu eval.md",
+          "seed": 524,
+          "size": 400
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "external",
+          "kind": "create",
+          "path": "answer/loss's d\u00e9j\u00e0-vu/conflict/question/ro48 meadow.md",
+          "seed": 525,
+          "size": 400
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "external",
+          "kind": "create",
+          "path": "answer/loss's d\u00e9j\u00e0-vu/conflict/question/summary conflict.md",
+          "seed": 526,
+          "size": 400
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "external",
+          "kind": "create",
+          "path": "answer/loss's d\u00e9j\u00e0-vu/conflict/question/value critic result.md",
+          "seed": 527,
+          "size": 400
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "external",
+          "kind": "create",
+          "path": "answer/loss's d\u00e9j\u00e0-vu/conflict/question/vault reward.md",
+          "seed": 528,
+          "size": 400
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "external",
+          "kind": "create",
+          "path": "answer/loss's d\u00e9j\u00e0-vu/conflict/reward & project.md",
+          "seed": 529,
+          "size": 400
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "external",
+          "kind": "create",
+          "path": "answer/loss's d\u00e9j\u00e0-vu/conflict/stream state engine.md",
+          "seed": 530,
+          "size": 400
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "external",
+          "kind": "create",
+          "path": "answer/loss's d\u00e9j\u00e0-vu/conflict/sync design value.md",
+          "seed": 531,
+          "size": 400
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "external",
+          "kind": "create",
+          "path": "answer/loss's d\u00e9j\u00e0-vu/conflict/trade-off task result.md",
+          "seed": 532,
+          "size": 400
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "external",
+          "kind": "create",
+          "path": "answer/loss's d\u00e9j\u00e0-vu/conflict/window question head.md",
+          "seed": 533,
+          "size": 400
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "external",
+          "kind": "create",
+          "path": "answer/loss's d\u00e9j\u00e0-vu/environment benchmark (conflict rename-binding-release-v41-1145- 2026-11-13 1333).md",
+          "seed": 534,
+          "size": 400
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "external",
+          "kind": "create",
+          "path": "answer/loss's d\u00e9j\u00e0-vu/environment benchmark (conflict rename-binding-release-v41-1145- 2026-11-13 1334).md",
+          "seed": 535,
+          "size": 400
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "external",
+          "kind": "create",
+          "path": "answer/loss's d\u00e9j\u00e0-vu/environment benchmark (conflict rename-binding-release-v41-1145- 2026-11-13 1344).md",
+          "seed": 536,
+          "size": 400
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "external",
+          "kind": "create",
+          "path": "answer/loss's d\u00e9j\u00e0-vu/environment benchmark (conflict rename-binding-release-v41-1145- 2026-11-13 1345).md",
+          "seed": 537,
+          "size": 400
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "external",
+          "kind": "create",
+          "path": "answer/loss's d\u00e9j\u00e0-vu/result draft (conflict rename-binding-release-v41-1145- 2026-11-13 1339).md",
+          "seed": 538,
+          "size": 400
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "external",
+          "kind": "create",
+          "path": "answer/loss's d\u00e9j\u00e0-vu/result draft (conflict rename-binding-release-v41-1145- 2026-11-13 1340).md",
+          "seed": 539,
+          "size": 400
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "external",
+          "kind": "create",
+          "path": "answer/rd54 zephyr (conflict rename-binding-release-v41-1145- 2026-11-13 1330).md",
+          "seed": 540,
+          "size": 400
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "external",
+          "kind": "create",
+          "path": "answer/ro57 ember.md",
+          "seed": 541,
+          "size": 400
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "external",
+          "kind": "create",
+          "path": "budget/ro133 willow.md",
+          "seed": 542,
+          "size": 400
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "external",
+          "kind": "create",
+          "path": "budget/ro86 willow.md",
+          "seed": 543,
+          "size": 400
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "external",
+          "kind": "create",
+          "path": "nd27 harbor/merge attention.md",
+          "seed": 544,
+          "size": 400
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "external",
+          "kind": "create",
+          "path": "nd27 harbor/nr63 marble (conflict rename-binding-release-v41-1145- 2026-11-13 1332).md",
+          "seed": 545,
+          "size": 400
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "external",
+          "kind": "create",
+          "path": "nd27 harbor/ro37 willow.md",
+          "seed": 546,
+          "size": 400
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "external",
+          "kind": "create",
+          "path": "nd76 harbor/nr110 marble (conflict rename-binding-release-v41-1145- 2026-11-13 1338).md",
+          "seed": 547,
+          "size": 400
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "external",
+          "kind": "create",
+          "path": "nd76 harbor/worker & editor week.md",
+          "seed": 548,
+          "size": 400
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "external",
+          "kind": "create",
+          "path": "rd15 meadow (conflict rename-binding-release-v41-1145- 2026-11-13 1325).md",
+          "seed": 549,
+          "size": 400
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "external",
+          "kind": "create",
+          "path": "rollout/list relay query (window) (conflict rename-binding-release-v41-1145- 2026-11-13 1346 2).md",
+          "seed": 550,
+          "size": 400
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "external",
+          "kind": "create",
+          "path": "rollout/list relay query (window) (conflict rename-binding-release-v41-1145- 2026-11-13 1346).md",
+          "seed": 551,
+          "size": 400
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "external",
+          "kind": "create",
+          "path": "rollout/ro145 quill.md",
+          "seed": 552,
+          "size": 400
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "external",
+          "kind": "create",
+          "path": "rollout/rollout token.md",
+          "seed": 553,
+          "size": 400
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "external",
+          "kind": "create",
+          "path": "system sample (conflict rename-binding-release-v41-1145- 2026-11-13 1329).md",
+          "seed": 554,
+          "size": 400
+        }
+      ]
+    ]
+  },
+  {
+    "op": "mkdir",
+    "steps": [
+      [
+        {
+          "dev": "a",
+          "op": "mkdir",
+          "parent": "",
+          "name": "nd172 harbor"
+        }
+      ]
+    ]
+  },
+  {
+    "op": "open-context",
+    "steps": [
+      [
+        {
+          "dev": "a",
+          "op": "open",
+          "path": "rollout/list relay query (window).md",
+          "via": "explorer"
+        }
+      ],
+      [
+        {
+          "dev": "b",
+          "op": "open",
+          "path": "answer/loss's d\u00e9j\u00e0-vu/environment benchmark.md",
+          "via": "explorer"
+        }
+      ]
+    ]
+  },
+  {
+    "op": "move-scroll",
+    "steps": [
+      [
+        {
+          "dev": "a",
+          "op": "move",
+          "path": "answer/loss's d\u00e9j\u00e0-vu/environment benchmark.md",
+          "to": "nd27 harbor",
+          "via": "drag",
+          "dragWheel": -27
+        }
+      ]
+    ]
+  },
+  {
+    "op": "type-after-drag",
+    "steps": [
+      [
+        {
+          "dev": "b",
+          "op": "type",
+          "path": "nd27 harbor/environment benchmark.md",
+          "text": " zq-drag-1"
+        }
+      ]
+    ]
+  },
+  {
+    "op": "open-before-palette-move",
+    "steps": [
+      [
+        {
+          "dev": "a",
+          "op": "open",
+          "path": "nd27 harbor/environment benchmark.md",
+          "via": "explorer"
+        }
+      ]
+    ]
+  },
+  {
+    "op": "restore-source",
+    "steps": [
+      [
+        {
+          "dev": "a",
+          "op": "move",
+          "path": "nd27 harbor/environment benchmark.md",
+          "to": "answer/loss's d\u00e9j\u00e0-vu",
+          "via": "palette"
+        }
+      ]
+    ]
+  },
+  {
+    "op": "move-scroll",
+    "steps": [
+      [
+        {
+          "dev": "a",
+          "op": "move",
+          "path": "answer/loss's d\u00e9j\u00e0-vu/environment benchmark.md",
+          "to": "nd27 harbor",
+          "via": "drag",
+          "dragWheel": -27
+        }
+      ]
+    ]
+  },
+  {
+    "op": "type-after-drag",
+    "steps": [
+      [
+        {
+          "dev": "b",
+          "op": "type",
+          "path": "nd27 harbor/environment benchmark.md",
+          "text": " zq-drag-2"
+        }
+      ]
+    ]
+  },
+  {
+    "op": "open-before-palette-move",
+    "steps": [
+      [
+        {
+          "dev": "a",
+          "op": "open",
+          "path": "nd27 harbor/environment benchmark.md",
+          "via": "explorer"
+        }
+      ]
+    ]
+  },
+  {
+    "op": "restore-source",
+    "steps": [
+      [
+        {
+          "dev": "a",
+          "op": "move",
+          "path": "nd27 harbor/environment benchmark.md",
+          "to": "answer/loss's d\u00e9j\u00e0-vu",
+          "via": "palette"
+        }
+      ]
+    ]
+  },
+  {
+    "op": "move-scroll",
+    "steps": [
+      [
+        {
+          "dev": "a",
+          "op": "move",
+          "path": "answer/loss's d\u00e9j\u00e0-vu/environment benchmark.md",
+          "to": "nd27 harbor",
+          "via": "drag",
+          "dragWheel": -27
+        }
+      ]
+    ]
+  },
+  {
+    "op": "type-after-drag",
+    "steps": [
+      [
+        {
+          "dev": "b",
+          "op": "type",
+          "path": "nd27 harbor/environment benchmark.md",
+          "text": " zq-drag-3"
+        }
+      ]
+    ]
+  }
+]

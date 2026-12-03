@@ -1,0 +1,148 @@
+[
+  {
+    "op": "open-original",
+    "steps": [
+      [
+        {
+          "dev": "a",
+          "op": "open",
+          "path": "skill's tool/critic (benchmark)/cache value value.md",
+          "via": "explorer"
+        }
+      ]
+    ]
+  },
+  {
+    "op": "overwrite-dirty",
+    "steps": [
+      [
+        {
+          "dev": "a",
+          "op": "type",
+          "path": "skill's tool/critic (benchmark)/cache value value.md",
+          "text": " zq28x578994",
+          "delay": 0,
+          "gap": 50
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "external",
+          "kind": "overwrite",
+          "path": "skill's tool/critic (benchmark)/cache value value.md",
+          "seed": 29,
+          "size": 400,
+          "expectOverlap": true
+        }
+      ]
+    ]
+  },
+  {
+    "op": "continue-editor-a",
+    "steps": [
+      [
+        {
+          "dev": "a",
+          "op": "type",
+          "path": "skill's tool/critic (benchmark)/cache value value.md",
+          "text": " qa after merge A"
+        }
+      ]
+    ]
+  },
+  {
+    "op": "continue-editor-b",
+    "steps": [
+      [
+        {
+          "dev": "b",
+          "op": "open",
+          "path": "skill's tool/critic (benchmark)/cache value value.md",
+          "via": "explorer"
+        }
+      ],
+      [
+        {
+          "dev": "b",
+          "op": "type",
+          "path": "skill's tool/critic (benchmark)/cache value value.md",
+          "text": " qa after merge B"
+        }
+      ]
+    ]
+  },
+  {
+    "op": "open-large",
+    "steps": [
+      [
+        {
+          "dev": "a",
+          "op": "open",
+          "path": "skill's tool/paper & state search.md",
+          "via": "explorer"
+        }
+      ]
+    ]
+  },
+  {
+    "op": "bounded-overwrite",
+    "steps": [
+      [
+        {
+          "dev": "a",
+          "op": "type",
+          "path": "skill's tool/paper & state search.md",
+          "text": " qa large overlap",
+          "delay": 0,
+          "gap": 50
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "external",
+          "kind": "overwrite",
+          "path": "skill's tool/paper & state search.md",
+          "seed": 39,
+          "size": 6000,
+          "expectOverlap": true
+        }
+      ]
+    ]
+  },
+  {
+    "op": "continue-large-a",
+    "steps": [
+      [
+        {
+          "dev": "a",
+          "op": "type",
+          "path": "skill's tool/paper & state search.md",
+          "text": " qa large after A"
+        }
+      ]
+    ]
+  },
+  {
+    "op": "continue-large-b",
+    "steps": [
+      [
+        {
+          "dev": "b",
+          "op": "open",
+          "path": "skill's tool/paper & state search.md",
+          "via": "explorer"
+        }
+      ],
+      [
+        {
+          "dev": "b",
+          "op": "type",
+          "path": "skill's tool/paper & state search.md",
+          "text": " qa large after B"
+        }
+      ]
+    ]
+  }
+]

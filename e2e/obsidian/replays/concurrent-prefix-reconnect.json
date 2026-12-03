@@ -1,0 +1,334 @@
+[
+  {
+    "op": "prepare-concurrent-note",
+    "steps": [
+      [
+        {
+          "dev": "a",
+          "op": "external",
+          "kind": "overwrite",
+          "path": "context draft (question).md",
+          "seed": 139,
+          "size": 400
+        }
+      ]
+    ]
+  },
+  {
+    "op": "open-both",
+    "steps": [
+      [
+        {
+          "dev": "a",
+          "op": "open",
+          "path": "context draft (question).md",
+          "via": "switcher"
+        }
+      ],
+      [
+        {
+          "dev": "b",
+          "op": "open",
+          "path": "context draft (question).md",
+          "via": "switcher"
+        }
+      ]
+    ]
+  },
+  {
+    "op": "netSame-prefix",
+    "steps": [
+      [
+        {
+          "dev": "b",
+          "op": "net",
+          "up": false
+        }
+      ],
+      [
+        {
+          "dev": "b",
+          "op": "type",
+          "path": "context draft (question).md",
+          "text": " zq146x651279",
+          "how": "par"
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "type",
+          "path": "context draft (question).md",
+          "text": " zq147x589707",
+          "how": "par"
+        }
+      ],
+      [
+        {
+          "dev": "b",
+          "op": "net",
+          "up": true
+        }
+      ]
+    ]
+  },
+  {
+    "op": "netSame-prefix",
+    "steps": [
+      [
+        {
+          "dev": "a",
+          "op": "net",
+          "up": false
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "type",
+          "path": "context draft (question).md",
+          "text": " zq148x651279",
+          "how": "par"
+        }
+      ],
+      [
+        {
+          "dev": "b",
+          "op": "type",
+          "path": "context draft (question).md",
+          "text": " zq149x589707",
+          "how": "par"
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "net",
+          "up": true
+        }
+      ]
+    ]
+  },
+  {
+    "op": "netSame-prefix",
+    "steps": [
+      [
+        {
+          "dev": "b",
+          "op": "net",
+          "up": false
+        }
+      ],
+      [
+        {
+          "dev": "b",
+          "op": "type",
+          "path": "context draft (question).md",
+          "text": " zq150x651279",
+          "how": "par"
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "type",
+          "path": "context draft (question).md",
+          "text": " zq151x589707",
+          "how": "par"
+        }
+      ],
+      [
+        {
+          "dev": "b",
+          "op": "net",
+          "up": true
+        }
+      ]
+    ]
+  },
+  {
+    "op": "netSame-prefix",
+    "steps": [
+      [
+        {
+          "dev": "a",
+          "op": "net",
+          "up": false
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "type",
+          "path": "context draft (question).md",
+          "text": " zq152x651279",
+          "how": "par"
+        }
+      ],
+      [
+        {
+          "dev": "b",
+          "op": "type",
+          "path": "context draft (question).md",
+          "text": " zq153x589707",
+          "how": "par"
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "net",
+          "up": true
+        }
+      ]
+    ]
+  },
+  {
+    "op": "netSame-prefix",
+    "steps": [
+      [
+        {
+          "dev": "b",
+          "op": "net",
+          "up": false
+        }
+      ],
+      [
+        {
+          "dev": "b",
+          "op": "type",
+          "path": "context draft (question).md",
+          "text": " zq154x651279",
+          "how": "par"
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "type",
+          "path": "context draft (question).md",
+          "text": " zq155x589707",
+          "how": "par"
+        }
+      ],
+      [
+        {
+          "dev": "b",
+          "op": "net",
+          "up": true
+        }
+      ]
+    ]
+  },
+  {
+    "op": "netSame-prefix",
+    "steps": [
+      [
+        {
+          "dev": "a",
+          "op": "net",
+          "up": false
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "type",
+          "path": "context draft (question).md",
+          "text": " zq156x651279",
+          "how": "par"
+        }
+      ],
+      [
+        {
+          "dev": "b",
+          "op": "type",
+          "path": "context draft (question).md",
+          "text": " zq157x589707",
+          "how": "par"
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "net",
+          "up": true
+        }
+      ]
+    ]
+  },
+  {
+    "op": "netSame-prefix",
+    "steps": [
+      [
+        {
+          "dev": "b",
+          "op": "net",
+          "up": false
+        }
+      ],
+      [
+        {
+          "dev": "b",
+          "op": "type",
+          "path": "context draft (question).md",
+          "text": " zq158x651279",
+          "how": "par"
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "type",
+          "path": "context draft (question).md",
+          "text": " zq159x589707",
+          "how": "par"
+        }
+      ],
+      [
+        {
+          "dev": "b",
+          "op": "net",
+          "up": true
+        }
+      ]
+    ]
+  },
+  {
+    "op": "netSame-prefix",
+    "steps": [
+      [
+        {
+          "dev": "a",
+          "op": "net",
+          "up": false
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "type",
+          "path": "context draft (question).md",
+          "text": " zq160x651279",
+          "how": "par"
+        }
+      ],
+      [
+        {
+          "dev": "b",
+          "op": "type",
+          "path": "context draft (question).md",
+          "text": " zq161x589707",
+          "how": "par"
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "net",
+          "up": true
+        }
+      ]
+    ]
+  }
+]

@@ -1,0 +1,31 @@
+// Native worker recovery with two sibling panes plus a third edited note.
+import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
+import {readFileSync} from 'node:fs';
+import {join} from 'node:path';
+import {checkStoppedDevices} from './stopped-oracle.mjs';
+const [dir,negative]=process.argv.slice(2);
+assert.ok(dir&&negative,'candidate and captured failing control required');
+const json=p=>JSON.parse(readFileSync(p,'utf8'));
+const old=json(join(negative,'result.json'));
+const siblings=at=>{
+ const leaves=json(join(at,'leaves-a.json'));
+ const copies=leaves.filter(l=>l.path==='buffer/relay/cache quoted.md');
+ assert.equal(copies.length,2,'the native layout must retain both sibling panes');
+ assert.equal(copies[0].text.sha,copies[1].text.sha);
+ assert.ok(leaves.some(l=>l.path==='buffer/relay/training version.md'));
+};
+siblings(negative);
+assert.match(old.harnessError?.message??'',/timeout \(30000 ms\): .* quit$/);
+assert.equal(old.coverage['split.nativeRootLeaf'],2);
+assert.equal(old.coverage['workerCrash.leftStopped'],1);
+assert.equal(old.violations.length,1);
+const proof=JSON.parse(execFileSync(process.execPath,[new URL('./check-worker-quit.mjs',import.meta.url).pathname,dir,'uncommitted'],{encoding:'utf8'}));
+const result=json(join(dir,'result.json'));
+siblings(dir);
+assert.equal(result.coverage['split.nativeRootLeaf'],2);
+const faults=readFileSync(join(dir,'worker-crash.ndjson'),'utf8').trim().split('\n').map(JSON.parse);
+const name=faults[0].device;
+assert.ok(name.endsWith('-a'));assert.ok(faults.every(f=>f.device===name));
+const postStopDevices=checkStoppedDevices([name,name.slice(0,-1)+'b'],join(dir,'model.json'),join(dir,'post-stop-sibling-quit.json'));
+console.log(JSON.stringify({...proof,siblingQuitGreen:true,nativeSiblingSplits:2,negativeControlCaught:true,negative,postStopDevices},null,2));

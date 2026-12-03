@@ -1,0 +1,51 @@
+[
+  {
+    "op": "first-session-process-crash",
+    "steps": [
+      [
+        {
+          "dev": "a",
+          "op": "open",
+          "path": "buffer/relay/training version.md",
+          "via": "explorer"
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "type",
+          "path": "buffer/relay/training version.md",
+          "text": " zq-first-session-durable",
+          "delay": 0,
+          "awaitBound": true
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "restart",
+          "how": "kill9",
+          "confirmDurable": true
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "open",
+          "path": "buffer/relay/training version.md",
+          "via": "explorer"
+        }
+      ],
+      [
+        {
+          "dev": "a",
+          "op": "type",
+          "path": "buffer/relay/training version.md",
+          "text": " zq-after-first-session-crash",
+          "delay": 0,
+          "awaitBound": true
+        }
+      ]
+    ]
+  }
+]

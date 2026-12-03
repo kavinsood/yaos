@@ -1,0 +1,10 @@
+[
+  {"op":"rename-from-sidebar-a","steps":[[{"dev":"a","op":"open","path":"buffer/relay/training version.md","via":"explorer"}],[{"dev":"a","op":"rename","path":"merge note.md","newName":"qa root A","via":"explorer"}],[{"dev":"a","op":"filespane"}]]},
+  {"op":"split-a","steps":[[{"dev":"a","op":"split"}]]},
+  {"op":"type-new-pane-a","steps":[[{"dev":"a","op":"type","path":"buffer/relay/training version.md","text":" qa root focus A"}]]},
+  {"op":"reading-peer-b","steps":[[{"dev":"b","op":"open","path":"buffer/relay/training version.md","via":"explorer"}],[{"dev":"b","op":"togglemode"}]]},
+  {"op":"rename-and-split-b","steps":[[{"dev":"b","op":"rename","path":"façade/episode relay.md","newName":"qa root B","via":"explorer"}],[{"dev":"b","op":"filespane"}],[{"dev":"b","op":"split"}]]},
+  {"op":"type-new-pane-b","steps":[[{"dev":"b","op":"type","path":"buffer/relay/training version.md","text":" qa root focus B"}]]},
+  {"op":"new-empty-root","steps":[[{"dev":"a","op":"closetab"}],[{"dev":"a","op":"closetab"}],[{"dev":"a","op":"filespane"}],[{"dev":"a","op":"newtab"}]]},
+  {"op":"cycle-empty-root","steps":[[{"dev":"a","op":"filespane"}],[{"dev":"a","op":"nexttab"}],[{"dev":"a","op":"closetab"}]]}
+]

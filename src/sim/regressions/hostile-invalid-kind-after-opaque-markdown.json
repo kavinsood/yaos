@@ -1,0 +1,52 @@
+{
+  "config": {
+    "seed": 7,
+    "devices": 3,
+    "faults": {
+      "engineCrash": 3,
+      "appCrash": 2,
+      "commitCrash": 2,
+      "idbWipe": 1,
+      "idbLost": 1,
+      "offline": 4,
+      "ioFail": 2,
+      "background": 3,
+      "socketDrop": 4,
+      "relayRestart": 1,
+      "relayDrain": 1,
+      "httpFail": 1,
+      "dailyLimit": 0.5,
+      "epochReset": 0.3,
+      "clockSkew": 1,
+      "keyStoreLoss": 0,
+      "keyRoll": 0.7,
+      "revoke": 0.7,
+      "epochRestore": 0,
+      "hostileReplay": 0,
+      "hostileDowngrade": 0,
+      "blobStall": 0,
+      "blobSlow": 0,
+      "relaySubsLost": 0,
+      "suspendKill": 0,
+      "clone": 0,
+      "syncedConfig": 0,
+      "targetedDrop": 0,
+      "lostSend": 0,
+      "commitFail": 0,
+      "hostile": 6,
+      "conflictCrash": 0,
+      "floodRewrite": 0
+    }
+  },
+  "minimizedPlan": [
+    {
+      "i": 30,
+      "gapMs": 169,
+      "fault": {
+        "t": "hostile",
+        "kind": "nsInvalid",
+        "pick": 0.5999255082570016
+      }
+    }
+  ]
+}
